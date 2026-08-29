@@ -1407,3 +1407,300 @@ sandbox executor, verifier, report generator, or UI was created.
 3. Evaluation corpus drafting remains gated by successful local preflight.
 
 **BLOCKED**
+
+
+---
+
+# Phase 0D - final SQL and model preflight recovery
+
+**Captured:** 2026-08-29 19:10 through 19:40 -04:00
+**Branch:** main
+**Starting commit:** bd5706aef5ad8745859c0bf01670bea428f0d4f3
+**Phase 0D result:** **BLOCKED**
+
+The human first provided a short Phase 0D authorization for exactly one
+no-retry Terra request. That earlier request, made with the then-current key,
+returned HTTP 429 insufficient quota. After the detailed Phase 0D instruction
+and a further key replacement, the human explicitly authorized a new request
+and ordered the SQL smoke attempt first. The one authorized SQL container
+reached readiness, but sqlcmd failed authentication with SQL Server error
+18456, state 7. The container and all scoped resources were removed. Section C
+requires a terminal stop after that login failure, so the newly authorized API
+request was not made and remains unused. No retry, second SQL container,
+alternate model, model-list request, or product/evaluation implementation was
+attempted.
+
+## 22. Phase 0D status summary
+
+| Gate | Status | Evidence |
+| --- | --- | --- |
+| Docker daemon | PASS | Server 28.3.2 responded on context desktop-linux |
+| Pinned SQL image | PASS | Local image ID equals the approved digest |
+| Phase 0D SQL smoke | **BLOCKED** | SQL Server became ready; the single sqlcmd batch exited 1 with login error 18456, state 7 |
+| Phase 0D SQL container lifecycle | PASS | Exactly one container was created and removed; zero matching containers, ProdGuard volumes, and ProdGuard networks remain |
+| SQL credential non-persistence | **BLOCKED UNDER STRICT READING** | Bare Docker environment transfer necessarily created transient container metadata; strict zero-persistence is incompatible with that mandated mechanism |
+| SQL Server runtime version/edition | UNAVAILABLE | Login failed before either approved SELECT returned a result |
+| Current API-key variable presence | PASS | A fresh process reported OPENAI_API_KEY present and non-empty; its value was not inspected or emitted |
+| Earlier Terra request | **BLOCKED** | The earlier, now-replaced key received HTTP 429 insufficient quota |
+| Newly authorized Terra request | NOT ATTEMPTED | The required SQL-first sequence stopped at the SQL login failure |
+| Current organization/project association | HUMAN-ATTESTED; RUNTIME UNVERIFIED | The current key was not sent to the provider |
+| Runtime model lock | **BLOCKED** | No successful model response or provider usage record |
+| Amendment 001 | UNCHANGED | Successful-finalization condition was not met |
+| Amendment 002 | NOT CREATED | No verified parameter set exists |
+| Reviewer | PENDING | Independent-model substitution remains pending draft corpus |
+
+## 23. SQL credential-transfer correction and result
+
+The detailed instruction resolved Phase 0C's credential ambiguity with one
+source of truth. One cryptographically random 32-character ASCII password was
+held only in a parent local variable and inserted only into the docker-run
+child environment created with System.Diagnostics.ProcessStartInfo and
+UseShellExecute false. Docker received the bare `--env MSSQL_SA_PASSWORD`
+option. Inside the container, Bash derived SQLCMDPASSWORD from the container's
+own MSSQL_SA_PASSWORD value. Neither credential variable was added to the
+parent environment. No password value is present in the retained transcript or
+artifacts; it was not hashed into an artifact, written to a repository/file
+evidence artifact, or committed.
+The bare Docker environment transfer necessarily made the value transiently
+inspectable in the child/container configuration until container removal; this
+is not represented as zero transient Docker metadata. Under a strict reading
+of "never persist," that constraint was not met and cannot be reconciled with
+the simultaneously mandated Docker environment mechanism.
+
+An initial orchestration wrapper terminated before `docker run` because of a
+nested here-string delimiter collision. It returned exit code 0 with no output.
+Immediate read-only checks found zero matching containers and both host
+credential-variable names absent, so no container authorization had been
+consumed. The corrected wrapper then made the one and only container attempt.
+
+Sanitized docker-run shape:
+
+~~~text
+System.Diagnostics.ProcessStartInfo
+  FileName: docker
+  UseShellExecute: false
+  Environment[MSSQL_SA_PASSWORD]: <IN_MEMORY_SECRET_VALUE>
+  Arguments:
+    run --detach --name <UNIQUE_PHASE0D_NAME>
+    --pull never --restart no --network none
+    --env ACCEPT_EULA=Y
+    --env MSSQL_PID=Developer
+    --env MSSQL_SA_PASSWORD
+    mcr.microsoft.com/mssql/server@sha256:ba4c8329f48fb8f02e1416be6a930ebfd71268caee78aa985f3af4315e457c89
+~~~
+
+The container used no published host port, no mount, network mode `none`, and
+restart policy `no`. SQL Server readiness was observed on poll 13 at
+2026-08-29T23:37:45.2975530+00:00, 23.475 seconds after creation. The verified
+client path was `/opt/mssql-tools18/bin/sqlcmd`. The retained sqlcmd shape was:
+
+~~~bash
+test -n "$MSSQL_SA_PASSWORD" || exit 91
+export SQLCMDPASSWORD="$MSSQL_SA_PASSWORD"
+exec /opt/mssql-tools18/bin/sqlcmd \
+  -S tcp:127.0.0.1,1433 \
+  -U sa \
+  -C -b -l 15 -t 30 -r1 \
+  -Q "SELECT 1 AS SmokeResult; SELECT @@VERSION AS SqlServerVersion;"
+~~~
+
+Exactly the two approved SELECT statements were submitted as one batch. No
+native SQL Server or LocalDB instance was contacted. Sanitized result:
+
+~~~text
+DOCKER_DAEMON=PASS
+DOCKER_SERVER_VERSION=28.3.2
+DOCKER_CONTEXT=desktop-linux
+IMAGE_REFERENCE=mcr.microsoft.com/mssql/server@sha256:ba4c8329f48fb8f02e1416be6a930ebfd71268caee78aa985f3af4315e457c89
+IMAGE_ID=sha256:ba4c8329f48fb8f02e1416be6a930ebfd71268caee78aa985f3af4315e457c89
+IMAGE_DIGEST_VERIFIED=PASS
+CONTAINER_NETWORK_MODE=none
+PUBLISHED_HOST_PORTS=NONE
+ATTACHED_VOLUMES=0
+RESTART_POLICY=no
+SQL_READINESS_SECONDS=23.475
+SQLCMD_PATH=/opt/mssql-tools18/bin/sqlcmd
+SQLCMD_PATH_EXECUTABLE=PASS
+SQLCMD_EXIT_CODE=1
+SQLCMD_ERROR=Login failed for user 'sa'.
+SQLSERVER_ERROR=18456
+SQLSERVER_ERROR_SEVERITY=14
+SQLSERVER_ERROR_STATE=7
+SmokeResult=UNAVAILABLE
+SQLSERVER_VERSION=UNAVAILABLE
+SQLSERVER_EDITION=UNAVAILABLE
+PASSWORD_VALUE_OUTPUT_TO_RETAINED_TRANSCRIPT=False
+PASSWORD_FILE_OR_ARTIFACT_PERSISTED=False
+PASSWORD_TRANSIENT_DOCKER_METADATA=UNTIL_CONTAINER_REMOVAL
+PASSWORD_ABSENCE_FROM_RAW_INSPECT_CAPTURE=UNVERIFIED
+MSSQL_SA_PASSWORD_ADDED_TO_PARENT=False
+SQLCMDPASSWORD_ADDED_TO_PARENT=False
+~~~
+
+Relevant sanitized SQL Server log lines:
+
+~~~text
+Failed to open password policy registry path. Using default password policy values.
+2026-08-29 23:37:44.38 spid46s     Password policy update was successful.
+2026-08-29 23:37:47.22 Logon       Error: 18456, Severity: 14, State: 7.
+2026-08-29 23:37:47.22 Logon       Login failed for user 'sa'. Reason: An error occurred while evaluating the password. [CLIENT: 127.0.0.1]
+~~~
+
+The wrapper retained only selected non-secret inspection results, but its exact
+Docker-inspect field-scoping was not preserved. Therefore the evidence cannot
+prove that a raw in-memory inspect capture excluded Config.Env, although no
+credential value reached the retained transcript or artifacts. The finally
+path cleared the local password character storage where practical, disposed
+the child process, and removed the container. Fresh-process cleanup evidence:
+
+~~~text
+CONTAINER_REMOVE_EXIT_CODE=0
+PHASE0D_CONTAINER_COUNT=0
+PRODGUARD_VOLUME_COUNT=0
+PRODGUARD_NETWORK_COUNT=0
+MSSQL_SA_PASSWORD_present=False
+SQLCMDPASSWORD_present=False
+OPENAI_API_KEY_present=True
+OPENAI_API_KEY_non_empty=True
+CONTAINER_CLEANUP=PASS
+SQL_SMOKE_RESULT=BLOCKED
+~~~
+
+Container removal makes the live container configuration unavailable; it is
+not evidence of forensic erasure from Docker's lower-level storage. The login
+failure does not satisfy the SQL pass criteria. Per Section C, no second
+container was started and Phase 0D stopped as BLOCKED.
+
+## 24. OpenAI model-verification result
+
+The human stated that the organization had a $10.00 prepaid balance,
+auto-reload was disabled, a new project-scoped restricted key had List Models
+Read and Responses Write while every other permission was None, the key had
+replaced OPENAI_API_KEY in the Windows user environment, and Codex plus all
+parent terminals had been restarted. These are human-attested facts; no billing
+endpoint was queried and no key value was inspected. A fresh process confirmed
+only that OPENAI_API_KEY was present and non-empty.
+
+The repository virtual environment independently reported OpenAI Python SDK
+3.6.0. The exact official
+[GPT-5.6 Terra model page](https://developers.openai.com/api/docs/models/gpt-5.6-terra)
+was retrieved on 2026-08-29 and confirms Responses API and Structured Outputs
+support. Documentation availability is not runtime-access proof.
+
+Before the current key replacement, an earlier short-turn authorization was
+used for a request with Terra, reasoning effort none, omitted temperature, a
+100-token output cap, no tools, store false, strict JSON Schema, no
+private/project content, and transport retries zero. That earlier request used
+the then-current key and returned:
+
+~~~text
+timestamp_utc=2026-08-29T23:10:06.409364+00:00
+http_status=429
+x_request_id=req_291da6bc961048f588bb6d52f2378497
+sdk_exception_type=RateLimitError
+provider_error_type=insufficient_quota
+provider_error_code=credit_balance_exhausted
+requested_model=gpt-5.6-terra
+response.model=UNAVAILABLE
+sdk_version=3.6.0
+input_tokens=UNAVAILABLE
+output_tokens=UNAVAILABLE
+reasoning_tokens=UNAVAILABLE
+safe_rate_limit_metadata=UNAVAILABLE
+prompt_sha256=81a5e98cd1a2a3930a543fbb29f44503864be5133430459c8fe92e539192a870
+schema_sha256=8e6ecfaa86e29d7c63bb937d3f0f27b8243a39b9ef13fc77181dc937f1693ea8
+parameter_sha256=bff9a75abeb8b64c0f529b27e69f529d695023e0190f156e2520292abf867634
+~~~
+
+The hashes were independently recomputed from retained neutral request
+preimages. The earlier response contained no organization/project identifier.
+It says nothing about the newly installed key.
+
+The human explicitly authorized one new no-retry request with the corrected key
+and ordered the SQL smoke attempt first. The SQL login failure triggered
+Section C's stop condition before that API step. Consequently, the current key
+was never sent to the provider, its organization/project association remains
+runtime-unverified, and the new authorization remains unused:
+
+~~~text
+OPENAI_API_KEY_present=True
+OPENAI_API_KEY_non_empty=True
+CURRENT_KEY_AUTHENTICATED_REQUESTS_BY_PHASE0D=0
+NEWLY_AUTHORIZED_REQUEST=NOT_ATTEMPTED
+requested_model=gpt-5.6-terra
+response.model=UNAVAILABLE
+sdk_version=3.6.0
+x_request_id=UNAVAILABLE
+input_tokens=UNAVAILABLE
+output_tokens=UNAVAILABLE
+reasoning_tokens=UNAVAILABLE
+safe_rate_limit_metadata=UNAVAILABLE
+~~~
+
+No retry, substitute-model request, model-list request, or preliminary
+authenticated request was made with the current key.
+
+## 25. Amendment, parameter, and cost state
+
+Current-key model verification did not run because the SQL gate failed, so
+docs/AMENDMENT_001_MODEL_ID.md remains unchanged and provisional.
+docs/AMENDMENT_002_RUNTIME_PARAMETERS.md was not created. The governing
+specification's temperature-zero row remains unsuperseded.
+
+Finalized model parameters: **NONE**. The model remains unlocked.
+
+The retained provisional candidate, not a verified configuration, is:
+
+~~~yaml
+model: gpt-5.6-terra
+reasoning_effort: medium
+temperature: omitted
+max_output_tokens: 1200
+transport_retries: 1
+semantic_retries: 0
+evaluation_runs: 3
+maximum_model_calls_per_system_per_case: 1
+~~~
+
+The planning basis remains 12 cases x 2 systems x 3 runs = 72 calls:
+$1.6128 per complete 72-call evaluation execution and $6.4512 as a
+conservative allowance for three complete executions plus one 72-call
+development equivalent. Provider-measured usage and actual cost for the
+newly authorized request are unavailable because it was not made. The reported
+$10.00 balance exceeds the planning allowance arithmetically, but current-key
+runtime access remains unverified.
+
+## 26. Reviewer and scope status
+
+**INDEPENDENT-MODEL REVIEW SUBSTITUTION — CLAUDE CODE**
+
+Status: **PENDING DRAFT EVALUATION CORPUS**.
+
+Claude Code was not invoked. This remains read-only, is not a second-human
+review, is weaker than independent qualified-human review, and is separate from
+the qualified-human execution approval gate.
+
+No ProdGuard evaluation corpus, case, contract, fixture, label, parser
+implementation, detector, deterministic rule, baseline runner, analysis agent,
+sandbox executor, verifier, report generator, or UI was created.
+
+## 27. Phase 0D blockers and stop state
+
+1. The one authorized Phase 0D SQL container reached readiness, but the sole
+   sqlcmd batch failed with SQL Server error 18456, severity 14, state 7:
+   authentication failed while evaluating the password.
+2. Strict zero-persistence was not achieved: the mandated bare Docker
+   environment mechanism necessarily made the password transiently inspectable
+   in container metadata, and the retained command record cannot prove raw
+   inspect capture was field-scoped away from Config.Env.
+3. Section C requires stopping after the login failure and prohibits starting
+   another container. The disposable container and all scoped resources were
+   removed successfully.
+4. The newest authorized Terra request was not made, so current-key runtime
+   model identity, token usage, measured cost, and safe rate-limit metadata are
+   unavailable. Model parameters remain unlocked.
+5. Amendment 001 therefore remains provisional and unchanged; Amendment 002
+   does not exist.
+6. Evaluation-corpus drafting remains gated by successful local preflight.
+
+**BLOCKED**
