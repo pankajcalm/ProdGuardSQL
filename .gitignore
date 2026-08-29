@@ -1,0 +1,30 @@
+# Local environment and credentials
+.env
+.env.*
+!.env.example
+.secrets/
+
+# Python caches and virtual environments
+__pycache__/
+*.pyc
+.pytest_cache/
+pytest-cache-files-*/
+.venv/
+venv/
+
+# Build and runtime output
+/build/
+/dist/
+*.log
+
+# Generated evaluation results and trajectories at the project root
+artifacts/results/*
+!artifacts/results/.gitkeep
+artifacts/trajectories/*
+!artifacts/trajectories/.gitkeep
+
+# Generated evaluation results and trajectories in imported/nested kits
+**/artifacts/results/*
+!**/artifacts/results/.gitkeep
+**/artifacts/trajectories/*
+!**/artifacts/trajectories/.gitkeep

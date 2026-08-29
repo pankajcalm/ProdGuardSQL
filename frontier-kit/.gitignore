@@ -1,0 +1,8 @@
+.env
+__pycache__/
+*.pyc
+.venv/
+artifacts/results/*.json
+artifacts/results/*.md
+!artifacts/results/.gitkeep
+.pytest-tmp/

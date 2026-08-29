@@ -1,0 +1,59 @@
+# Evaluation cases. REPLACE with cases derived from your chosen problem.
+#
+# The brief: "Ten or more cases is a good target when the task allows it.
+# Include one challenging case and explain what it revealed."
+#
+# Rules that map to the rubric:
+#   - The SAME cases run against baseline and final solution (fair comparison).
+#   - Data must be public, synthetic, or approved anonymous (Rule 7).
+#   - Mark exactly one case `challenging: true` and write up what it revealed
+#     in docs/CHANGELOG.md.
+
+primary_metric: success_rate   # what success means to YOUR user
+good_result_definition: >
+  Define BEFORE running the evaluation what a good final result looks like for
+  the intended user. If you cannot write this sentence, you are not ready to
+  evaluate.
+
+tasks:
+  - id: case_01
+    category: typical
+    prompt: "Primary documented use case, ordinary input."
+  - id: case_02
+    category: typical
+    prompt: "Second ordinary input with a different shape."
+  - id: case_03
+    category: typical
+    prompt: "Third ordinary input representative of daily use."
+  - id: case_04
+    category: edge_case
+    prompt: "Empty or missing input edge case."
+  - id: case_05
+    category: edge_case
+    prompt: "Malformed input edge case; must report a useful error."
+  - id: case_06
+    category: edge_case
+    prompt: "Boundary condition at the documented size limit edge."
+  - id: case_07
+    category: failure_mode
+    prompt: "Transient downstream failure; must not lose data."
+  - id: case_08
+    category: failure_mode
+    prompt: "Duplicate or retried request failure mode; must stay correct."
+  - id: case_09
+    category: failure_mode
+    prompt: "Dependency unavailable; must degrade safely on failure."
+  - id: case_10
+    category: typical
+    prompt: "Realistic composite input combining several ordinary features."
+
+  # Exactly one case carries this flag. Explain what it revealed in the changelog.
+  - id: case_11_challenging
+    category: challenging
+    challenging: true
+    prompt: >
+      The case that breaks naive approaches: conflicting signals, a dependency
+      on an earlier decision, or an answer that looks right but is wrong for a
+      reason only a domain expert would catch. This is the case that separates
+      a real solution from a plausible one.
+    why_hard: "Describe the property that defeats the baseline."

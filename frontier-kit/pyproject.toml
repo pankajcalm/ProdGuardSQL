@@ -1,0 +1,13 @@
+[project]
+name = "frontier-kit"
+version = "0.1.0"
+description = "Baseline vs advanced coding-agent harness with trajectory capture and measured-improvement reporting."
+requires-python = ">=3.11"
+dependencies = [
+  "pyyaml==6.0.2",
+  "pytest==8.3.3",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"
