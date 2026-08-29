@@ -1,5 +1,12 @@
 # ProdGuard SQL - Phase 0A local preflight
 
+> **Phase 0C reachable-history notice (2026-08-29):** The initial and Phase 0B
+> commits were locally rewritten under explicit approval to redact one
+> machine-specific LocalDB label. Hashes anywhere in the earlier Phase 0B
+> section are historical and superseded. The current valid initial commit is
+> `d23556ec82eb0dae8cfa8c76fcde486ea7fcc6a9`; the current valid Phase 0B commit
+> is `9456f2bff1b90a93a48db876cec6a520e8495eb6`. See section 16.
+
 **Captured:** 2026-08-29 16:17:16 -04:00 (America/New_York)
 **Working directory:** `C:\DEV\ProdGuardSQL`
 **Phase:** 0A - local preflight only
@@ -620,13 +627,15 @@ Implementation and evaluation-set creation remain prohibited.
 
 **BLOCKED**
 
+
 ---
 
 # Phase 0B - recovered infrastructure, provenance, and model preflight
 
 **Phase 0B activity date:** 2026-08-29 (America/New_York)
 **Docker/API capture:** 2026-08-29 16:44:55 through 16:54:15 -04:00
-**Initial provenance commit:** `3919fff40e62a3ffee5070abcd0ba1846f1b8048`
+**Initial provenance commit at Phase 0B capture (superseded in Phase 0C):**
+`3919fff40e62a3ffee5070abcd0ba1846f1b8048`
 **Branch:** `main`
 **Phase 0B result:** **BLOCKED**
 
@@ -1063,7 +1072,7 @@ retries, cache writes/hits, service tier, region, or price changes.
 
 ## 13. Evaluation-label reviewer plan
 
-**INDEPENDENT-MODEL REVIEW SUBSTITUTION - CLAUDE CODE**
+**INDEPENDENT-MODEL REVIEW SUBSTITUTION — CLAUDE CODE**
 
 - Claude Code will review all twelve draft cases and labels read-only.
 - Claude Code did not author those cases.
@@ -1093,5 +1102,308 @@ No case or label was created during Phase 0B.
 No ProdGuard detector, parser, deterministic rule, baseline runner, analysis
 agent, sandbox executor, verifier, report generator, or UI exists. No ProdGuard
 evaluation case, contract, fixture, or label exists.
+
+**BLOCKED**
+
+
+---
+
+# Phase 0C - Phase 0B blocker-resolution attempt
+
+**Captured:** 2026-08-29 17:15 through 18:04 -04:00
+**Branch:** `main`
+**Phase 0C result:** **BLOCKED**
+
+Phase 0C successfully sanitized reachable local Git history. The one approved
+SQL Server container then reached readiness, and the numeric-loopback endpoint
+returned a SQL Server authentication response, but login failed. Neither
+authorized SELECT returned. The container was removed and verified absent.
+Because the numeric TCP endpoint itself returned a SQL Server authentication
+response, the condition "if `tcp:127.0.0.1,1433` fails" was interpreted as an
+endpoint-transport failure rather than an authentication failure. On that
+disclosed interpretation, the one approved additional OpenAI request was made
+without retries and returned HTTP 429 `insufficient_quota`. SQL runtime proof
+and runtime-model verification therefore both remain blocked.
+
+## 15. Phase 0C status summary
+
+| Gate | Status | Evidence |
+| --- | --- | --- |
+| Conditional Git-history sanitization | PASS | No remote/tracking/push evidence; exactly five label occurrences were removed from ref- and reflog-reachable history |
+| Docker daemon and pinned image | PASS | Client/server 28.3.2; pinned image ID equals the approved digest |
+| Container isolation/lifecycle | PASS | Network `none`, zero published host ports, zero mounts, removed and absent |
+| Credential cleanup proof | **BLOCKED** | In-child environment-provider checks remained false; fresh-process absence proves no persistence after child exit only |
+| SQL Server readiness | PASS | Readiness log observed after 14.686 seconds at poll 7 |
+| SQL runtime SELECT proof | **BLOCKED** | `sqlcmd` exit 1: login failed for `sa`; neither SELECT returned |
+| OpenAI Phase 0C request | **BLOCKED** | Exactly one no-retry request returned HTTP 429 `insufficient_quota` |
+| Runtime model lock | **BLOCKED** | No model response or usage record; candidate remains provisional |
+| Specification parameter amendment | NOT CREATED | No verified configuration exists to reconcile truthfully |
+| Reviewer | PENDING | Independent-model substitution remains pending draft corpus |
+
+## 16. Conditional Git-history sanitization
+
+Required precondition commands and outputs:
+
+```powershell
+git status --short --branch
+git remote -v
+git branch -r
+git log --oneline --decorate --all
+```
+
+```text
+## main
+
+[no remotes]
+
+[no remote-tracking branches]
+
+0f3540e (HEAD -> main) chore: verify SQL Server sandbox and runtime model preflight
+3919fff chore: record challenge-period scaffold and Phase 0A preflight
+```
+
+Additional read-only evidence found no remote configuration, upstream, push
+configuration, remote refs/logs, tags, stash, push reflog action, or Git
+operation in progress. Both commits were unsigned. This establishes no
+repository evidence of a push or Git share; it cannot disprove out-of-band
+copying or an external repository that is not configured here.
+
+The machine-specific label value is intentionally not repeated. It occurred
+exactly five times, all in the root commit and only in:
+
+```text
+docs/PREFLIGHT.md                         3 occurrences
+trajectories/build/PHASE_0A_CODEX.md      2 occurrences
+```
+
+The rewrite used a detached temporary worktree inside the workspace. Only the
+five occurrences were replaced with `<REDACTED_LOCALDB_INSTANCE>`. Pre-commit
+diff evidence was:
+
+```text
+3  3  docs/PREFLIGHT.md
+2  2  trajectories/build/PHASE_0A_CODEX.md
+```
+
+The initial commit was amended with its exact original author, committer,
+dates, and message. Phase 0B was rebuilt with `git commit-tree`, the new initial
+parent, its exact original metadata/message, and its exact original tree. The
+branch update used an old-value-guarded `git update-ref`. No backup branch, tag,
+`refs/original`, replace ref, rewritten ref, remote ref, force-push, garbage
+collection, or prune operation was created or run.
+
+Current replacement hashes:
+
+| Role | Superseded hash | Current valid hash |
+| --- | --- | --- |
+| Initial provenance commit | `3919fff40e62a3ffee5070abcd0ba1846f1b8048` | `d23556ec82eb0dae8cfa8c76fcde486ea7fcc6a9` |
+| Phase 0B commit | `0f3540ee404ebecc3d2eb15c3ea60e3292908982` | `9456f2bff1b90a93a48db876cec6a520e8495eb6` |
+
+Immediate post-rewrite, pre-Phase-0C-documentation-commit snapshot:
+
+```text
+ref_and_reflog_reachable_commit_count=2
+reachable_commits_with_label=0
+codex_tree_ref_label_hits=0
+backup_or_remote_ref_count=0
+garbage_collection_run=False
+working_tree_clean=True
+9456f2b (HEAD -> main) chore: verify SQL Server sandbox and runtime model preflight
+d23556e chore: record challenge-period scaffold and Phase 0A preflight
+```
+
+Because destructive garbage collection was prohibited, superseded objects
+remain locally as unreachable Git objects and may be forensically recoverable
+until a future eligible prune/garbage-collection operation occurs. The verified
+claim is that the label is absent from ref- and reflog-reachable history, not
+that the old bytes were physically erased.
+
+## 17. SQL Server runtime-proof attempt
+
+The revised password decision was attempted under the approved constraints. A
+new strong random password was generated in one child PowerShell process and
+the bare inherited `MSSQL_SA_PASSWORD` name was passed to Docker. The literal
+value was never printed or placed in a project file or command argument and was
+acknowledged as transiently inspectable in container metadata. The
+`SQLCMDPASSWORD` name was also passed bare to `docker exec`, but the failed
+login means successful value delivery/equivalence was not proven. No native SQL
+Server, LocalDB, employer, client, or production credential/data source was
+used.
+
+An initial read-only image-inspection template failed before `docker run`:
+
+```text
+template parsing error: template: :1:7: executing "" at <.RepoDigests>:
+wrong type for value; expected []string; got []interface {}
+```
+
+No container had been created, so the single-container approval was still
+unused. The corrected read-only check compared `docker image inspect --format
+'{{.Id}}'` with the approved digest. It passed.
+
+Sanitized output from the one approved container:
+
+```text
+DOCKER_DAEMON=PASS
+DOCKER_VERSION=client=28.3.2 server=28.3.2
+DOCKER_SERVER_VERSION=28.3.2
+DOCKER_CONTEXT=desktop-linux
+IMAGE_REFERENCE=mcr.microsoft.com/mssql/server@sha256:ba4c8329f48fb8f02e1416be6a930ebfd71268caee78aa985f3af4315e457c89
+IMAGE_ID=sha256:ba4c8329f48fb8f02e1416be6a930ebfd71268caee78aa985f3af4315e457c89
+IMAGE_DIGEST_VERIFIED=PASS
+SMOKE_CONTAINER_NAME=prodguard-sqlserver-smoke-phase0c-a2a055799c884e5daca663665508bee2
+SMOKE_CONTAINER_ID=<REDACTED_EPHEMERAL_CONTAINER_ID>
+PASSWORD_VALUE_OUTPUT=NO
+PASSWORD_DOCKER_METADATA_VISIBILITY=TRANSIENTLY_INSPECTABLE_UNTIL_REMOVAL
+CONTAINER_NETWORK_MODE=none
+HOST_PORTS_PUBLISHED=NONE
+ATTACHED_MOUNT_COUNT=0
+READINESS_LOG_POLL=7
+READINESS_OBSERVED_UTC=2026-08-29T21:36:35.0716618+00:00
+READINESS_SECONDS=14.686
+SQLCMD_PATH=/opt/mssql-tools18/bin/sqlcmd
+SQLCMD_EXECUTABLE=PASS
+CONNECTION_ENDPOINT=tcp:127.0.0.1,1433
+SQLCMD_EXIT_CODE=1
+SQLCMD_OUTPUT_BEGIN
+Sqlcmd: Error: Microsoft ODBC Driver 18 for SQL Server : Login failed for user 'sa'..
+SQLCMD_OUTPUT_END
+SMOKE_RESULT_RETURNED=False
+SQLSERVER_VERSION_RETURNED=False
+SQLSERVER_EDITION_RETURNED=False
+SQL_SMOKE_FAILURE_BEGIN
+Both SELECT results were not proven.
+SQL_SMOKE_FAILURE_END
+MSSQL_SA_PASSWORD_HOST_ENV_CLEARED=False
+SQLCMDPASSWORD_HOST_ENV_CLEARED=False
+SMOKE_CONTAINER_REMOVE_EXIT=0
+SMOKE_CONTAINER_REMAINING_COUNT=0
+SMOKE_CONTAINER_ABSENT=True
+SQL_SMOKE_OVERALL=False
+```
+
+The two `...HOST_ENV_CLEARED=False` lines are retained rather than hidden. The
+finally block requested removal through the .NET process-environment API, but
+PowerShell's environment provider still reported entries inside that child
+process. The child process then exited. A new process independently verified:
+
+```text
+MSSQL_SA_PASSWORD_present=False
+SQLCMDPASSWORD_present=False
+phase0c_container_match_count=0
+```
+
+The password value never appeared in captured output. The only query text
+submitted to `sqlcmd` was exactly:
+
+```sql
+SELECT 1 AS SmokeResult;
+SELECT @@VERSION AS SqlServerVersion;
+```
+
+The numeric endpoint reached SQL Server sufficiently to receive an
+authentication rejection, but the login did not succeed. Neither statement
+executed, `SmokeResult` is unavailable, and runtime SQL Server version/edition
+is unavailable. No cause was isolated after the failure because the approval
+allowed exactly one container. The container was removed immediately and
+verified absent.
+
+## 18. OpenAI model verification and cost state
+
+The numeric-loopback endpoint reached SQL Server and returned an authentication
+rejection. I interpreted the explicit condition "if
+`tcp:127.0.0.1,1433` fails" as an endpoint-transport failure, not a later
+authentication failure. This interpretation is disclosed because the wording
+is procedurally ambiguous; it does not change the blocked SQL result. Exactly
+one additional OpenAI Responses API request was then made with transport
+retries disabled. The sanitized result was:
+
+```text
+OPENAI_API_KEY_present=True
+Timestamp UTC: 2026-08-29T21:48:59.405978+00:00
+HTTP status: 429
+x-request-id: req_c8e97af31f7a438398918ea7effc98f2
+SDK exception type: RateLimitError
+Provider error type: insufficient_quota
+Provider error code: credit_balance_exhausted
+Requested model: gpt-5.6-terra
+response.model: not available
+OpenAI Python SDK: 3.6.0
+Reasoning effort: none
+Temperature: omitted
+Maximum output tokens: 100
+Transport retries: 0
+Tools: none
+Store: false
+Structured output: strict JSON Schema
+Input tokens: not available
+Output tokens: not available
+Reasoning tokens: not available
+Safe rate-limit metadata: not available
+prompt_sha256: 81a5e98cd1a2a3930a543fbb29f44503864be5133430459c8fe92e539192a870
+schema_sha256: 8e6ecfaa86e29d7c63bb937d3f0f27b8243a39b9ef13fc77181dc937f1693ea8
+parameter_sha256: 7b65fd2f9ee487cc413f5081f8808453e429661edb6388e748ec5cb766743342
+```
+
+The three hashes use UTF-8. The prompt hash covers the exact prompt shown in the
+Phase 0C trajectory. The schema and parameter-record hashes use JSON with keys
+sorted lexicographically at every level and separators `,` and `:` with no
+added whitespace. The exact canonical parameter-record preimage was:
+
+```json
+{"max_output_tokens":100,"model":"gpt-5.6-terra","prompt_sha256":"81a5e98cd1a2a3930a543fbb29f44503864be5133430459c8fe92e539192a870","reasoning_effort":"none","schema_sha256":"8e6ecfaa86e29d7c63bb937d3f0f27b8243a39b9ef13fc77181dc937f1693ea8","store":false,"temperature":"omitted","tools":[],"transport_retries":0}
+```
+
+The request failed before a response or provider usage record was created; no
+second request was attempted. `gpt-5.6-terra` remains the requested candidate,
+not a verified or locked runtime. The candidate parameters remain provisional,
+including the proposed maximum of one model call per system per case.
+
+The planning estimate remains provisional under the assumptions recorded in
+section 12: `$1.6128` per complete 72-call evaluation execution, and `$6.4512`
+as a conservative total allowance for three such full executions plus one
+additional 72-call development equivalent. Each complete execution is exactly
+`12 cases x 2 systems x 3 runs = 72` only if each system makes at most one model
+call per case per run. If implementation exceeds that rule, provider-measured
+call count, token usage, and cost must replace the estimate.
+
+## 19. Specification-amendment state
+
+`docs/AMENDMENT_001_MODEL_ID.md` remains provisional and unchanged in Phase 0C.
+Section E authorized updating it only after a successful API response. The
+failed Phase 0C request is instead recorded in this preflight and the Phase 0C
+trajectory.
+`docs/AMENDMENT_002_RUNTIME_PARAMETERS.md` was not created: calling a parameter
+set “verified” without a successful model response would be false. The final
+specification's `temperature: 0` row remains unamended. A later successful
+preflight must create Amendment 002 with every required reconciliation before
+corpus drafting.
+
+## 20. Reviewer and scope status
+
+**INDEPENDENT-MODEL REVIEW SUBSTITUTION — CLAUDE CODE**
+
+Status: **PENDING DRAFT EVALUATION CORPUS**.
+
+The future review remains read-only, is not a second-human review, is weaker
+than independent qualified-human label review, and is separate from the
+qualified-human execution approval gate. Claude Code was not invoked in Phase
+0C.
+
+No ProdGuard evaluation corpus, case, contract, fixture, label, detector,
+parser implementation, deterministic rule, baseline runner, analysis agent,
+sandbox executor, verifier, report generator, or UI was created.
+
+## 21. Phase 0C blockers and stop state
+
+1. The one approved Phase 0C SQL container is exhausted. Authentication failed,
+   neither SELECT returned, and the in-child environment-entry removal check
+   did not pass. A new container requires new human approval and a revised,
+   verified secret-transfer/cleanup approach.
+2. The one approved Phase 0C API request is exhausted. It returned HTTP 429
+   `insufficient_quota`; runtime model identity, usage, parameters, and
+   amendments remain unlocked. Any retry requires new human approval and
+   verified API billing/credit availability.
+3. Evaluation corpus drafting remains gated by successful local preflight.
 
 **BLOCKED**

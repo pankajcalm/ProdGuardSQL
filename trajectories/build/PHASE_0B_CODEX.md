@@ -1,5 +1,11 @@
 # ProdGuard SQL - Phase 0B Codex trajectory
 
+> **Phase 0C reachable-history notice (2026-08-29):** Hashes recorded below were
+> valid when Phase 0B ran but are superseded after the approved local-only
+> redaction rewrite. The current valid initial commit is
+> `d23556ec82eb0dae8cfa8c76fcde486ea7fcc6a9`; the current valid Phase 0B commit
+> is `9456f2bff1b90a93a48db876cec6a520e8495eb6`.
+
 **Recorded:** 2026-08-29 (America/New_York)
 **Workspace:** `C:\DEV\ProdGuardSQL`
 **Result:** **BLOCKED**
@@ -584,7 +590,7 @@ Total planning allowance:        $6.4512 (~$6.45)
 These are planning estimates, not measured spend. Provider-reported usage was
 unavailable from the failed smoke call.
 
-The review plan is **INDEPENDENT-MODEL REVIEW SUBSTITUTION - CLAUDE CODE**.
+The review plan is **INDEPENDENT-MODEL REVIEW SUBSTITUTION — CLAUDE CODE**.
 Claude Code will review all twelve future draft cases and labels read-only and
 will not author them. This is not a second-human review, is weaker than
 independent qualified-human review, and does not replace qualified human
