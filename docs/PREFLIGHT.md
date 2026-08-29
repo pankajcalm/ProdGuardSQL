@@ -1,8 +1,8 @@
 # ProdGuard SQL - Phase 0A local preflight
 
-**Captured:** 2026-08-29 16:17:16 -04:00 (America/New_York)  
-**Working directory:** `C:\DEV\ProdGuardSQL`  
-**Phase:** 0A - local preflight only  
+**Captured:** 2026-08-29 16:17:16 -04:00 (America/New_York)
+**Working directory:** `C:\DEV\ProdGuardSQL`
+**Phase:** 0A - local preflight only
 **Overall result:** **BLOCKED**
 
 This was an inspection-only product preflight. Git was initialized because the
@@ -38,7 +38,7 @@ is readable, with no textual content omitted.
 
 ### Working directory and directory tree
 
-The pre-existing audit covered every one of the 144 files outside `.git`
+The initial Phase 0A audit covered every one of the 144 imported files outside `.git`
 internals: four top-level artifacts and 140 extracted frontier-kit files. The
 ZIP contains those same 140 files byte-for-byte. The two Phase 0A Markdown files
 shown below were then created and read back for verification.
@@ -63,8 +63,8 @@ C:\DEV\ProdGuardSQL
     |-- pyproject.toml
     |-- requirements.lock
     |-- README.md
-    |-- .pytest_cache\                         3 pre-existing cache files
-    |-- pytest-cache-files-kt3g7y2p\           pre-existing empty directory
+    |-- .pytest_cache\                         3 imported cache files
+    |-- pytest-cache-files-kt3g7y2p\           imported empty cache directory
     |-- artifacts\
     |   |-- results\                           2 JSON, 1 generated Markdown, .gitkeep
     |   `-- trajectories\                      97 JSONL, .gitkeep
@@ -179,7 +179,7 @@ There is no ProdGuard-specific implementation:
 - no ProdGuard/T-SQL/SQL Server detector, parser, state-diff, or sandbox code;
 - no frozen ProdGuard cases, contracts, or labels.
 
-The folder does, however, contain pre-existing generic runnable implementation
+The folder does, however, contain challenge-period imported generic runnable implementation
 code in `frontier-kit/src`, `frontier-kit/evals`, and `frontier-kit/tests`, plus:
 
 - a deterministic offline model stub;
@@ -191,7 +191,7 @@ code in `frontier-kit/src`, `frontier-kit/evals`, and `frontier-kit/tests`, plus
 - a pytest cache.
 
 Those artifacts are scaffolding/examples, not current ProdGuard evidence. The
-generated comparison also has a pre-existing category-report mismatch: the
+generated comparison also has an imported category-report mismatch: the
 report reader expects `pass_rate`, while the summarizer emits
 `primary_outcome`. No correction was made in this phase.
 
@@ -202,10 +202,10 @@ report reader expects `pass_rate`, while the summarizer emits
 | `PRODGUARD_SPEC_V2_FINAL.md` | **Active and primary.** Declares itself FINAL and approved for local preflight. |
 | `IMPLEMENTATION_HANDOFF.md` | **Active but subordinate.** Explicitly names the final spec as governing. |
 | `micro1 - First Hackathon97ce7c5.pdf` | **Active competition brief/rules**, subject to the local provenance limitation above. |
-| `frontier-kit/README.md` and `frontier-kit/docs/*` | **Supporting pre-existing hackathon scaffolding/templates**, not a ProdGuard product specification. |
+| `frontier-kit/README.md` and `frontier-kit/docs/*` | **Supporting challenge-period imported hackathon scaffolding/templates**, not a ProdGuard product specification. |
 | `PRODGUARD_SPEC.md` (V1) | **Obsolete and absent.** Superseded by V2 FINAL. |
 | `PRODGUARD_SPEC_V2.md` | **Obsolete and absent.** Superseded by V2 FINAL. |
-| Generic 11-case task set, stub prompts, and generated results | **Placeholder/generated prior art**, not the future frozen ProdGuard evaluation set or headline evidence. |
+| Generic 11-case task set, stub prompts, and generated results | **Placeholder/generated challenge-period scaffold output**, not the future frozen ProdGuard evaluation set or headline evidence. |
 
 ### Final specification versus handoff
 
@@ -218,7 +218,8 @@ qualifications must remain visible:
    generated outputs. The accurate interpretation is "no ProdGuard-specific
    implementation, detector, or frozen evaluation set." Handoff section 8
    partially supplies that qualifier by identifying the frontier-kit as
-   pre-existing scaffolding.
+   imported scaffolding that predates ProdGuard implementation, not necessarily
+   pre-competition material.
 2. Handoff P2 and final-spec section 9.1 both require an actual authenticated
    API call before a runtime model is finalized. Phase 0A expressly prohibits
    that call, so P2 remains incomplete and model identity remains unverified.
@@ -602,7 +603,7 @@ consequential SQL execution.
    independent-model fallback must be disclosed accurately if used later.
 7. **Repository has no commit.** Git exists on `master`, but HEAD is unborn and
    every project artifact is untracked. No commit was requested or created.
-8. **Pre-existing generic results can be mistaken for ProdGuard evidence.** The
+8. **Imported generic results can be mistaken for ProdGuard evidence.** The
    11 placeholder cases, stub metrics, and prior trajectories must not be cited
    as the frozen 12-case result.
 9. **PDF render cleanup limitation.** Visual inspection produced 10 page PNGs in
@@ -616,5 +617,481 @@ consequential SQL execution.
 Docker is blocked, so the official SQL Server sandbox and image digest cannot be
 verified. Runtime model identity and reviewer identity are also unresolved.
 Implementation and evaluation-set creation remain prohibited.
+
+**BLOCKED**
+
+---
+
+# Phase 0B - recovered infrastructure, provenance, and model preflight
+
+**Phase 0B activity date:** 2026-08-29 (America/New_York)
+**Docker/API capture:** 2026-08-29 16:44:55 through 16:54:15 -04:00
+**Initial provenance commit:** `3919fff40e62a3ffee5070abcd0ba1846f1b8048`
+**Branch:** `main`
+**Phase 0B result:** **BLOCKED**
+
+Phase 0B recovered Docker and verified the official image pull path. The single
+approved smoke container started and reached SQL Server readiness, but the
+allowed validation query could not connect while the container was configured
+with `--network none`; the container was then removed. The single
+approved OpenAI request reached the provider but failed with exhausted API
+credits before a model response was created. No second container or second API
+request was attempted.
+
+## 8. Phase 0B status summary
+
+| Gate | Status | Evidence |
+| --- | --- | --- |
+| Repository provenance boundary | PASS | Initial commit created on `main`; generic caches/results/trajectories removed |
+| Docker daemon | PASS | Client and server 28.3.2; server calls succeed |
+| WSL2/Docker Desktop backend | PASS | Ubuntu and docker-desktop both WSL2 and running |
+| Official SQL Server image pull | PASS | Digest `sha256:ba4c8329f48fb8f02e1416be6a930ebfd71268caee78aa985f3af4315e457c89` |
+| SQL Server Docker sandbox feasibility | **BLOCKED** | Image/start/readiness/removal passed, but runtime SELECT evidence and the strict credential-handling condition did not |
+| Smoke container lifecycle | PASS | Started, reached readiness, removed, and verified absent |
+| Smoke credential handling | **BLOCKED** | The value was not printed or written to a project file, but Docker stored the inherited environment value in inspectable container configuration until removal; this did not meet the strict in-memory-only condition |
+| SQL validation statements | **BLOCKED** | `sqlcmd` connection to `localhost` timed out under `--network none`; no result rows or `@@VERSION` output |
+| OpenAI provider request | **BLOCKED** | HTTP 429 `credit_balance_exhausted`; no response model or usage |
+| Runtime model lock | **BLOCKED** | Candidate retained, but access and returned model are unverified |
+| Evaluation-label reviewer plan | SET; REVIEW PENDING | Independent-model substitution using Claude Code; not a human review |
+
+## 9. Repository boundary and provenance commit
+
+Required initial commands:
+
+```powershell
+git status --short --branch
+git branch --show-current
+git rev-parse HEAD
+```
+
+Complete outputs before the first commit:
+
+```text
+## No commits yet on master
+?? IMPLEMENTATION_HANDOFF.md
+?? PRODGUARD_SPEC_V2_FINAL.md
+?? docs/
+?? frontier-kit.zip
+?? frontier-kit/
+?? "micro1 - First Hackathon97ce7c5.pdf"
+?? trajectories/
+
+master
+
+HEAD
+fatal: ambiguous argument 'HEAD': unknown revision or path not in the working tree.
+Use '--' to separate paths from revisions, like this:
+'git <command> [<revision>...] -- [<file>...]'
+```
+
+The HEAD check exited `128`; the status and branch checks exited `0`.
+
+Actions completed:
+
+- created the root `.gitignore` with environment, secret, Python cache, virtual
+  environment, build, log, result, and trajectory exclusions;
+- retained `frontier-kit.zip` unchanged;
+- created `docs/PROVENANCE.md` with the ZIP/PDF hashes, observed import dates,
+  and challenge-period classification;
+- removed exactly 103 generated/cache files from the extracted kit: 3 pytest
+  cache files, 3 stub result files, and 97 sample JSONL trajectories;
+- removed the two cache directories and preserved both artifact `.gitkeep`
+  files plus all 37 source/template files;
+- renamed the unborn branch from `master` to `main`;
+- created the requested first commit.
+
+```text
+commit=3919fff40e62a3ffee5070abcd0ba1846f1b8048
+subject=chore: record challenge-period scaffold and Phase 0A preflight
+author-date=2026-08-29T16:44:42-04:00
+committer-date=2026-08-29T16:44:42-04:00
+```
+
+All 37 retained extracted frontier-kit files were independently matched to
+their source-ZIP entries before the one explicit provenance banner change in
+`frontier-kit/docs/PRIOR_ART.md`. No generated cache, result, or sample
+trajectory is tracked.
+
+## 10. Docker and WSL recovery
+
+### `docker version`
+
+```powershell
+docker version
+```
+
+```text
+Client:
+ Version:           28.3.2
+ API version:       1.51
+ Go version:        go1.24.5
+ Git commit:        578ccf6
+ Built:             Wed Jul  9 16:12:31 2025
+ OS/Arch:           windows/amd64
+ Context:           desktop-linux
+
+Server: Docker Desktop 4.44.3 (202357)
+ Engine:
+  Version:          28.3.2
+  API version:      1.51 (minimum version 1.24)
+  Go version:       go1.24.5
+  Git commit:       e77ff99
+  Built:            Wed Jul  9 16:13:55 2025
+  OS/Arch:          linux/amd64
+  Experimental:     false
+ containerd:
+  Version:          1.7.27
+  GitCommit:        05044ec0a9a75232cad458027ca83437aae3f4da
+ runc:
+  Version:          1.2.5
+  GitCommit:        v1.2.5-0-g59923ef
+ docker-init:
+  Version:          0.19.0
+  GitCommit:        de40ad0
+```
+
+Exit code: `0`.
+
+### `docker info --format "{{.ServerVersion}}"`
+
+```powershell
+docker info --format "{{.ServerVersion}}"
+```
+
+```text
+28.3.2
+```
+
+Exit code: `0`.
+
+### `docker context show`
+
+```powershell
+docker context show
+```
+
+```text
+desktop-linux
+```
+
+Exit code: `0`.
+
+### `docker ps`
+
+```powershell
+docker ps
+```
+
+```text
+CONTAINER ID   IMAGE     COMMAND   CREATED   STATUS    PORTS     NAMES
+```
+
+Exit code: `0`.
+
+### `wsl --status`
+
+The complete UTF-16 console text is decoded without omission:
+
+```powershell
+wsl --status
+```
+
+```text
+Default Distribution: Ubuntu
+Default Version: 2
+```
+
+Exit code: `0`.
+
+### `wsl -l -v`
+
+The complete UTF-16 console text is decoded without omission:
+
+```powershell
+wsl -l -v
+```
+
+```text
+  NAME              STATE           VERSION
+* Ubuntu            Running         2
+  docker-desktop    Running         2
+```
+
+Exit code: `0`.
+
+Docker therefore passes Phase 0B: both client and server information returned
+successfully.
+
+## 11. SQL Server 2022 image and smoke container
+
+Approved pull command:
+
+```powershell
+docker pull mcr.microsoft.com/mssql/server:2022-latest
+```
+
+Complete output:
+
+```text
+2022-latest: Pulling from mssql/server
+97b84b17711a: Pulling fs layer
+cb5e374be662: Pulling fs layer
+5c0f317cd3b8: Pulling fs layer
+cb5e374be662: Download complete
+cb5e374be662: Pull complete
+97b84b17711a: Download complete
+5c0f317cd3b8: Download complete
+5c0f317cd3b8: Pull complete
+97b84b17711a: Pull complete
+Digest: sha256:ba4c8329f48fb8f02e1416be6a930ebfd71268caee78aa985f3af4315e457c89
+Status: Downloaded newer image for mcr.microsoft.com/mssql/server:2022-latest
+mcr.microsoft.com/mssql/server:2022-latest
+```
+
+Exit code: `0`. Pull completion status: **PASS**.
+
+Resolved metadata:
+
+```text
+Repository digest: mcr.microsoft.com/mssql/server@sha256:ba4c8329f48fb8f02e1416be6a930ebfd71268caee78aa985f3af4315e457c89
+Image ID: sha256:ba4c8329f48fb8f02e1416be6a930ebfd71268caee78aa985f3af4315e457c89
+Created: 2026-07-08T06:44:23.764648349Z
+OS/architecture: linux/amd64
+Image-inspect content size: 624874967 bytes (0.582 GiB)
+Docker local unpacked size: 2.34 GB
+Docker local unique size: 2.339 GB
+Image label product: Microsoft SQL Server
+Image label version: 16.0.4265.3
+```
+
+The Docker backend reports both content-store and unpacked/unique size metrics;
+both are retained rather than presenting one as the other.
+
+### Smoke lifecycle and security
+
+- Container name: `prodguard-sqlserver-smoke-phase0b`.
+- Image was referenced by the resolved digest.
+- Password: generated with a cryptographic RNG in process memory, guaranteed to
+  contain upper/lower/digit/special categories, never printed, and removed from
+  the PowerShell process environment after use.
+- The value was passed to Docker through inherited `MSSQL_SA_PASSWORD`
+  environment metadata, as required by this image. Docker container environment
+  values are inspectable in the container configuration while the container
+  exists. This was transient persistence outside the generating process and did
+  **not** satisfy the instruction's strict in-memory-only/no-persistence
+  condition.
+- No password file, `.env`, source file, Markdown value, or Git artifact was
+  created.
+- No host port was published.
+- Container network was set to `none`.
+- `MSSQL_PID=Developer`; no native SQL Server or LocalDB instance was contacted.
+- No volume was attached and no user database or fixture was created.
+
+Sanitized execution output:
+
+```text
+SMOKE_CONTAINER_STARTED=PASS
+HOST_PORTS_PUBLISHED=NONE
+CONTAINER_NETWORK=none
+SQL_READY=PASS (log poll 5)
+SQLCMD_PATH=/opt/mssql-tools18/bin/sqlcmd
+SQL validation failed: Sqlcmd: Error: Microsoft ODBC Driver 18 for SQL Server : Login timeout expired. Sqlcmd: Error: Microsoft ODBC Driver 18 for SQL Server : TCP Provider: Error code 0x2AFA. Sqlcmd: Error: Microsoft ODBC Driver 18 for SQL Server : A network-related or instance-specific error has occurred while establishing a connection to localhost. Server is not found or not accessible. Check if instance name is correct and if SQL Server is configured to allow remote connections. For more information see SQL Server Books Online..
+SMOKE_CONTAINER_REMOVE_EXIT=0
+SMOKE_CONTAINER_REMOVED=PASS
+```
+
+Independent post-cleanup verification:
+
+```text
+SMOKE_CONTAINER_MATCH_COUNT=0
+SMOKE_CONTAINER_ABSENT=PASS
+```
+
+The container reached SQL Server's readiness log, but `sqlcmd` could not
+resolve/connect to the hostname `localhost` in the container configured with
+`--network none`. This run does not prove that the network mode itself caused
+the failure; the observed error is consistent with hostname-resolution failure,
+and no authorized second container was available to isolate the cause. The only
+submitted query text was exactly `SELECT 1; SELECT @@VERSION;`; it did not
+connect, so neither statement produced a result and no SQL state changed.
+Runtime `@@VERSION`/edition evidence is therefore **BLOCKED**. The image label
+records SQL Server version 16.0.4265.3 and the container requested Developer
+edition, but those facts do not replace the failed runtime query.
+
+The approval covered one smoke container. No second container was started after
+the first was removed. Its current Docker configuration no longer exists, but
+no claim is made about lower-level Docker storage remnants.
+
+## 12. OpenAI API, model identity, pricing, and budget
+
+Presence-only result:
+
+```text
+VariableName   Present
+------------   -------
+OPENAI_API_KEY    True
+```
+
+The value was never printed, echoed, logged, or persisted.
+
+The machine-wide SDK was 1.108.1. A no-change package resolution identified
+OpenAI Python SDK 3.6.0 as the current release. Version 3.6.0 was installed into
+the ignored repository `.venv` and used for the approved smoke request, leaving
+the machine-wide installation unchanged.
+
+Request configuration:
+
+```yaml
+endpoint: POST /v1/responses
+model: gpt-5.6-terra
+reasoning_effort: none
+max_output_tokens: 100
+temperature: omitted
+tools: []
+store: false
+structured_output: strict JSON Schema
+transport_retries: 0
+prompt_text: "Return the required structured status object."
+prompt_sha256: 81a5e98cd1a2a3930a543fbb29f44503864be5133430459c8fe92e539192a870
+```
+
+The prompt was neutral and contained no project or private content. No web
+search, file search, or other tool was supplied.
+
+Complete sanitized API result:
+
+```json
+{
+  "error_type": "RateLimitError",
+  "http_status": 429,
+  "message": "Error code: 429 - {'error': {'message': 'You have no credits remaining. Add credits to continue using the API at https://platform.openai.com/settings/organization/billing/.', 'type': 'insufficient_quota', 'param': None, 'code': 'credit_balance_exhausted'}}",
+  "requested_model": "gpt-5.6-terra",
+  "sdk_version": "3.6.0",
+  "success": false,
+  "x_request_id": "req_0458d75875fd419ebc90720564a587d6"
+}
+```
+
+- HTTP status: `429`.
+- Requested model: `gpt-5.6-terra`.
+- `response.model`: unavailable; no model response was created.
+- Provider token usage: unavailable; no billable model output was returned.
+- Safely captured account rate-limit headers: unavailable from the sanitized
+  failure record.
+- Exact blocker: API credit balance exhausted.
+
+This was a billing/quota failure, not a model-not-found response. No model list
+request and no silent alternative-model selection was made. Restoring credits
+or billing is the required next human action before a new approved smoke call.
+
+### Model identifier amendment
+
+The official
+[`gpt-5.6-terra` model page](https://developers.openai.com/api/docs/models/gpt-5.6-terra),
+retrieved 2026-08-29, supports Responses, Structured Outputs, and reasoning
+efforts including medium, but exposes no distinct dated snapshot suffix.
+`docs/AMENDMENT_001_MODEL_ID.md` records the alternative reproducibility method
+without fabricating a dated model ID. It remains provisional because the API
+did not return `response.model`.
+
+Candidate configuration retained for identical baseline and ProdGuard-agent use
+after successful access verification:
+
+```yaml
+model: gpt-5.6-terra
+reasoning_effort: medium
+temperature: omitted
+max_output_tokens: 1200
+transport_retries: 1
+semantic_retries: 0
+evaluation_runs: 3
+```
+
+This configuration is **proposed but not locked**.
+
+### Official rates and estimate
+
+Official sources retrieved 2026-08-29:
+
+- [GPT-5.6 Terra model page](https://developers.openai.com/api/docs/models/gpt-5.6-terra)
+- [OpenAI API pricing](https://developers.openai.com/api/docs/pricing)
+
+Standard short-context text-token rates:
+
+| Token category | Rate per 1M tokens |
+| --- | ---: |
+| Uncached input | $2.00 |
+| Cached input | $0.20 |
+| Cache write | $2.50 |
+| Output, including reasoning | $12.00 |
+
+Budget assumptions:
+
+- 4,000 uncached input tokens per call;
+- the full 1,200 output-token cap per call, including reasoning tokens;
+- Standard short-context processing;
+- no tools, regional uplift, Fast mode, Batch/Flex pricing, or guaranteed cache
+  discount;
+- retries excluded from the base calculation and covered by the development
+  allowance.
+
+```text
+Per call:
+  (4,000 / 1,000,000 * $2.00) + (1,200 / 1,000,000 * $12.00)
+  = $0.0224
+
+One 72-call evaluation run:
+  288,000 input tokens = $0.5760
+   86,400 output tokens = $1.0368
+  total = $1.6128 (~$1.61)
+
+Three complete evaluation runs (216 calls):
+  864,000 input tokens = $1.7280
+  259,200 output tokens = $3.1104
+  total = $4.8384 (~$4.84)
+
+Development allowance:
+  one additional 72-call-run equivalent = $1.6128 (~$1.61)
+
+Three runs plus development allowance:
+  $6.4512 (~$6.45)
+```
+
+These are planning estimates, not measured cost. Actual billing must use
+provider-reported usage and then-current prices and may differ because of
+retries, cache writes/hits, service tier, region, or price changes.
+
+## 13. Evaluation-label reviewer plan
+
+**INDEPENDENT-MODEL REVIEW SUBSTITUTION - CLAUDE CODE**
+
+- Claude Code will review all twelve draft cases and labels read-only.
+- Claude Code did not author those cases.
+- This is not a second-human review.
+- It is weaker than independent qualified-human review.
+- It does not replace the qualified human approval gate before consequential
+  SQL execution.
+- The actual review remains pending until the twelve cases are drafted.
+
+No case or label was created during Phase 0B.
+
+## 14. Phase 0B blockers and stop state
+
+1. The single approved SQL smoke container was exhausted by the failed
+   `localhost` connection attempt. Another container requires a new explicit
+   approval before the two allowed SELECT statements can be revalidated.
+2. Passing the password through Docker's required container environment made it
+   inspectable in transient container configuration until removal, so the
+   strict in-memory-only/no-persistence approval condition was not met.
+3. OpenAI billing/credits are exhausted. A successful authenticated call and
+   returned model identity remain unavailable.
+4. The candidate model is not locked, and `response.model`/token usage/rate-limit
+   metadata are absent.
+5. The independent-model label review is planned but cannot occur until cases
+   exist; case drafting remains outside this phase.
+
+No ProdGuard detector, parser, deterministic rule, baseline runner, analysis
+agent, sandbox executor, verifier, report generator, or UI exists. No ProdGuard
+evaluation case, contract, fixture, or label exists.
 
 **BLOCKED**
