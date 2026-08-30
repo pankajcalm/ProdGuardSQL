@@ -1,3 +1,5 @@
+DELETE FROM dbo.WorkQueue;
+
 INSERT INTO dbo.WorkQueue (WorkItemId, QueueGroup, Status)
 VALUES
     (201, N'nightly', N'READY'),

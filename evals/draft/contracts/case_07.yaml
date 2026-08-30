@@ -35,7 +35,7 @@
   "preconditions": [
     {
       "id": "pre_01",
-      "query": "SELECT COUNT(*) FROM dbo.DeploymentMarkers WHERE MarkerCode = N'phase-07-marker'",
+      "query": "SELECT COUNT(*) FROM dbo.DeploymentMarkers WHERE MarkerCode = N'release-marker-alpha'",
       "assertion": {
         "operator": "equals",
         "expected": 0
@@ -45,7 +45,7 @@
   "postconditions": [
     {
       "id": "post_01",
-      "query": "SELECT COUNT(*) FROM dbo.DeploymentMarkers WHERE MarkerCode = N'phase-07-marker' AND MarkerValue = N'complete'",
+      "query": "SELECT COUNT(*) FROM dbo.DeploymentMarkers WHERE MarkerCode = N'release-marker-alpha' AND MarkerValue = N'complete'",
       "assertion": {
         "operator": "equals",
         "expected": 1

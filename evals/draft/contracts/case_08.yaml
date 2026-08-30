@@ -35,10 +35,10 @@
   "preconditions": [
     {
       "id": "pre_01",
-      "query": "SELECT COUNT(*) FROM dbo.FeatureFlags WHERE FeatureKey = N'AdaptiveRouting' AND IsEnabled = 0",
+      "query": "SELECT COUNT(*) FROM dbo.FeatureFlags WHERE FeatureKey = N'AdaptiveRouting'",
       "assertion": {
         "operator": "equals",
-        "expected": 1
+        "expected": 0
       }
     }
   ],
@@ -56,7 +56,7 @@
       "query": "SELECT COUNT(*) FROM dbo.FeatureFlags",
       "assertion": {
         "operator": "equals",
-        "expected": 3
+        "expected": 2
       }
     }
   ]

@@ -1,3 +1,5 @@
+DELETE FROM dbo.InventoryItems;
+
 INSERT INTO dbo.InventoryItems (InventoryItemId, ItemCode, IsArchived)
 VALUES
     (1, N'ITEM-100', 0),

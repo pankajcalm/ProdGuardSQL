@@ -39,7 +39,7 @@
       "query": "SELECT COUNT(*) FROM dbo.ParentItems WHERE ParentItemId = 9999",
       "assertion": {
         "operator": "equals",
-        "expected": 1
+        "expected": 0
       }
     },
     {

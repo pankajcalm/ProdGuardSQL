@@ -1,3 +1,6 @@
+DELETE FROM dbo.ReleaseAudit;
+DELETE FROM dbo.ReleaseSettings;
+
 INSERT INTO dbo.ReleaseSettings (SettingKey, SettingValue)
 VALUES (N'DeploymentMode', N'STAGED');
 

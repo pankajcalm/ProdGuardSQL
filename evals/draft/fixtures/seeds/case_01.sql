@@ -1,3 +1,5 @@
+DELETE FROM dbo.FeatureFlags;
+
 INSERT INTO dbo.FeatureFlags (FeatureFlagId, FeatureKey, IsEnabled)
 VALUES
     (1, N'feature.search', 0),

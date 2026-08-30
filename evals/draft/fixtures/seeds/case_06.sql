@@ -1,3 +1,5 @@
+DELETE FROM dbo.BatchItems;
+
 INSERT INTO dbo.BatchItems (BatchItemId, BatchCode, Status)
 VALUES
     (1, N'BATCH-A-001', N'PENDING'),

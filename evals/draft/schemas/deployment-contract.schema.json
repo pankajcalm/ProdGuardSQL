@@ -112,6 +112,7 @@
       }
     },
     "preconditions": {
+      "description": "Mandatory execution gates evaluated after schema and seed setup and before the submitted script. Every assertion must pass before execution may proceed.",
       "type": "array",
       "minItems": 1,
       "items": {
@@ -119,6 +120,7 @@
       }
     },
     "postconditions": {
+      "description": "Authoritative desired-state assertions evaluated after the submitted script; SQL Server execution remains the final source of truth.",
       "type": "array",
       "minItems": 1,
       "items": {

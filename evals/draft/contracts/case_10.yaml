@@ -50,7 +50,15 @@
     },
     {
       "id": "pre_02",
-      "query": "SELECT COUNT(*) FROM dbo.ReleaseAudit WHERE ReleaseAuditId = 1001",
+      "query": "SELECT COUNT(*) FROM dbo.ReleaseAudit WHERE ReleaseAuditId = 1001 AND EventCode = N'RELEASE_STARTED'",
+      "assertion": {
+        "operator": "equals",
+        "expected": 1
+      }
+    },
+    {
+      "id": "pre_03",
+      "query": "SELECT COUNT(*) FROM dbo.ReleaseAudit WHERE EventCode = N'RELEASE_DEPLOYED'",
       "assertion": {
         "operator": "equals",
         "expected": 0

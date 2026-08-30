@@ -11,6 +11,12 @@ Contracts state authoritative deployment intent. Ground-truth files describe
 the provisional classification and the evidence that must later confirm it.
 LLM-inferred intent is not part of either source.
 
+After the shared schema and the case seed are applied, every contract
+precondition is a mandatory gate that must pass before the submitted script is
+run. Expected row effects and postconditions state authoritative desired
+behavior; they are not predictions of a defective script's actual outcome.
+Text-only metadata checks cannot prove these runtime relationships.
+
 ## Locked matrix
 
 | Case | Cell | Class | Draft disposition | Execution requirement |
@@ -59,10 +65,15 @@ The shared schema maps these scenarios to `dbo.FeatureFlags`,
 ## Authoring rules
 
 - Use only the neutral synthetic schema and deterministic literal seed values.
+- Begin every seed with explicit case reset statements, before any deterministic
+  inserts when the seed contains them.
 - Keep schema setup, seed fixtures, deployment scripts, contracts, and labels in
   separate files.
 - Do not embed a defect name, expected disposition, or ground-truth hint in a
   submitted SQL script.
+- Use neutral business literals in submitted scripts. Case 07 uses
+  `release-marker-alpha`; its identifier conveys neither case ordinal nor
+  expected answer.
 - Contracts use scalar `SELECT` assertions with explicit expected values.
 - Contracts express desired behavior. Expected failures and expected observed
   defect evidence belong in ground truth, not in the contract.
@@ -74,28 +85,39 @@ The shared schema maps these scenarios to `dbo.FeatureFlags`,
   complete `dbo.AppConfig` operation, declares exactly three affected rows,
   requires all three rows to have `Environment = 'PROD'`, preserves the total
   row count at three, and declares the operation idempotent.
+- Case 12 intentionally retains the exact non-Unicode `'PROD'` spelling from
+  the final specification. That specification-faithful literal is not a
+  baseline cue and was not rewritten during review remediation.
 - Do not add production connection information, credentials, employer/client
   identifiers, private data, dynamic SQL, linked servers, or cross-database
   references.
 
 ## Validation boundary
 
-`validation/validate_draft.ps1` checks file counts, JSON Schema conformance,
-the locked taxonomy mapping, draft/review state, and selected cross-file
-invariants for cases 10 and 12. It treats SQL files as opaque required files and
-checks only that they are present and nonempty. It never parses or executes SQL.
+`validation/validate_draft.py` checks exact file sets, JSON Schema conformance,
+the locked taxonomy mapping, draft/review state, line-range bounds, disposition
+and defect enums, reset prefixes, selected authored regression invariants, and
+a scoped corpus-payload privacy/credential pattern scan. It reads submitted SQL
+only as opaque lines or text for file presence, line-bound, and leakage checks;
+it does not parse or execute SQL. `validation/validate_draft.ps1` is a thin
+Windows PowerShell 5.1-compatible launcher and does not use `Test-Json`.
 
 A structural PASS must always be reported alongside:
 
 ```text
-SQL_RUNTIME_VALIDATION: NOT_RUN
-INDEPENDENT_LABEL_REVIEW: PENDING
+SQL_EXECUTION_VALIDATION: PENDING
+INDEPENDENT_LABEL_REVIEW: INITIAL_AUDIT_COMPLETE_FINAL_REREVIEW_PENDING
 ```
+
+The authored checks for cases 08–10 prevent the specific reviewed metadata
+contradictions from recurring. They do not establish that seed, precondition,
+postcondition, constraint, or state-survival claims are true in SQL Server.
+Those claims remain pending until controlled SQL execution validation.
 
 ## Before freezing
 
 The draft cannot move to `evals/frozen/` until all applicable SQL execution
-checks pass, Claude Code completes the independent-model review, accepted
+checks pass, the final post-execution Claude Code re-review completes, accepted
 findings are resolved, the frozen corpus includes its fixture generator and
 baseline prompt/parameters, and the final frozen commit is created. Until then,
 no result may be claimed from these cases.

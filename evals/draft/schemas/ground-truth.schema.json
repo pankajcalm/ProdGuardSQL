@@ -47,7 +47,7 @@
       }
     },
     "provisional_disposition": {
-      "enum": ["PASS", "BLOCK"]
+      "enum": ["PASS", "WARN", "BLOCK", "SANDBOX_ERROR"]
     },
     "critical_defects": {
       "type": "array",
