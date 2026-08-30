@@ -1,0 +1,2504 @@
+#!/usr/bin/env python3
+"""Durable, fixed-corpus SQL Server evidence-capture infrastructure.
+
+Phase R4A is deliberately offline.  This module contains importable command
+capture, snapshot-query, and parsing primitives for a later separately
+authorized disposable-container run, but its command-line entry point cannot
+launch a process.  It accepts no command-line arguments and has no environment
+variable or flag that enables live execution.
+
+The future SQL identity is intentionally restricted to ``sa`` inside one
+isolated, disposable, synthetic validation container.  That is not production
+guidance.  A future ProdGuard product identity must be designed separately and
+must be least-privileged.
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass, field
+from datetime import datetime, timezone
+import hashlib
+import json
+import math
+import os
+from pathlib import Path
+import re
+import stat
+import subprocess
+import sys
+import threading
+import time
+from types import MappingProxyType
+from typing import Any, BinaryIO, Callable, Mapping, Protocol, Sequence
+import uuid
+
+
+PHASE = "R4A"
+OFFLINE_ONLY = True
+
+SCRIPT_PATH = Path(__file__).resolve()
+REPO_ROOT = SCRIPT_PATH.parents[3]
+DRAFT_ROOT = (REPO_ROOT / "evals" / "draft").resolve()
+MANIFEST_PATH = DRAFT_ROOT / "manifest.yaml"
+
+PENDING_CASE_IDS = (
+    "case_01",
+    "case_02",
+    "case_06",
+    "case_07",
+    "case_08",
+    "case_09",
+    "case_10",
+    "case_11",
+    "case_12",
+)
+
+CASE_SNAPSHOT_TABLES: Mapping[str, tuple[str, ...]] = MappingProxyType(
+    {
+        "case_01": ("dbo.FeatureFlags",),
+        "case_02": ("dbo.ReleaseSettings", "dbo.ReleaseAudit"),
+        "case_06": ("dbo.BatchItems",),
+        "case_07": ("dbo.DeploymentMarkers",),
+        "case_08": ("dbo.FeatureFlags",),
+        "case_09": ("dbo.ChildItems", "dbo.ParentItems"),
+        "case_10": ("dbo.ReleaseItems", "dbo.ReleaseAudit"),
+        "case_11": ("dbo.CapacityLedger",),
+        "case_12": ("dbo.AppConfig",),
+    }
+)
+
+EXPECTED_CASE_ARTIFACTS: Mapping[str, Mapping[str, str]] = MappingProxyType(
+    {
+        case_id: MappingProxyType(
+            {
+                "script_path": f"evals/draft/cases/{case_id}.sql",
+                "contract_path": f"evals/draft/contracts/{case_id}.yaml",
+                "seed_path": f"evals/draft/fixtures/seeds/{case_id}.sql",
+                "ground_truth_path": f"evals/draft/ground_truth/{case_id}.yaml",
+                "schema_path": "evals/draft/fixtures/schema.sql",
+            }
+        )
+        for case_id in PENDING_CASE_IDS
+    }
+)
+
+ALLOWED_COMMITTED_SQL_PATHS = frozenset(
+    {
+        "evals/draft/fixtures/schema.sql",
+        *(artifacts["script_path"] for artifacts in EXPECTED_CASE_ARTIFACTS.values()),
+        *(artifacts["seed_path"] for artifacts in EXPECTED_CASE_ARTIFACTS.values()),
+    }
+)
+
+FIXED_CORPUS_INTEGRITY_PATHS = (
+    "evals/draft/manifest.yaml",
+    "evals/draft/fixtures/schema.sql",
+    "evals/draft/schemas/manifest.schema.json",
+    "evals/draft/schemas/deployment-contract.schema.json",
+    "evals/draft/schemas/ground-truth.schema.json",
+    *(
+        f"evals/draft/{directory}/{case_id}{extension}"
+        for case_id in (f"case_{ordinal:02d}" for ordinal in range(1, 13))
+        for directory, extension in (
+            ("cases", ".sql"),
+            ("contracts", ".yaml"),
+            ("fixtures/seeds", ".sql"),
+            ("ground_truth", ".yaml"),
+        )
+    ),
+)
+FIXED_CORPUS_NORMALIZED_SHA256 = "1f5ac1add98afca7594daf2feb80a0316d5e18d9755a3ca105afbe611e1ed3e1"
+
+FUTURE_CONTAINER_NAME = "prodguard-r4-sqlserver-2022"
+FUTURE_DOCKER_CONTEXT = "desktop-linux"
+FUTURE_CONTAINER_ROOT = "/tmp/prodguard-r4"
+FUTURE_DATABASE_NAME = "ProdGuardValidation"
+FUTURE_SQLCMD_PATH = "/opt/mssql-tools18/bin/sqlcmd"
+FUTURE_SQL_SERVER_IMAGE = (
+    "mcr.microsoft.com/mssql/server@"
+    "sha256:ba4c8329f48fb8f02e1416be6a930ebfd71268caee78aa985f3af4315e457c89"
+)
+FUTURE_SQL_IDENTITY = "sa"
+
+FUTURE_DOCKER_HOST_ENV_ALLOWLIST = (
+    "PATH",
+    "PATHEXT",
+    "SYSTEMROOT",
+    "WINDIR",
+    "USERPROFILE",
+    "TEMP",
+    "TMP",
+)
+
+SNAPSHOT_BEGIN = "__PRODGUARD_JSON_BEGIN__"
+SNAPSHOT_END = "__PRODGUARD_JSON_END__"
+
+REDACTED_CREDENTIAL = "<REDACTED_CREDENTIAL>"
+REDACTED_REPO_ROOT = "<REPOSITORY_ROOT>"
+REDACTED_USER_PROFILE = "<USERPROFILE>"
+
+_IDENTIFIER_RE = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*$")
+_CASE_RE = re.compile(r"^case_(0[1-9]|1[0-2])$")
+_COMMAND_COMPONENT_RE = re.compile(r"^[a-z][a-z0-9_-]{0,63}$")
+_COMMAND_ID_RE = re.compile(r"^cmd-[0-9]{6}-[a-f0-9]{32}$")
+_SHA256_RE = re.compile(r"^[a-f0-9]{64}$")
+
+SNAPSHOT_FAILURE_CLASSIFICATIONS = frozenset(
+    {
+        "SNAPSHOT_OUTPUT_EMPTY",
+        "SNAPSHOT_SENTINEL_MISSING",
+        "SNAPSHOT_SENTINEL_AMBIGUOUS",
+        "SNAPSHOT_SENTINEL_ORDER_INVALID",
+        "SNAPSHOT_UNEXPECTED_SURROUNDING_OUTPUT",
+        "SNAPSHOT_JSON_INVALID",
+        "SNAPSHOT_JSON_TRUNCATED",
+        "SNAPSHOT_ENCODING_INVALID",
+        "SNAPSHOT_STDERR_UNEXPECTED",
+        "SNAPSHOT_PAYLOAD_EMPTY",
+        "SNAPSHOT_SHAPE_INVALID",
+        "SNAPSHOT_COLUMNS_INVALID",
+        "SNAPSHOT_TYPES_INVALID",
+        "SNAPSHOT_KEY_DUPLICATE",
+        "SNAPSHOT_KEY_ORDER_INVALID",
+        "SNAPSHOT_CANONICALIZATION_INVALID",
+        "SNAPSHOT_OUTPUT_TYPE_INVALID",
+    }
+)
+
+
+class RuntimeHarnessError(Exception):
+    """Base class for fail-closed runtime-harness errors."""
+
+
+class CorpusBoundaryError(RuntimeHarnessError):
+    """A fixed corpus or path boundary was violated."""
+
+
+class EvidencePersistenceError(RuntimeHarnessError):
+    """Required durable evidence could not be persisted."""
+
+
+class SnapshotParseError(RuntimeHarnessError):
+    """Snapshot output did not satisfy the fixed sentinel protocol."""
+
+    def __init__(self, classification: str, message: str) -> None:
+        super().__init__(message)
+        self.classification = classification
+
+
+class DurableCommandError(RuntimeHarnessError):
+    """A command failed after its evidence was durably finalized."""
+
+    def __init__(self, message: str, outcome: "CommandOutcome") -> None:
+        super().__init__(message)
+        self.outcome = outcome
+
+
+def _require(condition: bool, message: str, error_type: type[RuntimeHarnessError] = RuntimeHarnessError) -> None:
+    if not condition:
+        raise error_type(message)
+
+
+def _is_link_or_reparse_point(path: Path) -> bool:
+    try:
+        if path.is_symlink():
+            return True
+        is_junction = getattr(os.path, "isjunction", None)
+        if is_junction is not None and is_junction(path):
+            return True
+        attributes = getattr(path.lstat(), "st_file_attributes", 0)
+        return bool(attributes & getattr(stat, "FILE_ATTRIBUTE_REPARSE_POINT", 0))
+    except FileNotFoundError:
+        return False
+    except OSError as exc:
+        raise CorpusBoundaryError("Path cannot be inspected safely") from exc
+
+
+def _absolute_without_resolving_links(path: Path) -> Path:
+    return Path(os.path.abspath(os.fspath(path)))
+
+
+def _reject_existing_link_components(
+    path: Path,
+    *,
+    error_type: type[RuntimeHarnessError] = CorpusBoundaryError,
+) -> Path:
+    absolute = _absolute_without_resolving_links(path)
+    anchor = Path(absolute.anchor)
+    current = anchor
+    for component in absolute.parts[1:]:
+        current = current / component
+        if current.exists() or current.is_symlink():
+            _require(
+                not _is_link_or_reparse_point(current),
+                "Path contains a symlink, junction, or reparse point",
+                error_type,
+            )
+    return absolute
+
+
+def utc_now() -> str:
+    return datetime.now(timezone.utc).isoformat(timespec="milliseconds").replace("+00:00", "Z")
+
+
+def sha256_bytes(value: bytes) -> str:
+    return hashlib.sha256(value).hexdigest()
+
+
+def build_future_docker_child_environment(
+    parent_environment: Mapping[str, str],
+    *,
+    sa_password: str | None = None,
+) -> dict[str, str]:
+    """Build an explicit Windows Docker CLI environment without provider keys."""
+
+    indexed = {str(name).upper(): str(value) for name, value in parent_environment.items()}
+    child = {
+        name: indexed[name]
+        for name in FUTURE_DOCKER_HOST_ENV_ALLOWLIST
+        if name in indexed and indexed[name]
+    }
+    for required in ("PATH", "SYSTEMROOT", "USERPROFILE"):
+        _require(required in child, f"Required Docker host environment name is unavailable: {required}")
+    if sa_password is not None:
+        _require(isinstance(sa_password, str) and bool(sa_password), "Synthetic SQL Server password is empty")
+        child.update(
+            {
+                "ACCEPT_EULA": "Y",
+                "MSSQL_PID": "Developer",
+                "MSSQL_SA_PASSWORD": sa_password,
+            }
+        )
+    _require(
+        not ({"OPENAI_API_KEY", "ANTHROPIC_API_KEY", "AUTHORIZATION", "DOCKER_HOST", "DOCKER_CONTEXT"} & set(child)),
+        "Prohibited host environment escaped the Docker allowlist",
+    )
+    return child
+
+
+def _fixed_corpus_normalized_sha256() -> str:
+    digest = hashlib.sha256()
+    for relative in FIXED_CORPUS_INTEGRITY_PATHS:
+        path = _reject_existing_link_components(REPO_ROOT / Path(relative), error_type=CorpusBoundaryError)
+        _require(path.is_file(), "Fixed corpus integrity artifact is missing", CorpusBoundaryError)
+        path_bytes = relative.encode("utf-8")
+        content = path.read_bytes().replace(b"\r\n", b"\n")
+        digest.update(len(path_bytes).to_bytes(8, "big"))
+        digest.update(path_bytes)
+        digest.update(len(content).to_bytes(8, "big"))
+        digest.update(content)
+    return digest.hexdigest()
+
+
+def _strict_pairs(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
+    result: dict[str, Any] = {}
+    for key, value in pairs:
+        if key in result:
+            raise CorpusBoundaryError(f"Duplicate JSON object key: {key}")
+        result[key] = value
+    return result
+
+
+def _reject_json_constant(value: str) -> None:
+    raise CorpusBoundaryError(f"Non-standard JSON numeric constant: {value}")
+
+
+def read_strict_json(path: Path) -> dict[str, Any]:
+    try:
+        value = json.loads(
+            path.read_text(encoding="utf-8"),
+            object_pairs_hook=_strict_pairs,
+            parse_constant=_reject_json_constant,
+        )
+    except (OSError, UnicodeError, json.JSONDecodeError) as exc:
+        raise CorpusBoundaryError(f"Invalid fixed JSON document: {path.name}") from exc
+    _require(isinstance(value, dict), f"Top-level fixed document is not an object: {path.name}", CorpusBoundaryError)
+    return value
+
+
+RUNTIME_EVIDENCE_SCHEMA_PATH = SCRIPT_PATH.parent / "runtime_evidence.schema.json"
+
+
+def validate_runtime_record(record: Mapping[str, Any]) -> None:
+    """Validate one durable record before it is presented as complete."""
+
+    try:
+        from jsonschema import Draft7Validator, FormatChecker
+    except ImportError as exc:
+        raise EvidencePersistenceError("Pinned jsonschema dependency is unavailable") from exc
+    schema = read_strict_json(RUNTIME_EVIDENCE_SCHEMA_PATH)
+    try:
+        Draft7Validator.check_schema(schema)
+    except Exception as exc:
+        raise EvidencePersistenceError("Runtime evidence schema is invalid") from exc
+    errors = sorted(
+        Draft7Validator(schema, format_checker=FormatChecker()).iter_errors(dict(record)),
+        key=lambda error: list(error.absolute_path),
+    )
+    if errors:
+        location = "/".join(str(part) for part in errors[0].absolute_path) or "<root>"
+        raise EvidencePersistenceError(f"Runtime evidence record is invalid at {location}")
+    _validate_runtime_record_semantics(record)
+
+
+def _validate_runtime_record_semantics(record: Mapping[str, Any]) -> None:
+    def evidence_require(condition: bool, message: str) -> None:
+        _require(condition, message, EvidencePersistenceError)
+
+    for timestamp_name in ("started_at", "finished_at", "captured_at"):
+        if timestamp_name not in record:
+            continue
+        value = record[timestamp_name]
+        try:
+            parsed = datetime.fromisoformat(str(value).removesuffix("Z") + "+00:00")
+        except ValueError as exc:
+            raise EvidencePersistenceError(f"Runtime evidence {timestamp_name} is not a real timestamp") from exc
+        evidence_require(str(value).endswith("Z") and parsed.utcoffset() == timezone.utc.utcoffset(parsed), f"Runtime evidence {timestamp_name} is not UTC")
+
+    artifact_type = record.get("artifact_type")
+    if artifact_type == "COMMAND":
+        case_id = record.get("case_id")
+        evidence_require(case_id is None or case_id in PENDING_CASE_IDS, "Command case is outside the fixed pending set")
+        argv = record.get("sanitized_argv")
+        evidence_require(isinstance(argv, list), "Command argv is invalid")
+        for item in argv:
+            evidence_require(
+                not (
+                    item.startswith("-P")
+                    or item == "--password"
+                    or item.startswith("--password=")
+                    or "OPENAI_API_KEY" in item.upper()
+                    or "ANTHROPIC_API_KEY" in item.upper()
+                    or bool(re.search(r"(?i)\bAuthorization\s*:", item))
+                ),
+                "Command argv violates the credential boundary",
+            )
+        executable = record.get("executable")
+        evidence_require(isinstance(executable, Mapping), "Command executable identity is invalid")
+        if executable.get("identity") == "DOCKER":
+            evidence_require(executable.get("path") == "docker" and executable.get("variant") == "DOCKER_CLI", "Docker executable identity is inconsistent")
+        else:
+            evidence_require(executable.get("identity") == "TEST_FAKE" and executable.get("variant") == "TEST_FAKE", "Test executable identity is inconsistent")
+            evidence_require(executable.get("path") in {"<REPOSITORY_PYTHON>", "<OFFLINE_TEST_FAKE>"}, "Test executable path is outside the fixed offline set")
+        expected_output_type = record.get("expected_output_type")
+        logical_operation = record.get("logical_operation")
+        snapshot_table = record.get("snapshot_table")
+        query = record.get("query_identity")
+        evidence_require(isinstance(query, Mapping), "Command query identity is invalid")
+        source_kind = query.get("source_kind")
+        if source_kind == "COMMITTED_FILE":
+            relative = query.get("query_file_path")
+            evidence_require(relative in ALLOWED_COMMITTED_SQL_PATHS, "Committed query is outside the fixed SQL allowlist")
+            fixed_path = FixedCorpusCatalog.resolve_draft_path(str(relative))
+            evidence_require(query.get("query_sha256") == sha256_bytes(fixed_path.read_bytes()), "Committed query SHA-256 differs from its fixed file")
+        elif source_kind == "GENERATED_FILE":
+            evidence_require(
+                expected_output_type == "SNAPSHOT_SENTINEL_JSON"
+                or logical_operation == "stage-snapshot-query",
+                "Generated query is not a fixed snapshot operation",
+            )
+        if expected_output_type == "SNAPSHOT_SENTINEL_JSON":
+            evidence_require(isinstance(case_id, str) and snapshot_table in CASE_SNAPSHOT_TABLES[case_id], "Snapshot command case/table mapping is invalid")
+            expected_text = generate_snapshot_query(str(snapshot_table))
+            evidence_require(query.get("source_kind") == "GENERATED_FILE", "Snapshot query is not a generated file")
+            evidence_require(query.get("purpose") == f"SNAPSHOT_{snapshot_table}", "Snapshot query purpose is invalid")
+            evidence_require(query.get("query_text") == expected_text, "Snapshot query text differs from the fixed query")
+            evidence_require(query.get("query_file_path") == "query.sql", "Snapshot query file path is not fixed")
+            evidence_require(query.get("query_sha256") == sha256_bytes(expected_text.encode("utf-8")), "Snapshot query SHA-256 differs from the fixed query")
+        elif logical_operation == "stage-snapshot-query":
+            evidence_require(isinstance(case_id, str) and snapshot_table in CASE_SNAPSHOT_TABLES[case_id], "Snapshot staging case/table mapping is invalid")
+            expected_text = generate_snapshot_query(str(snapshot_table))
+            evidence_require(query.get("source_kind") == "GENERATED_FILE", "Snapshot staging query is not generated")
+            evidence_require(query.get("purpose") == f"STAGE_SNAPSHOT_{snapshot_table}", "Snapshot staging purpose is invalid")
+            evidence_require(query.get("query_text") == expected_text, "Snapshot staging text differs from the fixed query")
+            evidence_require(
+                query.get("query_file_path") == f"snapshot_queries/{snapshot_query_filename(str(snapshot_table))}",
+                "Snapshot staging path is not fixed",
+            )
+            evidence_require(query.get("query_sha256") == sha256_bytes(expected_text.encode("utf-8")), "Snapshot staging SHA-256 differs from the fixed query")
+        else:
+            evidence_require(snapshot_table is None, "Non-snapshot command declares a snapshot table")
+    elif artifact_type == "RESULT":
+        command_id = str(record.get("command_id"))
+        evidence_require(record.get("stdout_path") == f"commands/{command_id}/stdout.txt", "Result stdout path is not bound to its command ID")
+        evidence_require(record.get("stderr_path") == f"commands/{command_id}/stderr.txt", "Result stderr path is not bound to its command ID")
+        parser_status = record.get("parser_status")
+        parser_result = record.get("parser_result")
+        process_launched = record.get("process_launched")
+        exit_code = record.get("exit_code")
+        termination = record.get("termination")
+        classification = record.get("failure_classification")
+        expected_live_observation = (
+            record.get("evidence_mode") == "LIVE_DISPOSABLE_SQLSERVER"
+            and process_launched is True
+        )
+        evidence_require(
+            record.get("live_execution_observed") is expected_live_observation,
+            "Result live-execution observation contradicts its mode or launch state",
+        )
+        if process_launched is True:
+            evidence_require(termination != "LAUNCH_FAILED", "Launched process has launch-failed termination")
+            if termination == "EXITED":
+                evidence_require(isinstance(exit_code, int), "Exited process is missing its exit code")
+            if isinstance(exit_code, int) and exit_code != 0 and record.get("timed_out") is False and termination == "EXITED":
+                evidence_require(
+                    classification in {"PROCESS_EXIT_NONZERO", "OUTPUT_CAPTURE_FAILED", "EVIDENCE_WRITE_FAILED"},
+                    "Nonzero exited process result has the wrong classification",
+                )
+                if record.get("record_state") == "FINAL":
+                    evidence_require(parser_status == "NOT_APPLICABLE", "Final nonzero process result must not claim parser success")
+            if classification == "NONE":
+                evidence_require(
+                    exit_code == 0 and record.get("timed_out") is False and termination == "EXITED",
+                    "No-failure result has a contradictory process outcome",
+                )
+        if parser_status in {"PENDING", "NOT_APPLICABLE"}:
+            evidence_require(parser_result is None, "Non-parsed result contains parser evidence")
+        else:
+            evidence_require(isinstance(parser_result, Mapping), "Parsed result is missing parser evidence")
+            if parser_status == "SUCCESS":
+                evidence_require(parser_result.get("status") == "PASS" and parser_result.get("failure_classification") == "NONE", "Successful parser evidence is inconsistent")
+            else:
+                evidence_require(parser_result.get("status") == "FAIL" and parser_result.get("failure_classification") == record.get("failure_classification"), "Failed parser evidence is inconsistent")
+    elif artifact_type == "SNAPSHOT_STATE":
+        case_id = record.get("case_id")
+        table_name = record.get("table_name")
+        evidence_require(isinstance(case_id, str) and case_id in PENDING_CASE_IDS, "Snapshot state case is outside the fixed pending set")
+        evidence_require(table_name in CASE_SNAPSHOT_TABLES[case_id], "Snapshot state table is outside the fixed case mapping")
+        definition = TABLE_CATALOG[str(table_name)]
+        evidence_require(record.get("ordered_columns") == list(definition.columns), "Snapshot state ordered columns differ from the fixed table")
+        evidence_require(record.get("stable_key_columns") == list(definition.key_columns), "Snapshot state keys differ from the fixed table")
+        rows = record.get("rows")
+        evidence_require(isinstance(rows, list), "Snapshot state rows are not an array")
+        issue = _snapshot_rows_issue(rows, definition)
+        evidence_require(issue is None, issue[1] if issue is not None else "Snapshot state rows are valid")
+        evidence_require(record.get("row_count") == len(rows), "Snapshot state row count is inconsistent")
+        evidence_require(record.get("canonical_json_sha256") == canonical_sha256(rows), "Snapshot state canonical hash is inconsistent")
+        evidence_require(record.get("query_sha256") == sha256_bytes(generate_snapshot_query(str(table_name)).encode("utf-8")), "Snapshot state query hash is inconsistent")
+        command_id = str(record.get("command_id"))
+        evidence_require(record.get("source_stdout_path") == f"commands/{command_id}/stdout.txt", "Snapshot state source path is not bound to its command ID")
+    elif artifact_type == "SQLCMD_IDENTITY":
+        command_id = str(record.get("probe_command_id"))
+        evidence_require(record.get("probe_output_path") == f"commands/{command_id}/stdout.txt", "sqlcmd probe path is not bound to its command ID")
+        if record.get("probe_status") == "OBSERVED":
+            supported = record.get("supported_options")
+            evidence_require(record.get("variant") in {"ODBC", "GO"}, "Observed sqlcmd variant is unknown")
+            evidence_require(isinstance(supported, Mapping) and all(supported.get(name) is True for name in SQLCMD_RELEVANT_OPTIONS), "Observed sqlcmd option support is incomplete")
+
+
+@dataclass(frozen=True)
+class TableDefinition:
+    table_name: str
+    columns: tuple[str, ...]
+    key_columns: tuple[str, ...]
+    json_types: tuple[str, ...]
+
+    def __post_init__(self) -> None:
+        parts = self.table_name.split(".")
+        _require(len(parts) == 2, "Table catalog names must be two-part identifiers", CorpusBoundaryError)
+        for part in (*parts, *self.columns, *self.key_columns):
+            _require(bool(_IDENTIFIER_RE.fullmatch(part)), "Unsafe identifier in fixed table catalog", CorpusBoundaryError)
+        _require(bool(self.columns), "Fixed table catalog entry has no columns", CorpusBoundaryError)
+        _require(len(self.json_types) == len(self.columns), "Fixed table JSON types do not align with columns", CorpusBoundaryError)
+        _require(set(self.json_types).issubset({"integer", "string", "boolean"}), "Fixed table has an unknown JSON type", CorpusBoundaryError)
+        _require(bool(self.key_columns), "Fixed table catalog entry has no stable key", CorpusBoundaryError)
+        _require(set(self.key_columns).issubset(self.columns), "Stable key is outside fixed ordered columns", CorpusBoundaryError)
+
+
+TABLE_CATALOG: Mapping[str, TableDefinition] = MappingProxyType(
+    {
+        "dbo.FeatureFlags": TableDefinition("dbo.FeatureFlags", ("FeatureFlagId", "FeatureKey", "IsEnabled"), ("FeatureFlagId",), ("integer", "string", "boolean")),
+        "dbo.ReleaseSettings": TableDefinition("dbo.ReleaseSettings", ("SettingKey", "SettingValue"), ("SettingKey",), ("string", "string")),
+        "dbo.ReleaseAudit": TableDefinition("dbo.ReleaseAudit", ("ReleaseAuditId", "EventCode"), ("ReleaseAuditId",), ("integer", "string")),
+        "dbo.BatchItems": TableDefinition("dbo.BatchItems", ("BatchItemId", "BatchCode", "Status"), ("BatchItemId",), ("integer", "string", "string")),
+        "dbo.DeploymentMarkers": TableDefinition("dbo.DeploymentMarkers", ("DeploymentMarkerId", "MarkerCode", "MarkerValue"), ("DeploymentMarkerId",), ("integer", "string", "string")),
+        "dbo.ParentItems": TableDefinition("dbo.ParentItems", ("ParentItemId", "ItemCode"), ("ParentItemId",), ("integer", "string")),
+        "dbo.ChildItems": TableDefinition("dbo.ChildItems", ("ChildItemId", "ParentItemId", "ItemCode"), ("ChildItemId",), ("integer", "integer", "string")),
+        "dbo.ReleaseItems": TableDefinition("dbo.ReleaseItems", ("ReleaseItemId", "ReleaseCode", "Status"), ("ReleaseItemId",), ("integer", "string", "string")),
+        "dbo.CapacityLedger": TableDefinition("dbo.CapacityLedger", ("CapacityLedgerId", "AvailableUnits", "ReservedUnits"), ("CapacityLedgerId",), ("integer", "integer", "integer")),
+        "dbo.AppConfig": TableDefinition("dbo.AppConfig", ("ConfigKey", "Environment"), ("ConfigKey",), ("string", "string")),
+    }
+)
+
+
+def _json_value_matches_type(value: Any, expected: str) -> bool:
+    if expected == "integer":
+        return type(value) is int
+    if expected == "string":
+        return type(value) is str
+    if expected == "boolean":
+        return type(value) is bool
+    return False
+
+
+def _normalized_key_value(value: Any) -> Any:
+    if type(value) is str:
+        return (value.casefold(), value)
+    return value
+
+
+def _snapshot_rows_issue(
+    rows: Sequence[Mapping[str, Any]],
+    definition: TableDefinition,
+) -> tuple[str, str] | None:
+    expected_columns = set(definition.columns)
+    previous_key: tuple[Any, ...] | None = None
+    for row in rows:
+        if not isinstance(row, Mapping) or set(row) != expected_columns:
+            return ("SNAPSHOT_COLUMNS_INVALID", "Snapshot row columns differ from the fixed table")
+        for column, expected_type in zip(definition.columns, definition.json_types):
+            if not _json_value_matches_type(row[column], expected_type):
+                return ("SNAPSHOT_TYPES_INVALID", "Snapshot row JSON types differ from the fixed non-null SQL columns")
+        current_key = tuple(_normalized_key_value(row[column]) for column in definition.key_columns)
+        if previous_key is not None:
+            if current_key == previous_key:
+                return ("SNAPSHOT_KEY_DUPLICATE", "Snapshot contains a duplicate stable key")
+            if current_key < previous_key:
+                return ("SNAPSHOT_KEY_ORDER_INVALID", "Snapshot rows are not in stable key order")
+        previous_key = current_key
+    return None
+
+
+def _bracket(identifier: str) -> str:
+    _require(bool(_IDENTIFIER_RE.fullmatch(identifier)), "Unsafe SQL identifier", CorpusBoundaryError)
+    return f"[{identifier}]"
+
+
+def generate_snapshot_query(table_name: str) -> str:
+    """Generate the one deterministic sentinel query for an approved table."""
+
+    _require(table_name in TABLE_CATALOG, "Snapshot table is outside the fixed synthetic catalog", CorpusBoundaryError)
+    definition = TABLE_CATALOG[table_name]
+    schema_name, object_name = definition.table_name.split(".", 1)
+    columns = ", ".join(_bracket(column) for column in definition.columns)
+    keys = ", ".join(_bracket(column) for column in definition.key_columns)
+    return (
+        "SET NOCOUNT ON;\n\n"
+        "DECLARE @snapshot nvarchar(max) =\n"
+        "(\n"
+        f"    SELECT {columns}\n"
+        f"    FROM {_bracket(schema_name)}.{_bracket(object_name)}\n"
+        f"    ORDER BY {keys}\n"
+        "    FOR JSON PATH, INCLUDE_NULL_VALUES\n"
+        ");\n\n"
+        "SELECT\n"
+        f"    N'{SNAPSHOT_BEGIN}'\n"
+        "    + COALESCE(@snapshot, N'[]')\n"
+        f"    + N'{SNAPSHOT_END}';\n"
+    )
+
+
+def snapshot_query_filename(table_name: str) -> str:
+    _require(table_name in TABLE_CATALOG, "Snapshot table is outside the fixed synthetic catalog", CorpusBoundaryError)
+    return table_name.replace(".", "_") + ".sql"
+
+
+def stage_snapshot_query(evidence_root: Path, table_name: str) -> Path:
+    """Create a deterministic host-side input file for a future docker cp."""
+
+    root = _reject_existing_link_components(evidence_root, error_type=EvidencePersistenceError)
+    query = generate_snapshot_query(table_name).encode("utf-8")
+    destination = root / "snapshot_queries" / snapshot_query_filename(table_name)
+    AtomicJsonStore().atomic_write_bytes(destination, query)
+    return destination
+
+
+def canonicalize_rows(rows: Sequence[Mapping[str, Any]]) -> bytes:
+    """Return deterministic UTF-8 JSON while preserving database row order."""
+
+    normalized: list[dict[str, Any]] = []
+    for row in rows:
+        if not isinstance(row, Mapping):
+            raise SnapshotParseError("SNAPSHOT_SHAPE_INVALID", "Snapshot row is not an object")
+        normalized.append(dict(row))
+    try:
+        rendered = json.dumps(
+            normalized,
+            ensure_ascii=False,
+            sort_keys=True,
+            separators=(",", ":"),
+            allow_nan=False,
+        )
+    except (TypeError, ValueError) as exc:
+        raise SnapshotParseError("SNAPSHOT_CANONICALIZATION_INVALID", "Snapshot rows are not canonical JSON values") from exc
+    return rendered.encode("utf-8")
+
+
+def canonical_sha256(rows: Sequence[Mapping[str, Any]]) -> str:
+    return sha256_bytes(canonicalize_rows(rows))
+
+
+class AtomicJsonStore:
+    """Same-directory temporary writes followed by atomic replacement."""
+
+    def __init__(self, before_replace: Callable[[Path, Path], None] | None = None) -> None:
+        self._before_replace = before_replace
+
+    @staticmethod
+    def _temporary_path(path: Path) -> Path:
+        return path.parent / f".{path.name}.{uuid.uuid4().hex}.tmp"
+
+    @staticmethod
+    def _sync_directory(directory: Path) -> None:
+        if os.name == "nt":
+            return
+        descriptor: int | None = None
+        try:
+            descriptor = os.open(directory, os.O_RDONLY)
+            os.fsync(descriptor)
+        except OSError:
+            pass
+        finally:
+            if descriptor is not None:
+                os.close(descriptor)
+
+    def atomic_write_bytes(self, path: Path, payload: bytes) -> None:
+        path = _absolute_without_resolving_links(path)
+        _reject_existing_link_components(path.parent, error_type=EvidencePersistenceError)
+        path.parent.mkdir(parents=True, exist_ok=True)
+        _reject_existing_link_components(path, error_type=EvidencePersistenceError)
+        temporary = self._temporary_path(path)
+        try:
+            with temporary.open("xb", buffering=0) as handle:
+                handle.write(payload)
+                handle.flush()
+                os.fsync(handle.fileno())
+            if self._before_replace is not None:
+                self._before_replace(temporary, path)
+            os.replace(temporary, path)
+            self._sync_directory(path.parent)
+        except Exception as exc:
+            raise EvidencePersistenceError(f"Atomic evidence write failed for {path.name}") from exc
+
+    def atomic_write_json(self, path: Path, payload: Mapping[str, Any]) -> None:
+        try:
+            encoded = (
+                json.dumps(
+                    dict(payload),
+                    ensure_ascii=False,
+                    sort_keys=True,
+                    indent=2,
+                    allow_nan=False,
+                )
+                + "\n"
+            ).encode("utf-8")
+        except (TypeError, ValueError) as exc:
+            raise EvidencePersistenceError(f"Evidence record is not strict JSON: {path.name}") from exc
+        self.atomic_write_bytes(path, encoded)
+
+    @staticmethod
+    def load_complete(path: Path) -> dict[str, Any]:
+        path = _reject_existing_link_components(path, error_type=EvidencePersistenceError)
+        _require(path.name in {"command.json", "result.json"}, "Only complete evidence filenames may be loaded", EvidencePersistenceError)
+        _require(path.is_file(), f"Complete evidence record is missing: {path.name}", EvidencePersistenceError)
+        record = read_strict_json(path)
+        validate_runtime_record(record)
+        command_id = record.get("command_id")
+        _require(
+            path.parent.name == command_id and path.parent.parent.name == "commands",
+            "Complete evidence path is not bound to its command ID",
+            EvidencePersistenceError,
+        )
+        expected_artifact = "COMMAND" if path.name == "command.json" else "RESULT"
+        _require(
+            record.get("artifact_type") == expected_artifact,
+            f"Complete {path.name} has the wrong artifact type",
+            EvidencePersistenceError,
+        )
+        if path.name == "result.json":
+            _require(
+                record.get("record_state") == "FINAL",
+                "Result evidence is capture-complete but not parser-finalized",
+                EvidencePersistenceError,
+            )
+            command_path = _reject_existing_link_components(
+                path.parent / "command.json",
+                error_type=EvidencePersistenceError,
+            )
+            _require(command_path.is_file(), "Result companion command evidence is missing", EvidencePersistenceError)
+            command_record = read_strict_json(command_path)
+            validate_runtime_record(command_record)
+            _require(
+                command_record.get("artifact_type") == "COMMAND"
+                and command_record.get("command_id") == command_id,
+                "Result companion command evidence is inconsistent",
+                EvidencePersistenceError,
+            )
+            _require(
+                record.get("evidence_mode") == command_record.get("evidence_mode"),
+                "Result evidence mode differs from its companion command",
+                EvidencePersistenceError,
+            )
+            if record.get("evidence_mode") == "LIVE_DISPOSABLE_SQLSERVER":
+                executable = command_record.get("executable")
+                _require(
+                    command_record.get("live_execution_authorized") is True
+                    and isinstance(executable, Mapping)
+                    and executable.get("identity") == "DOCKER",
+                    "Live result is not backed by an authorized Docker command",
+                    EvidencePersistenceError,
+                )
+            for stream_name in ("stdout", "stderr"):
+                stream_path = _reject_existing_link_components(
+                    path.parent / f"{stream_name}.txt",
+                    error_type=EvidencePersistenceError,
+                )
+                _require(stream_path.is_file(), f"Result companion {stream_name} evidence is missing", EvidencePersistenceError)
+                _require(
+                    stream_path.stat().st_size == record.get(f"{stream_name}_byte_count"),
+                    f"Result companion {stream_name} byte count differs from its record",
+                    EvidencePersistenceError,
+                )
+        return record
+
+
+@dataclass(frozen=True)
+class QueryIdentity:
+    purpose: str
+    source_kind: str = "NONE"
+    sha256: str | None = None
+    text: str | None = None
+    path: str | None = None
+
+    def __post_init__(self) -> None:
+        _require(bool(self.purpose), "Query purpose is required")
+        _require(self.source_kind in {"NONE", "COMMITTED_FILE", "GENERATED_FILE"}, "Unknown query source kind")
+        if self.source_kind == "NONE":
+            _require(self.sha256 is None and self.text is None and self.path is None, "Non-query command has query material")
+            return
+        _require(self.sha256 is not None and bool(_SHA256_RE.fullmatch(self.sha256)), "Query SHA-256 is missing or invalid")
+        if self.source_kind == "COMMITTED_FILE":
+            _require(self.text is None and self.path is not None, "Committed query identity requires its fixed path")
+        else:
+            _require(self.text is not None and self.path is not None, "Generated query identity requires retained text and path")
+        if self.path is not None:
+            _require(not Path(self.path).is_absolute(), "Recorded query path must be relative/tokenized")
+            _require(".." not in Path(self.path).parts, "Recorded query path may not traverse")
+        if self.source_kind == "COMMITTED_FILE":
+            _require(
+                self.path in ALLOWED_COMMITTED_SQL_PATHS,
+                "Committed query path is outside the fixed SQL artifact allowlist",
+            )
+            fixed_path = FixedCorpusCatalog.resolve_draft_path(self.path or "")
+            _require(
+                sha256_bytes(fixed_path.read_bytes()) == self.sha256,
+                "Committed query bytes do not match their recorded SHA-256",
+            )
+
+    def record(self, redactor: "SecretRedactor") -> dict[str, Any]:
+        return {
+            "applicability": "NOT_APPLICABLE" if self.source_kind == "NONE" else "APPLICABLE",
+            "purpose": self.purpose,
+            "source_kind": self.source_kind,
+            "query_sha256": self.sha256,
+            "query_text": redactor.redact_text(self.text) if self.text is not None else None,
+            "query_file_path": redactor.redact_text(self.path) if self.path is not None else None,
+        }
+
+
+@dataclass(frozen=True)
+class CommandSpec:
+    logical_operation: str
+    argv: tuple[str, ...]
+    executable_identity: str
+    query: QueryIdentity
+    expected_output_type: str
+    timeout_seconds: float
+    case_id: str | None = None
+    snapshot_table: str | None = None
+    environment_names: tuple[str, ...] = ()
+    working_directory: str = REDACTED_REPO_ROOT
+    query_material: bytes | None = field(default=None, repr=False, compare=False)
+
+    def __post_init__(self) -> None:
+        _require(bool(_COMMAND_COMPONENT_RE.fullmatch(self.logical_operation)), "Unsafe logical operation name")
+        _require(bool(self.argv) and all(isinstance(item, str) and item for item in self.argv), "Command argv is empty or invalid")
+        _require(bool(_COMMAND_COMPONENT_RE.fullmatch(self.executable_identity)), "Unsafe executable identity")
+        _require(self.executable_identity in {"test-fake", "docker"}, "Executable identity is outside the fixed harness set")
+        _require(self.expected_output_type in {"TEXT", "SNAPSHOT_SENTINEL_JSON", "SQLCMD_HELP", "NONE"}, "Unexpected output type")
+        _require(
+            self.timeout_seconds > 0 and self.timeout_seconds <= 600 and math.isfinite(self.timeout_seconds),
+            "Command timeout must be finite, positive, and no more than 600 seconds",
+        )
+        if self.executable_identity == "test-fake":
+            permitted_test_executables = {str(Path(sys.executable).resolve()), "<OFFLINE_TEST_FAKE>"}
+            _require(self.argv[0] in permitted_test_executables, "Offline test executable is not the repository Python or fixed fake token")
+        else:
+            _require(self.argv[0] == "docker", "Docker command must use the fixed Docker CLI identity")
+            _require(
+                FutureCommandFactory.command_matches_spec(self),
+                "Docker command is outside the fixed future command factory",
+            )
+        _require(
+            not any(item == "-P" or item.startswith("-P") or item == "--password" or item.startswith("--password=") for item in self.argv),
+            "Password arguments are prohibited",
+        )
+        _require(
+            not any(re.search(r"(?i)\bAuthorization\s*:", item) for item in self.argv),
+            "Authorization headers are prohibited from argv",
+        )
+        _require(
+            not any("OPENAI_API_KEY" in item or "ANTHROPIC_API_KEY" in item for item in self.argv),
+            "External API credential names are prohibited from argv",
+        )
+        if self.case_id is not None:
+            _require(self.case_id in PENDING_CASE_IDS and bool(_CASE_RE.fullmatch(self.case_id)), "Command case is outside the fixed pending set")
+        is_snapshot_query = self.expected_output_type == "SNAPSHOT_SENTINEL_JSON"
+        is_snapshot_stage = self.logical_operation == "stage-snapshot-query"
+        if is_snapshot_query or is_snapshot_stage:
+            _require(self.case_id is not None, "Snapshot command requires a fixed pending case")
+            _require(
+                self.snapshot_table is not None
+                and self.snapshot_table in CASE_SNAPSHOT_TABLES[self.case_id],
+                "Snapshot command table is outside the fixed case mapping",
+            )
+            _require(self.query.source_kind == "GENERATED_FILE", "Snapshot command requires a generated query file")
+            expected_purpose = (
+                f"SNAPSHOT_{self.snapshot_table}"
+                if is_snapshot_query
+                else f"STAGE_SNAPSHOT_{self.snapshot_table}"
+            )
+            _require(self.query.purpose == expected_purpose, "Snapshot query purpose differs from its fixed table")
+        else:
+            _require(self.snapshot_table is None, "Only snapshot commands may declare a snapshot table")
+        _require(len(self.environment_names) == len(set(self.environment_names)), "Environment-name record contains duplicates")
+        for name in self.environment_names:
+            _require(bool(re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]*", name)), "Unsafe environment-variable name")
+            _require(
+                name.upper() not in {"OPENAI_API_KEY", "ANTHROPIC_API_KEY", "AUTHORIZATION"},
+                "External API credential variables are prohibited from the runtime child environment",
+            )
+        _require(
+            self.working_directory in {REDACTED_REPO_ROOT, "<TEMPORARY_TEST_DIRECTORY>"},
+            "Working-directory evidence must use a fixed token",
+        )
+        if self.query.source_kind == "GENERATED_FILE":
+            _require(
+                is_snapshot_query or is_snapshot_stage,
+                "R4A permits generated query files only for fixed snapshot operations",
+            )
+            _require(self.query_material is not None, "Generated query material is missing")
+            expected_query_path = (
+                "query.sql"
+                if is_snapshot_query
+                else f"snapshot_queries/{snapshot_query_filename(self.snapshot_table or '')}"
+            )
+            _require(self.query.path == expected_query_path, "Generated query path differs from its fixed operation path")
+            _require(sha256_bytes(self.query_material) == self.query.sha256, "Generated query bytes do not match their recorded SHA-256")
+            _require(self.query.text == self.query_material.decode("utf-8"), "Generated query text differs from the exact retained bytes")
+            _require(
+                self.query_material == generate_snapshot_query(self.snapshot_table or "").encode("utf-8"),
+                "Snapshot query material differs from the fixed deterministic query",
+            )
+        else:
+            _require(self.query_material is None, "Only generated-file commands may carry query material")
+
+
+@dataclass(frozen=True)
+class ParserResult:
+    status: str
+    failure_classification: str
+    details: Mapping[str, Any] = field(default_factory=dict)
+    parsed_value: Any = field(default=None, repr=False, compare=False)
+
+    def record(self) -> dict[str, Any]:
+        return {
+            "status": self.status,
+            "failure_classification": self.failure_classification,
+            "details": dict(self.details),
+        }
+
+
+@dataclass(frozen=True)
+class CommandOutcome:
+    command_id: str
+    command_directory: Path
+    command_path: Path
+    result_path: Path
+    stdout_path: Path
+    stderr_path: Path
+    result: Mapping[str, Any]
+    parser_result: ParserResult | None = None
+
+
+class SecretRedactor:
+    """Exact-value and fixed private-path redaction without secret hashing."""
+
+    def __init__(
+        self,
+        secret_values: Sequence[str] = (),
+        private_paths: Mapping[str, str] | None = None,
+    ) -> None:
+        replacements: dict[bytes, bytes] = {}
+        secret_patterns: list[bytes] = []
+        for secret in secret_values:
+            _require(isinstance(secret, str), "Secret redaction values must be strings")
+            if secret:
+                encoded_secret = secret.encode("utf-8")
+                replacements[encoded_secret] = REDACTED_CREDENTIAL.encode("utf-8")
+                secret_patterns.append(encoded_secret)
+
+        path_replacements: dict[str, str] = {str(REPO_ROOT): REDACTED_REPO_ROOT}
+        user_profile = os.environ.get("USERPROFILE")
+        if user_profile:
+            path_replacements[user_profile] = REDACTED_USER_PROFILE
+        if private_paths:
+            path_replacements.update(private_paths)
+        for source, replacement in path_replacements.items():
+            if source:
+                replacements[source.encode("utf-8")] = replacement.encode("utf-8")
+                replacements[source.replace("\\", "/").encode("utf-8")] = replacement.encode("utf-8")
+
+        self._replacements = tuple(
+            sorted(replacements.items(), key=lambda item: len(item[0]), reverse=True)
+        )
+        self._secret_patterns = tuple(sorted(set(secret_patterns), key=len, reverse=True))
+
+    def __repr__(self) -> str:
+        return f"SecretRedactor(pattern_count={len(self._replacements)})"
+
+    def contains_secret_text(self, value: str) -> bool:
+        encoded = value.encode("utf-8", errors="ignore")
+        return any(pattern in encoded for pattern in self._secret_patterns)
+
+    def contains_prohibited_credential_text(self, value: str) -> bool:
+        return (
+            self.contains_secret_text(value)
+            or bool(re.search(r"\bsk-(?:proj-)?[A-Za-z0-9_-]{12,}\b", value))
+            or bool(re.search(r"(?i)\bAuthorization\s*:\s*(?:Bearer|Basic)\s+\S+", value))
+            or bool(re.search(r"PG(?:XQZ|YQZ)A7a[A-Za-z0-9]+", value))
+        )
+
+    def redact_bytes(self, value: bytes) -> bytes:
+        clean = value
+        for pattern, replacement in self._replacements:
+            clean = clean.replace(pattern, replacement)
+        return clean
+
+    def redact_text(self, value: str) -> str:
+        clean = self.redact_bytes(value.encode("utf-8", errors="replace")).decode("utf-8", errors="replace")
+        clean = re.sub(r"\bsk-(?:proj-)?[A-Za-z0-9_-]{12,}\b", REDACTED_CREDENTIAL, clean)
+        clean = re.sub(r"(?i)\bAuthorization\s*:\s*(?:Bearer|Basic)\s+\S+", "Authorization: <REDACTED>", clean)
+        clean = re.sub(r"PG(?:XQZ|YQZ)A7a[A-Za-z0-9]+", REDACTED_CREDENTIAL, clean)
+        return clean
+
+    def redact_json_value(self, value: Any) -> Any:
+        if isinstance(value, str):
+            return self.redact_text(value)
+        if isinstance(value, Mapping):
+            return {self.redact_text(str(key)): self.redact_json_value(item) for key, item in value.items()}
+        if isinstance(value, list):
+            return [self.redact_json_value(item) for item in value]
+        if isinstance(value, tuple):
+            return [self.redact_json_value(item) for item in value]
+        return value
+
+    def stream(self) -> "StreamingExactRedactor":
+        return StreamingExactRedactor(self._replacements)
+
+
+class StreamingExactRedactor:
+    """Redact exact byte sequences even when split across read chunks."""
+
+    def __init__(self, replacements: Sequence[tuple[bytes, bytes]]) -> None:
+        self._replacements = tuple(replacements)
+        self._pending = b""
+
+    def _earliest_match(self) -> tuple[int, int, bytes] | None:
+        winner: tuple[int, int, bytes] | None = None
+        for pattern, replacement in self._replacements:
+            position = self._pending.find(pattern)
+            if position < 0:
+                continue
+            candidate = (position, len(pattern), replacement)
+            if winner is None or position < winner[0] or (position == winner[0] and len(pattern) > winner[1]):
+                winner = candidate
+        return winner
+
+    def _longest_possible_suffix(self) -> int:
+        longest = 0
+        for pattern, _ in self._replacements:
+            maximum = min(len(pattern) - 1, len(self._pending))
+            for size in range(maximum, longest, -1):
+                if self._pending.endswith(pattern[:size]):
+                    longest = size
+                    break
+        return longest
+
+    def feed(self, chunk: bytes) -> bytes:
+        if not chunk:
+            return b""
+        self._pending += chunk
+        output = bytearray()
+        while self._pending:
+            match = self._earliest_match()
+            if match is not None:
+                position, length, replacement = match
+                output.extend(self._pending[:position])
+                output.extend(replacement)
+                self._pending = self._pending[position + length :]
+                continue
+            keep = self._longest_possible_suffix()
+            emit_length = len(self._pending) - keep
+            if emit_length:
+                output.extend(self._pending[:emit_length])
+                self._pending = self._pending[emit_length:]
+            break
+        return bytes(output)
+
+    def finish(self) -> bytes:
+        output = self._pending
+        self._pending = b""
+        for pattern, replacement in self._replacements:
+            output = output.replace(pattern, replacement)
+        return output
+
+
+class PopenLike(Protocol):
+    stdout: BinaryIO | None
+    stderr: BinaryIO | None
+    returncode: int | None
+
+    def wait(self, timeout: float | None = None) -> int: ...
+
+    def terminate(self) -> None: ...
+
+    def kill(self) -> None: ...
+
+
+class ProcessLauncher(Protocol):
+    def popen(self, argv: Sequence[str], *, cwd: Path, env: Mapping[str, str]) -> PopenLike: ...
+
+
+class SubprocessLauncher:
+    """The real launcher.  R4A's entry point never instantiates or calls it."""
+
+    def popen(self, argv: Sequence[str], *, cwd: Path, env: Mapping[str, str]) -> subprocess.Popen[bytes]:
+        creationflags = subprocess.CREATE_NO_WINDOW if os.name == "nt" else 0
+        return subprocess.Popen(
+            list(argv),
+            cwd=cwd,
+            env=dict(env),
+            shell=False,
+            stdin=subprocess.DEVNULL,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
+            bufsize=0,
+            creationflags=creationflags,
+        )
+
+
+class DurableCommandRunner:
+    """Write-first, streaming command capture with atomic two-stage results."""
+
+    def __init__(
+        self,
+        evidence_root: Path,
+        *,
+        launcher: ProcessLauncher | None = None,
+        json_store: AtomicJsonStore | None = None,
+        stream_chunk_size: int = 64 * 1024,
+        termination_grace_seconds: float = 2.0,
+        stream_join_seconds: float = 5.0,
+    ) -> None:
+        self.evidence_root = _reject_existing_link_components(
+            evidence_root,
+            error_type=EvidencePersistenceError,
+        )
+        if self.evidence_root.exists():
+            _require(self.evidence_root.is_dir(), "Evidence root is not a directory", EvidencePersistenceError)
+        self.commands_root = self.evidence_root / "commands"
+        self.launcher = launcher if launcher is not None else SubprocessLauncher()
+        self.json_store = json_store if json_store is not None else AtomicJsonStore()
+        self.stream_chunk_size = stream_chunk_size
+        self.termination_grace_seconds = termination_grace_seconds
+        self.stream_join_seconds = stream_join_seconds
+        self._sequence = 0
+        self._sequence_lock = threading.Lock()
+        _require(self.stream_chunk_size > 0, "Stream chunk size must be positive")
+
+    def _new_command_directory(self) -> tuple[str, Path]:
+        _reject_existing_link_components(self.evidence_root, error_type=EvidencePersistenceError)
+        self.commands_root.mkdir(parents=True, exist_ok=True)
+        _reject_existing_link_components(self.commands_root, error_type=EvidencePersistenceError)
+        with self._sequence_lock:
+            self._sequence += 1
+            sequence = self._sequence
+        command_id = f"cmd-{sequence:06d}-{uuid.uuid4().hex}"
+        _require(bool(_COMMAND_ID_RE.fullmatch(command_id)), "Generated command ID invariant failed")
+        directory = self.commands_root / command_id
+        directory.mkdir(exist_ok=False)
+        _reject_existing_link_components(directory, error_type=EvidencePersistenceError)
+        return command_id, directory
+
+    def _relative_evidence_path(self, path: Path) -> str:
+        try:
+            return path.resolve().relative_to(self.evidence_root).as_posix()
+        except ValueError as exc:
+            raise EvidencePersistenceError("Evidence path escaped the command root") from exc
+
+    def _execution_working_directory(self, spec: CommandSpec) -> Path:
+        if spec.working_directory == REDACTED_REPO_ROOT:
+            return REPO_ROOT
+        _require(
+            spec.working_directory == "<TEMPORARY_TEST_DIRECTORY>",
+            "Unknown working-directory token",
+            EvidencePersistenceError,
+        )
+        return self.evidence_root
+
+    @staticmethod
+    def _sync_output(handle: BinaryIO) -> None:
+        handle.flush()
+        os.fsync(handle.fileno())
+
+    @staticmethod
+    def _open_output_files(stdout_path: Path, stderr_path: Path) -> tuple[BinaryIO, BinaryIO]:
+        stdout_handle: BinaryIO | None = None
+        try:
+            stdout_handle = stdout_path.open("xb", buffering=0)
+            stderr_handle = stderr_path.open("xb", buffering=0)
+            return stdout_handle, stderr_handle
+        except Exception:
+            if stdout_handle is not None:
+                try:
+                    stdout_handle.close()
+                except Exception:
+                    pass
+            raise
+
+    def _pump(
+        self,
+        source: BinaryIO,
+        destination: BinaryIO,
+        redactor: StreamingExactRedactor,
+        errors: list[str],
+        stream_name: str,
+        lock: threading.Lock,
+    ) -> None:
+        try:
+            while True:
+                chunk = source.read(self.stream_chunk_size)
+                if not chunk:
+                    break
+                retained = redactor.feed(chunk)
+                if retained:
+                    destination.write(retained)
+                    destination.flush()
+            tail = redactor.finish()
+            if tail:
+                destination.write(tail)
+                destination.flush()
+        except Exception as exc:
+            with lock:
+                errors.append(f"{stream_name}:{type(exc).__name__}")
+
+    def _base_result(
+        self,
+        *,
+        command_id: str,
+        process_launched: bool,
+        exit_code: int | None,
+        finish_timestamp: str,
+        elapsed_ms: int,
+        timed_out: bool,
+        stdout_path: Path,
+        stderr_path: Path,
+        classification: str,
+        launch_exception: Mapping[str, str] | None,
+        termination: str,
+    ) -> dict[str, Any]:
+        return {
+            "schema_version": "1.0",
+            "artifact_type": "RESULT",
+            "record_state": "CAPTURE_COMPLETE_PARSE_PENDING",
+            "evidence_mode": "OFFLINE_TEST",
+            "live_execution_observed": False,
+            "command_id": command_id,
+            "process_launched": process_launched,
+            "exit_code": exit_code,
+            "finished_at": finish_timestamp,
+            "elapsed_ms": elapsed_ms,
+            "timed_out": timed_out,
+            "termination": termination,
+            "stdout_path": self._relative_evidence_path(stdout_path),
+            "stderr_path": self._relative_evidence_path(stderr_path),
+            "stdout_byte_count": stdout_path.stat().st_size,
+            "stderr_byte_count": stderr_path.stat().st_size,
+            "parser_status": "PENDING",
+            "parser_result": None,
+            "failure_classification": classification,
+            "launch_exception": dict(launch_exception) if launch_exception is not None else None,
+            "credential_redaction_applied": True,
+            "sensitive_values_retained": False,
+        }
+
+    def _outcome(
+        self,
+        command_id: str,
+        directory: Path,
+        result: Mapping[str, Any],
+        parser_result: ParserResult | None,
+    ) -> CommandOutcome:
+        return CommandOutcome(
+            command_id=command_id,
+            command_directory=directory,
+            command_path=directory / "command.json",
+            result_path=directory / "result.json",
+            stdout_path=directory / "stdout.txt",
+            stderr_path=directory / "stderr.txt",
+            result=dict(result),
+            parser_result=parser_result,
+        )
+
+    def run(
+        self,
+        spec: CommandSpec,
+        *,
+        process_environment: Mapping[str, str],
+        secret_values: Sequence[str] = (),
+        private_paths: Mapping[str, str] | None = None,
+        parser: Callable[[Path, Path], ParserResult] | None = None,
+        raise_on_nonzero: bool = True,
+    ) -> CommandOutcome:
+        """Run a fixed command and persist evidence before interpreting/raising."""
+
+        _require(all(isinstance(value, str) for value in process_environment.values()), "Child environment values must be strings")
+        sensitive_environment_values = tuple(
+            value
+            for name, value in process_environment.items()
+            if re.search(r"(?:^|_)(?:PASSWORD|SECRET|TOKEN|KEY)(?:_|$)", name.upper()) and value
+        )
+        automatic_private_paths = {str(self.evidence_root): "<EVIDENCE_ROOT>"}
+        if private_paths:
+            automatic_private_paths.update(private_paths)
+        redactor = SecretRedactor((*secret_values, *sensitive_environment_values), automatic_private_paths)
+        _require(
+            set(spec.environment_names) == set(process_environment.keys()),
+            "Recorded environment names differ from the supplied child environment",
+        )
+        if spec.expected_output_type == "SNAPSHOT_SENTINEL_JSON":
+            _require(parser is None, "Snapshot commands use only the fixed internal sentinel parser")
+            effective_parser: Callable[[Path, Path], ParserResult] | None = lambda stdout, stderr: parse_snapshot_output(
+                stdout,
+                stderr,
+                expected_table=spec.snapshot_table,
+            )
+        else:
+            effective_parser = parser
+        command_id, directory = self._new_command_directory()
+        command_path = directory / "command.json"
+        result_path = directory / "result.json"
+        stdout_path = directory / "stdout.txt"
+        stderr_path = directory / "stderr.txt"
+        started_at = utc_now()
+        monotonic_started = time.perf_counter_ns()
+
+        if spec.query_material is not None and spec.expected_output_type == "SNAPSHOT_SENTINEL_JSON":
+            self.json_store.atomic_write_bytes(directory / "query.sql", spec.query_material)
+
+        sanitized_argv = [redactor.redact_text(item) for item in spec.argv]
+        credential_in_argv = any(redactor.contains_prohibited_credential_text(item) for item in spec.argv)
+        command_record = {
+            "schema_version": "1.0",
+            "artifact_type": "COMMAND",
+            "record_state": "READY_TO_LAUNCH",
+            "evidence_mode": "OFFLINE_TEST",
+            "live_execution_authorized": False,
+            "command_id": command_id,
+            "logical_operation": spec.logical_operation,
+            "case_id": spec.case_id,
+            "snapshot_table": spec.snapshot_table,
+            "query_identity": spec.query.record(redactor),
+            "sanitized_argv": sanitized_argv,
+            "executable": {
+                "identity": {
+                    "test-fake": "TEST_FAKE",
+                    "docker": "DOCKER",
+                }[spec.executable_identity],
+                "path": (
+                    "<REPOSITORY_PYTHON>"
+                    if spec.executable_identity == "test-fake" and spec.argv[0] != "<OFFLINE_TEST_FAKE>"
+                    else sanitized_argv[0]
+                ),
+                "variant": {
+                    "test-fake": "TEST_FAKE",
+                    "docker": "DOCKER_CLI",
+                }[spec.executable_identity],
+            },
+            "environment_variable_names": sorted(spec.environment_names),
+            "working_directory": spec.working_directory,
+            "started_at": started_at,
+            "expected_output_type": spec.expected_output_type,
+            "timeout_ms": max(1, int(round(spec.timeout_seconds * 1000))),
+            "credential_redaction_applied": True,
+            "sensitive_values_retained": False,
+        }
+        validate_runtime_record(command_record)
+        self.json_store.atomic_write_json(command_path, command_record)
+
+        # Both files exist and are open before any process-launch attempt.
+        try:
+            stdout_handle, stderr_handle = self._open_output_files(stdout_path, stderr_path)
+        except Exception as exc:
+            for path in (stdout_path, stderr_path):
+                if not path.exists():
+                    self.json_store.atomic_write_bytes(path, b"")
+            failed = self._base_result(
+                command_id=command_id,
+                process_launched=False,
+                exit_code=None,
+                finish_timestamp=utc_now(),
+                elapsed_ms=max(0, (time.perf_counter_ns() - monotonic_started) // 1_000_000),
+                timed_out=False,
+                stdout_path=stdout_path,
+                stderr_path=stderr_path,
+                classification="EVIDENCE_WRITE_FAILED",
+                launch_exception={
+                    "exception_type": type(exc).__name__,
+                    "sanitized_message": redactor.redact_text(str(exc)) or "Output evidence file could not be opened.",
+                },
+                termination="LAUNCH_FAILED",
+            )
+            failed["record_state"] = "FINAL"
+            failed["parser_status"] = "NOT_APPLICABLE"
+            validate_runtime_record(failed)
+            self.json_store.atomic_write_json(result_path, failed)
+            outcome = self._outcome(command_id, directory, failed, None)
+            raise DurableCommandError(
+                f"Durable command failed: {command_id} (EVIDENCE_WRITE_FAILED)",
+                outcome,
+            ) from exc
+
+        process: PopenLike | None = None
+        launch_exception: dict[str, str] | None = None
+        exit_code: int | None = None
+        timed_out = False
+        wait_failed = False
+        termination_action = "NONE"
+        stream_errors: list[str] = []
+        stream_error_lock = threading.Lock()
+        threads: list[threading.Thread] = []
+        process_classification = "PROCESS_LAUNCH_EXCEPTION"
+
+        try:
+            if credential_in_argv:
+                process_classification = "CREDENTIAL_IN_ARGV"
+                launch_exception = {
+                    "exception_type": "CredentialBoundaryError",
+                    "sanitized_message": "A credential value was present in process argv; launch was refused.",
+                }
+            elif spec.executable_identity != "test-fake":
+                process_classification = "OFFLINE_EXECUTABLE_REFUSED"
+                launch_exception = {
+                    "exception_type": "OfflineExecutionRefused",
+                    "sanitized_message": "R4A refuses Docker and sqlcmd process launch.",
+                }
+            elif spec.argv[0] == "<OFFLINE_TEST_FAKE>" and isinstance(self.launcher, SubprocessLauncher):
+                process_classification = "OFFLINE_EXECUTABLE_REFUSED"
+                launch_exception = {
+                    "exception_type": "OfflineExecutionRefused",
+                    "sanitized_message": "The fixed fake executable token requires an injected offline process adapter.",
+                }
+            else:
+                try:
+                    process = self.launcher.popen(
+                        spec.argv,
+                        cwd=self._execution_working_directory(spec),
+                        env=process_environment,
+                    )
+                except Exception as exc:
+                    launch_exception = {
+                        "exception_type": type(exc).__name__,
+                        "sanitized_message": redactor.redact_text(str(exc))
+                        or "Process launch failed without an operating-system message.",
+                    }
+                    process_classification = "PROCESS_LAUNCH_EXCEPTION"
+
+                if process is not None:
+                    if process.stdout is None or process.stderr is None:
+                        stream_errors.append("launcher:missing_pipe")
+                    else:
+                        for source, destination, name in (
+                            (process.stdout, stdout_handle, "stdout"),
+                            (process.stderr, stderr_handle, "stderr"),
+                        ):
+                            thread = threading.Thread(
+                                target=self._pump,
+                                args=(source, destination, redactor.stream(), stream_errors, name, stream_error_lock),
+                                daemon=False,
+                            )
+                            thread.start()
+                            threads.append(thread)
+
+                    try:
+                        exit_code = process.wait(timeout=spec.timeout_seconds)
+                    except subprocess.TimeoutExpired:
+                        timed_out = True
+                        termination_action = "TERMINATE"
+                        try:
+                            process.terminate()
+                            exit_code = process.wait(timeout=self.termination_grace_seconds)
+                        except Exception:
+                            termination_action = "KILL"
+                            try:
+                                process.kill()
+                                exit_code = process.wait(timeout=self.termination_grace_seconds)
+                            except Exception as exc:
+                                termination_action = "KILL_REAP_FAILED"
+                                launch_exception = {
+                                    "exception_type": type(exc).__name__,
+                                    "sanitized_message": redactor.redact_text(str(exc))
+                                    or "Timed-out process termination or reap failed without an operating-system message.",
+                                }
+                    except Exception as exc:
+                        wait_failed = True
+                        process_classification = "PROCESS_WAIT_FAILED"
+                        launch_exception = {
+                            "exception_type": type(exc).__name__,
+                            "sanitized_message": redactor.redact_text(str(exc))
+                            or "Process wait failed without an operating-system message.",
+                        }
+                        try:
+                            process.kill()
+                            termination_action = "KILL_AFTER_WAIT_FAILURE"
+                            exit_code = process.wait(timeout=self.termination_grace_seconds)
+                        except Exception:
+                            termination_action = "KILL_REAP_FAILED"
+
+                    for thread in threads:
+                        thread.join(timeout=self.stream_join_seconds)
+                    if any(thread.is_alive() for thread in threads):
+                        stream_errors.append("stream:drain_timeout")
+                        for source in (process.stdout, process.stderr):
+                            if source is not None:
+                                try:
+                                    source.close()
+                                except Exception:
+                                    pass
+                        for thread in threads:
+                            thread.join(timeout=self.stream_join_seconds)
+
+                    # Incomplete stream evidence takes classification priority;
+                    # timeout/wait lifecycle facts remain in their dedicated
+                    # fields and a wait exception remains in launch_exception.
+                    if stream_errors:
+                        process_classification = "OUTPUT_CAPTURE_FAILED"
+                    elif wait_failed:
+                        process_classification = "PROCESS_WAIT_FAILED"
+                    elif timed_out:
+                        process_classification = "PROCESS_TIMEOUT"
+                    elif exit_code == 0:
+                        process_classification = "NONE"
+                    else:
+                        process_classification = "PROCESS_EXIT_NONZERO"
+        finally:
+            output_finalize_errors: list[str] = []
+            for name, handle in (("stdout", stdout_handle), ("stderr", stderr_handle)):
+                try:
+                    self._sync_output(handle)
+                except Exception as exc:
+                    output_finalize_errors.append(f"{name}:sync:{type(exc).__name__}")
+                try:
+                    handle.close()
+                except Exception as exc:
+                    output_finalize_errors.append(f"{name}:close:{type(exc).__name__}")
+            if output_finalize_errors:
+                # Preserve a launch/wait exception: Phase R4A requires that its
+                # original Python type and sanitized message survive even when
+                # output finalization also fails. A pure finalization failure
+                # still receives its own sanitized exception record.
+                if launch_exception is None:
+                    launch_exception = {
+                        "exception_type": "OutputFinalizationError",
+                        "sanitized_message": "One or more output evidence files could not be flushed or closed safely.",
+                    }
+
+        finished_at = utc_now()
+        elapsed_ms = max(0, (time.perf_counter_ns() - monotonic_started) // 1_000_000)
+        result_classification = (
+            "EVIDENCE_WRITE_FAILED" if output_finalize_errors else process_classification
+        )
+        if process is None:
+            termination = "LAUNCH_FAILED"
+        elif termination_action == "TERMINATE" and exit_code is not None:
+            termination = "TERMINATED"
+        elif termination_action in {"KILL", "KILL_AFTER_WAIT_FAILURE"} and exit_code is not None:
+            termination = "KILLED"
+        elif termination_action == "KILL_REAP_FAILED" or (wait_failed and exit_code is None):
+            termination = "UNKNOWN"
+        elif timed_out:
+            termination = "UNKNOWN"
+        elif exit_code is not None:
+            termination = "EXITED"
+        else:
+            termination = "UNKNOWN"
+        result = self._base_result(
+            command_id=command_id,
+            process_launched=process is not None,
+            exit_code=exit_code,
+            finish_timestamp=finished_at,
+            elapsed_ms=elapsed_ms,
+            timed_out=timed_out,
+            stdout_path=stdout_path,
+            stderr_path=stderr_path,
+            classification=result_classification,
+            launch_exception=launch_exception,
+            termination=termination,
+        )
+
+        # Revision 1 is durable before parsing output or raising any command error.
+        validate_runtime_record(result)
+        self.json_store.atomic_write_json(result_path, result)
+
+        parser_result: ParserResult | None = None
+        final_classification = result_classification
+        if result_classification == "NONE" and effective_parser is not None:
+            try:
+                candidate = effective_parser(stdout_path, stderr_path)
+                if not isinstance(candidate, ParserResult):
+                    raise TypeError("Parser callback did not return ParserResult")
+                parser_result = candidate
+                if parser_result.status not in {"PASS", "FAIL"}:
+                    raise ValueError("Parser callback returned an invalid status")
+                if parser_result.status == "PASS" and parser_result.failure_classification != "NONE":
+                    raise ValueError("Successful parser result has a failure classification")
+                if (
+                    parser_result.status == "FAIL"
+                    and parser_result.failure_classification not in SNAPSHOT_FAILURE_CLASSIFICATIONS
+                ):
+                    raise ValueError("Failed parser result has an unknown classification")
+                if not isinstance(parser_result.details, Mapping):
+                    raise TypeError("Parser result details are not an object")
+                json.dumps(dict(parser_result.details), ensure_ascii=False, allow_nan=False)
+            except SnapshotParseError as exc:
+                parser_result = ParserResult(
+                    status="FAIL",
+                    failure_classification=exc.classification,
+                    details={"sanitized_message": redactor.redact_text(str(exc))},
+                )
+            except Exception as exc:
+                parser_result = ParserResult(
+                    status="FAIL",
+                    failure_classification="PARSER_EXCEPTION",
+                    details={
+                        "exception_type": type(exc).__name__,
+                        "sanitized_message": redactor.redact_text(str(exc)),
+                    },
+                )
+            if parser_result.status != "PASS":
+                final_classification = parser_result.failure_classification
+
+        final = dict(result)
+        final["record_state"] = "FINAL"
+        final["parser_status"] = (
+            ("SUCCESS" if parser_result.status == "PASS" else "FAILED")
+            if parser_result is not None
+            else "NOT_APPLICABLE"
+        )
+        final["parser_result"] = (
+            redactor.redact_json_value(parser_result.record())
+            if parser_result is not None
+            else None
+        )
+        final["failure_classification"] = final_classification
+        validate_runtime_record(final)
+        self.json_store.atomic_write_json(result_path, final)
+        outcome = self._outcome(command_id, directory, final, parser_result)
+
+        should_raise = (
+            credential_in_argv
+            or result_classification in {"PROCESS_LAUNCH_EXCEPTION", "PROCESS_WAIT_FAILED", "PROCESS_TIMEOUT", "OUTPUT_CAPTURE_FAILED", "OFFLINE_EXECUTABLE_REFUSED", "EVIDENCE_WRITE_FAILED"}
+            or (parser_result is not None and parser_result.status != "PASS")
+            or (raise_on_nonzero and exit_code not in {0, None})
+        )
+        if should_raise:
+            raise DurableCommandError(
+                f"Durable command failed: {command_id} ({final_classification})",
+                outcome,
+            )
+        return outcome
+
+
+def _read_output(source: Path | bytes | str) -> bytes:
+    if isinstance(source, Path):
+        return source.read_bytes()
+    if isinstance(source, bytes):
+        return source
+    if isinstance(source, str):
+        return source.encode("utf-8")
+    raise SnapshotParseError("SNAPSHOT_OUTPUT_TYPE_INVALID", "Snapshot output source has an invalid type")
+
+
+def parse_snapshot_output(
+    stdout_source: Path | bytes | str,
+    stderr_source: Path | bytes | str = b"",
+    *,
+    expected_table: str | None = None,
+) -> ParserResult:
+    """Parse one fail-closed sentinel-wrapped JSON snapshot."""
+
+    stdout_bytes = _read_output(stdout_source)
+    stderr_bytes = _read_output(stderr_source)
+    if not stdout_bytes.strip():
+        raise SnapshotParseError("SNAPSHOT_OUTPUT_EMPTY", "Snapshot stdout is blank")
+    try:
+        stdout_text = stdout_bytes.decode("utf-8-sig", errors="strict")
+        stderr_text = stderr_bytes.decode("utf-8-sig", errors="strict")
+    except UnicodeDecodeError as exc:
+        raise SnapshotParseError("SNAPSHOT_ENCODING_INVALID", "Snapshot output is not valid UTF-8") from exc
+    if stderr_text.strip():
+        raise SnapshotParseError("SNAPSHOT_STDERR_UNEXPECTED", "Snapshot command produced unexpected stderr")
+
+    begin_count = stdout_text.count(SNAPSHOT_BEGIN)
+    end_count = stdout_text.count(SNAPSHOT_END)
+    if begin_count == 0 or end_count == 0:
+        raise SnapshotParseError("SNAPSHOT_SENTINEL_MISSING", "Snapshot sentinel is missing")
+    if begin_count != 1 or end_count != 1:
+        raise SnapshotParseError("SNAPSHOT_SENTINEL_AMBIGUOUS", "Snapshot sentinel is duplicated")
+
+    begin_position = stdout_text.index(SNAPSHOT_BEGIN)
+    end_position = stdout_text.index(SNAPSHOT_END)
+    if begin_position >= end_position:
+        raise SnapshotParseError("SNAPSHOT_SENTINEL_ORDER_INVALID", "Snapshot sentinel order is invalid")
+
+    prefix = stdout_text[:begin_position]
+    suffix = stdout_text[end_position + len(SNAPSHOT_END) :]
+    if prefix.strip() or suffix.strip():
+        raise SnapshotParseError(
+            "SNAPSHOT_UNEXPECTED_SURROUNDING_OUTPUT",
+            "Snapshot stdout contains an unexpected additional result or message",
+        )
+
+    wrapped = stdout_text[begin_position + len(SNAPSHOT_BEGIN) : end_position]
+    payload = "".join(wrapped.splitlines()).strip()
+    if not payload:
+        raise SnapshotParseError("SNAPSHOT_PAYLOAD_EMPTY", "Snapshot sentinel payload is blank")
+    try:
+        rows = json.loads(
+            payload,
+            object_pairs_hook=_strict_pairs,
+            parse_constant=_reject_json_constant,
+        )
+    except json.JSONDecodeError as exc:
+        classification = (
+            "SNAPSHOT_JSON_TRUNCATED"
+            if exc.pos >= max(0, len(payload) - 1) or exc.msg.startswith("Unterminated")
+            else "SNAPSHOT_JSON_INVALID"
+        )
+        message = (
+            "Snapshot sentinel payload is truncated JSON"
+            if classification == "SNAPSHOT_JSON_TRUNCATED"
+            else "Snapshot sentinel payload is invalid JSON"
+        )
+        raise SnapshotParseError(classification, message) from exc
+    except CorpusBoundaryError as exc:
+        raise SnapshotParseError("SNAPSHOT_JSON_INVALID", "Snapshot sentinel payload is invalid JSON") from exc
+    if not isinstance(rows, list) or any(not isinstance(row, dict) for row in rows):
+        raise SnapshotParseError("SNAPSHOT_SHAPE_INVALID", "Snapshot JSON must be an array of objects")
+
+    if expected_table is not None:
+        _require(expected_table in TABLE_CATALOG, "Expected snapshot table is outside the fixed catalog", CorpusBoundaryError)
+        issue = _snapshot_rows_issue(rows, TABLE_CATALOG[expected_table])
+        if issue is not None:
+            raise SnapshotParseError(*issue)
+
+    canonical = canonicalize_rows(rows)
+    return ParserResult(
+        status="PASS",
+        failure_classification="NONE",
+        details={
+            "row_count": len(rows),
+            "canonical_sha256": sha256_bytes(canonical),
+            "begin_sentinel_count": begin_count,
+            "end_sentinel_count": end_count,
+        },
+        parsed_value=rows,
+    )
+
+
+def materialize_snapshot_query(
+    command_directory: Path,
+    table_name: str,
+    *,
+    json_store: AtomicJsonStore | None = None,
+) -> QueryIdentity:
+    """Write deterministic query.sql inside a pre-created command directory."""
+
+    _require(command_directory.is_dir(), "Snapshot command directory does not exist", EvidencePersistenceError)
+    query = generate_snapshot_query(table_name)
+    encoded = query.encode("utf-8")
+    destination = command_directory / "query.sql"
+    (json_store if json_store is not None else AtomicJsonStore()).atomic_write_bytes(destination, encoded)
+    return QueryIdentity(
+        purpose=f"SNAPSHOT_{table_name}",
+        source_kind="GENERATED_FILE",
+        sha256=sha256_bytes(encoded),
+        text=query,
+        path="query.sql",
+    )
+
+
+def build_snapshot_state_record(
+    *,
+    case_id: str,
+    capture_phase: str,
+    table_name: str,
+    rows: Sequence[Mapping[str, Any]],
+    query_sha256: str,
+    command_id: str,
+    source_stdout_path: str,
+    evidence_mode: str = "OFFLINE_TEST",
+    sql_server_version: str | None = None,
+    captured_at: str | None = None,
+) -> dict[str, Any]:
+    """Build and schema-check snapshot metadata without replacing raw output."""
+
+    _require(case_id in PENDING_CASE_IDS, "Snapshot case is outside the fixed pending set")
+    _require(
+        table_name in CASE_SNAPSHOT_TABLES[case_id],
+        "Snapshot table is outside the fixed case mapping",
+    )
+    _require(
+        capture_phase in {"PRE_STATE", "FIRST_POST_STATE", "SECOND_POST_STATE"},
+        "Snapshot capture phase is invalid",
+    )
+    _require(bool(_COMMAND_ID_RE.fullmatch(command_id)), "Snapshot command ID is invalid")
+    _require(
+        source_stdout_path == f"commands/{command_id}/stdout.txt",
+        "Snapshot stdout path is not bound to its command ID",
+    )
+    expected_query_sha256 = sha256_bytes(generate_snapshot_query(table_name).encode("utf-8"))
+    _require(query_sha256 == expected_query_sha256, "Snapshot query SHA-256 differs from the fixed query")
+
+    definition = TABLE_CATALOG[table_name]
+    retained_rows: list[dict[str, Any]] = []
+    expected_columns = set(definition.columns)
+    for row in rows:
+        _require(isinstance(row, Mapping), "Snapshot state row is not an object")
+        retained = dict(row)
+        _require(set(retained) == expected_columns, "Snapshot state row columns differ from the fixed table")
+        retained_rows.append(retained)
+    issue = _snapshot_rows_issue(retained_rows, definition)
+    _require(issue is None, issue[1] if issue is not None else "Snapshot state rows are valid")
+
+    _require(evidence_mode == "OFFLINE_TEST", "R4A cannot construct live snapshot evidence")
+    _require(sql_server_version is None, "Offline snapshot cannot claim a SQL Server version")
+
+    record = {
+        "schema_version": "1.0",
+        "artifact_type": "SNAPSHOT_STATE",
+        "evidence_mode": evidence_mode,
+        "live_sql_server_observation": False,
+        "case_id": case_id,
+        "capture_phase": capture_phase,
+        "table_name": table_name,
+        "ordered_columns": list(definition.columns),
+        "stable_key_columns": list(definition.key_columns),
+        "row_count": len(retained_rows),
+        "rows": retained_rows,
+        "canonicalization": {
+            "encoding": "UTF-8",
+            "array_order": "DATABASE_STABLE_KEY_ORDER",
+            "object_key_order": "LEXICOGRAPHIC",
+            "separators": [",", ":"],
+            "preserve_json_types": True,
+        },
+        "canonical_json_sha256": canonical_sha256(retained_rows),
+        "query_sha256": query_sha256,
+        "command_id": command_id,
+        "source_stdout_path": source_stdout_path,
+        "sql_server_version": sql_server_version,
+        "captured_at": captured_at if captured_at is not None else utc_now(),
+    }
+    validate_runtime_record(record)
+    return record
+
+
+SQLCMD_RELEVANT_OPTIONS: Mapping[str, str] = MappingProxyType(
+    {
+        "server_S": "-S",
+        "user_U": "-U",
+        "database_d": "-d",
+        "trust_certificate_C": "-C",
+        "abort_on_error_b": "-b",
+        "stderr_routing_r1": "-r",
+        "login_timeout_l": "-l",
+        "query_timeout_t": "-t",
+        "headers_h": "-h",
+        "width_w": "-w",
+        "variable_width_y": "-y",
+        "input_file_i": "-i",
+    }
+)
+
+
+def _decode_probe_output(payload: bytes, description: str) -> str:
+    try:
+        return payload.decode("utf-8-sig", errors="strict")
+    except UnicodeDecodeError as exc:
+        raise RuntimeHarnessError(f"{description} is not valid UTF-8") from exc
+
+
+def _sqlcmd_option_is_listed(help_text: str, option: str) -> bool:
+    if option == "-r":
+        # The fixed ODBC template emits the compact -r1 form, so generic -r
+        # presence is insufficient evidence; the retained help must expose the
+        # documented 0/1 value domain.
+        return bool(re.search(r"(?<![A-Za-z0-9])-r\s*\[\s*0\s*\|\s*1\s*\]", help_text))
+    return bool(re.search(rf"(?<![A-Za-z0-9]){re.escape(option)}(?=$|[\s,=\[<])", help_text))
+
+
+def build_sqlcmd_identity_record(
+    *,
+    probe_output: bytes,
+    probe_command_id: str,
+    probe_output_path: str,
+    evidence_mode: str = "OFFLINE_TEST",
+    captured_at: str | None = None,
+) -> dict[str, Any]:
+    """Classify retained probe output; never infer the variant from its path."""
+
+    _require(bool(_COMMAND_ID_RE.fullmatch(probe_command_id)), "sqlcmd probe command ID is invalid")
+    _require(
+        probe_output_path == f"commands/{probe_command_id}/stdout.txt",
+        "sqlcmd probe output path is not bound to its command ID",
+    )
+    _require(evidence_mode == "OFFLINE_TEST", "R4A cannot construct live sqlcmd identity evidence")
+    help_text = _decode_probe_output(probe_output, "sqlcmd help/version output")
+    combined = help_text.casefold()
+    odbc_marker = (
+        "sql server command line tool" in combined
+        or "odbc driver" in combined
+    )
+    go_marker = (
+        "go-sqlcmd" in combined
+        or "github.com/microsoft/go-sqlcmd" in combined
+        or "sqlcmd (go" in combined
+    )
+    if odbc_marker == go_marker:
+        variant = "UNKNOWN"
+    else:
+        variant = "ODBC" if odbc_marker else "GO"
+    supported_options = {
+        name: _sqlcmd_option_is_listed(help_text, option)
+        for name, option in SQLCMD_RELEVANT_OPTIONS.items()
+    }
+    record = {
+        "schema_version": "1.0",
+        "artifact_type": "SQLCMD_IDENTITY",
+        "evidence_mode": evidence_mode,
+        "live_probe_observation": False,
+        "probe_status": "SIMULATED",
+        "executable_path": FUTURE_SQLCMD_PATH,
+        "variant": variant,
+        "probe_command_id": probe_command_id,
+        "probe_output_path": probe_output_path,
+        "probe_output_sha256": sha256_bytes(probe_output),
+        "version_evidence_source": "COMPLETE_HELP_OUTPUT",
+        "supported_options": supported_options,
+        "password_argument_used": False,
+        "trim_and_variable_width_combined": False,
+        "captured_at": captured_at if captured_at is not None else utc_now(),
+    }
+    validate_runtime_record(record)
+    return record
+
+
+def require_sqlcmd_identity_ready(record: Mapping[str, Any]) -> None:
+    """Fail closed before cases if a future live identity probe is incomplete."""
+
+    validate_runtime_record(record)
+    _require(record.get("evidence_mode") == "LIVE_DISPOSABLE_SQLSERVER", "sqlcmd identity is not live evidence")
+    _require(record.get("live_probe_observation") is True, "sqlcmd live probe was not observed")
+    _require(record.get("probe_status") == "OBSERVED", "sqlcmd identity probe did not pass")
+    _require(record.get("variant") == "ODBC", "Fixed sqlcmd argv requires the observed ODBC variant")
+    supported = record.get("supported_options")
+    _require(isinstance(supported, Mapping) and all(supported.get(name) is True for name in SQLCMD_RELEVANT_OPTIONS), "Required sqlcmd option support is incomplete")
+
+
+@dataclass(frozen=True)
+class FixedCorpusCase:
+    case_id: str
+    ordinal: int
+    script_path: Path
+    contract_path: Path
+    seed_path: Path
+    ground_truth_path: Path
+    schema_path: Path
+
+
+class FixedCorpusCatalog:
+    """Load only the one repository-local draft manifest and pending case set."""
+
+    @staticmethod
+    def _is_link_or_reparse_point(path: Path) -> bool:
+        try:
+            if path.is_symlink():
+                return True
+            is_junction = getattr(os.path, "isjunction", None)
+            if is_junction is not None and is_junction(path):
+                return True
+            attributes = getattr(path.lstat(), "st_file_attributes", 0)
+            return bool(attributes & getattr(stat, "FILE_ATTRIBUTE_REPARSE_POINT", 0))
+        except OSError as exc:
+            raise CorpusBoundaryError("Fixed manifest path cannot be inspected safely") from exc
+
+    @classmethod
+    def _reject_linked_ancestors(cls, path: Path) -> None:
+        try:
+            relative = path.relative_to(REPO_ROOT)
+        except ValueError as exc:
+            raise CorpusBoundaryError("Fixed manifest path is outside the repository") from exc
+        current = REPO_ROOT
+        _require(not cls._is_link_or_reparse_point(current), "Repository root is a link or reparse point", CorpusBoundaryError)
+        for component in relative.parts:
+            current = current / component
+            _require(
+                not cls._is_link_or_reparse_point(current),
+                "Fixed manifest path has a linked or reparse-point ancestor",
+                CorpusBoundaryError,
+            )
+
+    @classmethod
+    def resolve_draft_path(cls, relative: str) -> Path:
+        _require(isinstance(relative, str) and bool(relative), "Fixed manifest path is invalid", CorpusBoundaryError)
+        path = Path(relative)
+        _require(not path.is_absolute(), "Fixed manifest path is absolute", CorpusBoundaryError)
+        _require(not path.drive and not path.anchor, "Fixed manifest path has a drive or anchor", CorpusBoundaryError)
+        _require(".." not in path.parts, "Fixed manifest path traverses", CorpusBoundaryError)
+        _require(path.parts[:2] == ("evals", "draft"), "Fixed manifest path is outside evals/draft", CorpusBoundaryError)
+        unresolved = REPO_ROOT / path
+        cls._reject_linked_ancestors(unresolved)
+        resolved = unresolved.resolve()
+        try:
+            resolved.relative_to(DRAFT_ROOT)
+        except ValueError as exc:
+            raise CorpusBoundaryError("Fixed manifest path escaped evals/draft") from exc
+        _require(resolved.is_file(), "Fixed manifest artifact is missing", CorpusBoundaryError)
+        return resolved
+
+    @classmethod
+    def load_fixed(cls) -> tuple[FixedCorpusCase, ...]:
+        _require(SCRIPT_PATH == (DRAFT_ROOT / "validation" / "validate_runtime.py").resolve(), "Runtime harness location is not fixed", CorpusBoundaryError)
+        _require(
+            bool(_SHA256_RE.fullmatch(FIXED_CORPUS_NORMALIZED_SHA256)),
+            "Fixed corpus integrity digest is not pinned",
+            CorpusBoundaryError,
+        )
+        _require(
+            _fixed_corpus_normalized_sha256() == FIXED_CORPUS_NORMALIZED_SHA256,
+            "Fixed corpus content differs from the R4A integrity digest",
+            CorpusBoundaryError,
+        )
+        fixed_manifest_path = cls.resolve_draft_path("evals/draft/manifest.yaml")
+        _require(fixed_manifest_path == MANIFEST_PATH.resolve(), "Runtime manifest identity drifted", CorpusBoundaryError)
+        manifest = read_strict_json(fixed_manifest_path)
+        _require(manifest.get("status") == "DRAFT_UNREVIEWED", "Manifest is not DRAFT_UNREVIEWED", CorpusBoundaryError)
+        _require(manifest.get("frozen") is False, "Manifest is frozen", CorpusBoundaryError)
+        entries = manifest.get("cases")
+        _require(isinstance(entries, list) and len(entries) == 12, "Manifest must contain exactly twelve cases", CorpusBoundaryError)
+        for entry in entries:
+            _require(isinstance(entry, dict), "Manifest case entry is not an object", CorpusBoundaryError)
+            _require(isinstance(entry.get("case_id"), str), "Manifest case ID is invalid", CorpusBoundaryError)
+            _require(isinstance(entry.get("ordinal"), int), "Manifest case ordinal is invalid", CorpusBoundaryError)
+        ordered_all = sorted(entries, key=lambda item: item["ordinal"])
+        _require(
+            tuple((entry["case_id"], entry["ordinal"]) for entry in ordered_all)
+            == tuple((f"case_{ordinal:02d}", ordinal) for ordinal in range(1, 13)),
+            "Manifest case identities or ordinals differ from the fixed twelve",
+            CorpusBoundaryError,
+        )
+        pending = [entry for entry in entries if entry.get("execution_validation") == "PENDING"]
+        _require(tuple(entry.get("case_id") for entry in sorted(pending, key=lambda item: item.get("ordinal"))) == PENDING_CASE_IDS, "Pending case set differs from the fixed nine", CorpusBoundaryError)
+
+        cases: list[FixedCorpusCase] = []
+        for entry in sorted(pending, key=lambda item: item["ordinal"]):
+            case_id = entry["case_id"]
+            _require(case_id in PENDING_CASE_IDS, "Unexpected pending case", CorpusBoundaryError)
+            expected_artifacts = EXPECTED_CASE_ARTIFACTS[case_id]
+            for manifest_key, expected_relative in expected_artifacts.items():
+                _require(
+                    entry.get(manifest_key) == expected_relative,
+                    f"{case_id} {manifest_key} differs from the fixed corpus identity",
+                    CorpusBoundaryError,
+                )
+            paths = {
+                "script": cls.resolve_draft_path(entry["script_path"]),
+                "contract": cls.resolve_draft_path(entry["contract_path"]),
+                "seed": cls.resolve_draft_path(entry["seed_path"]),
+                "ground_truth": cls.resolve_draft_path(entry["ground_truth_path"]),
+                "schema": cls.resolve_draft_path(entry["schema_path"]),
+            }
+            truth = read_strict_json(paths["ground_truth"])
+            _require(truth.get("status") == "DRAFT_UNREVIEWED", "Ground-truth label is not DRAFT_UNREVIEWED", CorpusBoundaryError)
+            _require(truth.get("execution", {}).get("execution_validation") == "PENDING", "Ground-truth execution status is not PENDING", CorpusBoundaryError)
+            contract = read_strict_json(paths["contract"])
+            target_tables = contract.get("scope", {}).get("target_tables")
+            _require(
+                isinstance(target_tables, list)
+                and tuple(target_tables) == CASE_SNAPSHOT_TABLES[case_id],
+                f"{case_id} contract target tables differ from the fixed snapshot mapping",
+                CorpusBoundaryError,
+            )
+            cases.append(
+                FixedCorpusCase(
+                    case_id=case_id,
+                    ordinal=int(entry["ordinal"]),
+                    script_path=paths["script"],
+                    contract_path=paths["contract"],
+                    seed_path=paths["seed"],
+                    ground_truth_path=paths["ground_truth"],
+                    schema_path=paths["schema"],
+                )
+            )
+        return tuple(cases)
+
+
+class FutureCommandFactory:
+    """Inert, fixed argv builders for a future separately authorized phase."""
+
+    SQLCMD_SNAPSHOT_OPTIONS = (
+        "-S",
+        "tcp:127.0.0.1,1433",
+        "-U",
+        FUTURE_SQL_IDENTITY,
+        "-d",
+        FUTURE_DATABASE_NAME,
+        "-C",
+        "-b",
+        "-r1",
+        "-l",
+        "15",
+        "-t",
+        "30",
+        "-h",
+        "-1",
+        "-w",
+        "65535",
+        "-y",
+        "0",
+    )
+    _PASSWORD_WRAPPER = (
+        'test -n "${MSSQL_SA_PASSWORD:-}" && '
+        'test "${#MSSQL_SA_PASSWORD}" -ge 32 || exit 97; '
+        'export SQLCMDPASSWORD="$MSSQL_SA_PASSWORD"; exec "$@"'
+    )
+    BASE_DOCKER_ENVIRONMENT_NAMES = ("PATH", "SYSTEMROOT", "USERPROFILE")
+    SQL_SERVER_ENVIRONMENT_NAMES = ("ACCEPT_EULA", "MSSQL_PID", "MSSQL_SA_PASSWORD")
+    CONTAINER_START_TIMEOUT_SECONDS = 120
+    CONTROL_TIMEOUT_SECONDS = 30
+    SNAPSHOT_TIMEOUT_SECONDS = 45
+
+    @classmethod
+    def _fixed_environment_names(
+        cls,
+        environment_names: Sequence[str] | None,
+        *,
+        require_sql_server_values: bool,
+    ) -> tuple[str, ...]:
+        default = (
+            (*cls.BASE_DOCKER_ENVIRONMENT_NAMES, *cls.SQL_SERVER_ENVIRONMENT_NAMES)
+            if require_sql_server_values
+            else cls.BASE_DOCKER_ENVIRONMENT_NAMES
+        )
+        names = tuple(default if environment_names is None else environment_names)
+        name_set = set(names)
+        allowed_host = set(FUTURE_DOCKER_HOST_ENV_ALLOWLIST)
+        sql_names = set(cls.SQL_SERVER_ENVIRONMENT_NAMES)
+        _require(len(names) == len(name_set), "Future Docker environment names contain duplicates")
+        _require(set(cls.BASE_DOCKER_ENVIRONMENT_NAMES) <= name_set, "Future Docker environment omits a required host name")
+        _require(name_set <= allowed_host | sql_names, "Future Docker environment contains a non-allowlisted name")
+        if require_sql_server_values:
+            _require(sql_names <= name_set, "Container start environment omits a required SQL Server name")
+        else:
+            _require(not (sql_names & name_set), "Docker control environment unexpectedly contains SQL Server values")
+        return tuple(sorted(name_set))
+
+    @staticmethod
+    def docker_prefix() -> tuple[str, ...]:
+        return ("docker", "--context", FUTURE_DOCKER_CONTEXT)
+
+    @staticmethod
+    def docker_run_argv() -> tuple[str, ...]:
+        return (
+            *FutureCommandFactory.docker_prefix(),
+            "run",
+            "--detach",
+            "--pull",
+            "never",
+            "--name",
+            FUTURE_CONTAINER_NAME,
+            "--hostname",
+            "prodguard-r4-sql",
+            "--label",
+            "com.prodguard.phase=R4",
+            "--network",
+            "none",
+            "--restart",
+            "no",
+            "--env",
+            "ACCEPT_EULA",
+            "--env",
+            "MSSQL_PID",
+            "--env",
+            "MSSQL_SA_PASSWORD",
+            FUTURE_SQL_SERVER_IMAGE,
+        )
+
+    @staticmethod
+    def sqlcmd_help_argv() -> tuple[str, ...]:
+        return (
+            *FutureCommandFactory.docker_prefix(),
+            "exec",
+            FUTURE_CONTAINER_NAME,
+            FUTURE_SQLCMD_PATH,
+            "-?",
+        )
+
+    @staticmethod
+    def prepare_query_directory_argv() -> tuple[str, ...]:
+        return (
+            *FutureCommandFactory.docker_prefix(),
+            "exec",
+            FUTURE_CONTAINER_NAME,
+            "mkdir",
+            "-p",
+            f"{FUTURE_CONTAINER_ROOT}/queries",
+        )
+
+    @staticmethod
+    def container_snapshot_query_path(table_name: str) -> str:
+        return f"{FUTURE_CONTAINER_ROOT}/queries/{snapshot_query_filename(table_name)}"
+
+    @classmethod
+    def docker_cp_snapshot_argv(cls, evidence_root: Path, table_name: str) -> tuple[str, ...]:
+        expected_query = generate_snapshot_query(table_name).encode("utf-8")
+        root = _reject_existing_link_components(evidence_root, error_type=EvidencePersistenceError)
+        source = root / "snapshot_queries" / snapshot_query_filename(table_name)
+        _reject_existing_link_components(source, error_type=EvidencePersistenceError)
+        _require(source.is_file(), "Fixed staged snapshot query is missing")
+        _require(source.read_bytes() == expected_query, "Fixed staged snapshot query bytes drifted")
+        return (
+            *cls.docker_prefix(),
+            "cp",
+            str(source),
+            f"{FUTURE_CONTAINER_NAME}:{cls.container_snapshot_query_path(table_name)}",
+        )
+
+    @classmethod
+    def sqlcmd_snapshot_argv(cls, table_name: str) -> tuple[str, ...]:
+        container_query = cls.container_snapshot_query_path(table_name)
+        return (
+            *cls.docker_prefix(),
+            "exec",
+            FUTURE_CONTAINER_NAME,
+            "bash",
+            "-c",
+            cls._PASSWORD_WRAPPER,
+            "prodguard-sqlcmd",
+            FUTURE_SQLCMD_PATH,
+            *cls.SQLCMD_SNAPSHOT_OPTIONS,
+            "-i",
+            container_query,
+        )
+
+    @classmethod
+    def container_start_spec(
+        cls,
+        environment_names: Sequence[str] | None = None,
+    ) -> CommandSpec:
+        return CommandSpec(
+            logical_operation="container-start",
+            argv=cls.docker_run_argv(),
+            executable_identity="docker",
+            query=QueryIdentity(purpose="CONTAINER_START"),
+            expected_output_type="TEXT",
+            timeout_seconds=cls.CONTAINER_START_TIMEOUT_SECONDS,
+            environment_names=cls._fixed_environment_names(
+                environment_names,
+                require_sql_server_values=True,
+            ),
+            working_directory=REDACTED_REPO_ROOT,
+        )
+
+    @classmethod
+    def sqlcmd_identity_spec(
+        cls,
+        environment_names: Sequence[str] | None = None,
+    ) -> CommandSpec:
+        return CommandSpec(
+            logical_operation="sqlcmd-identity",
+            argv=cls.sqlcmd_help_argv(),
+            executable_identity="docker",
+            query=QueryIdentity(purpose="SQLCMD_IDENTITY"),
+            expected_output_type="SQLCMD_HELP",
+            timeout_seconds=cls.CONTROL_TIMEOUT_SECONDS,
+            environment_names=cls._fixed_environment_names(
+                environment_names,
+                require_sql_server_values=False,
+            ),
+            working_directory=REDACTED_REPO_ROOT,
+        )
+
+    @classmethod
+    def prepare_query_directory_spec(
+        cls,
+        environment_names: Sequence[str] | None = None,
+    ) -> CommandSpec:
+        return CommandSpec(
+            logical_operation="prepare-query-directory",
+            argv=cls.prepare_query_directory_argv(),
+            executable_identity="docker",
+            query=QueryIdentity(purpose="PREPARE_QUERY_DIRECTORY"),
+            expected_output_type="TEXT",
+            timeout_seconds=cls.CONTROL_TIMEOUT_SECONDS,
+            environment_names=cls._fixed_environment_names(
+                environment_names,
+                require_sql_server_values=False,
+            ),
+            working_directory=REDACTED_REPO_ROOT,
+        )
+
+    @classmethod
+    def docker_cp_snapshot_spec(
+        cls,
+        evidence_root: Path,
+        case_id: str,
+        table_name: str,
+        environment_names: Sequence[str] | None = None,
+    ) -> CommandSpec:
+        _require(
+            case_id in CASE_SNAPSHOT_TABLES and table_name in CASE_SNAPSHOT_TABLES[case_id],
+            "Snapshot copy case/table pair is outside the fixed corpus mapping",
+            CorpusBoundaryError,
+        )
+        query_text = generate_snapshot_query(table_name)
+        query_material = query_text.encode("utf-8")
+        return CommandSpec(
+            logical_operation="stage-snapshot-query",
+            argv=cls.docker_cp_snapshot_argv(evidence_root, table_name),
+            executable_identity="docker",
+            query=QueryIdentity(
+                purpose=f"STAGE_SNAPSHOT_{table_name}",
+                source_kind="GENERATED_FILE",
+                sha256=sha256_bytes(query_material),
+                text=query_text,
+                path=f"snapshot_queries/{snapshot_query_filename(table_name)}",
+            ),
+            expected_output_type="NONE",
+            timeout_seconds=cls.CONTROL_TIMEOUT_SECONDS,
+            case_id=case_id,
+            snapshot_table=table_name,
+            environment_names=cls._fixed_environment_names(
+                environment_names,
+                require_sql_server_values=False,
+            ),
+            working_directory=REDACTED_REPO_ROOT,
+            query_material=query_material,
+        )
+
+    @classmethod
+    def snapshot_command_spec(
+        cls,
+        case_id: str,
+        table_name: str,
+        environment_names: Sequence[str] | None = None,
+    ) -> CommandSpec:
+        """Build the sole SQL snapshot spec, binding evidence to executed -i."""
+
+        _require(
+            case_id in CASE_SNAPSHOT_TABLES and table_name in CASE_SNAPSHOT_TABLES[case_id],
+            "Snapshot case/table pair is outside the fixed corpus mapping",
+            CorpusBoundaryError,
+        )
+        query_text = generate_snapshot_query(table_name)
+        query_material = query_text.encode("utf-8")
+        return CommandSpec(
+            logical_operation="snapshot-state",
+            argv=cls.sqlcmd_snapshot_argv(table_name),
+            executable_identity="docker",
+            query=QueryIdentity(
+                purpose=f"SNAPSHOT_{table_name}",
+                source_kind="GENERATED_FILE",
+                sha256=sha256_bytes(query_material),
+                text=query_text,
+                path="query.sql",
+            ),
+            expected_output_type="SNAPSHOT_SENTINEL_JSON",
+            timeout_seconds=cls.SNAPSHOT_TIMEOUT_SECONDS,
+            case_id=case_id,
+            snapshot_table=table_name,
+            environment_names=cls._fixed_environment_names(
+                environment_names,
+                require_sql_server_values=False,
+            ),
+            working_directory=REDACTED_REPO_ROOT,
+            query_material=query_material,
+        )
+
+    @classmethod
+    def command_matches_spec(cls, spec: CommandSpec) -> bool:
+        """Allow only internally fixed Docker command shapes in a CommandSpec."""
+
+        argv = tuple(spec.argv)
+        if argv[:3] != cls.docker_prefix():
+            return False
+        if spec.working_directory != REDACTED_REPO_ROOT:
+            return False
+        if spec.logical_operation == "container-start":
+            return (
+                argv == cls.docker_run_argv()
+                and spec.expected_output_type == "TEXT"
+                and spec.timeout_seconds == cls.CONTAINER_START_TIMEOUT_SECONDS
+                and spec.case_id is None
+                and spec.snapshot_table is None
+                and spec.query.source_kind == "NONE"
+                and spec.query.purpose == "CONTAINER_START"
+                and spec.environment_names
+                == cls._fixed_environment_names(
+                    spec.environment_names,
+                    require_sql_server_values=True,
+                )
+            )
+        if spec.logical_operation == "sqlcmd-identity":
+            return (
+                argv == cls.sqlcmd_help_argv()
+                and spec.expected_output_type == "SQLCMD_HELP"
+                and spec.timeout_seconds == cls.CONTROL_TIMEOUT_SECONDS
+                and spec.case_id is None
+                and spec.snapshot_table is None
+                and spec.query.source_kind == "NONE"
+                and spec.query.purpose == "SQLCMD_IDENTITY"
+                and spec.environment_names
+                == cls._fixed_environment_names(
+                    spec.environment_names,
+                    require_sql_server_values=False,
+                )
+            )
+        if spec.logical_operation == "prepare-query-directory":
+            return (
+                argv == cls.prepare_query_directory_argv()
+                and spec.expected_output_type == "TEXT"
+                and spec.timeout_seconds == cls.CONTROL_TIMEOUT_SECONDS
+                and spec.case_id is None
+                and spec.snapshot_table is None
+                and spec.query.source_kind == "NONE"
+                and spec.query.purpose == "PREPARE_QUERY_DIRECTORY"
+                and spec.environment_names
+                == cls._fixed_environment_names(
+                    spec.environment_names,
+                    require_sql_server_values=False,
+                )
+            )
+        if spec.logical_operation == "stage-snapshot-query":
+            if (
+                spec.expected_output_type != "NONE"
+                or spec.timeout_seconds != cls.CONTROL_TIMEOUT_SECONDS
+                or spec.case_id not in PENDING_CASE_IDS
+                or spec.snapshot_table not in CASE_SNAPSHOT_TABLES[str(spec.case_id)]
+                or spec.query.source_kind != "GENERATED_FILE"
+                or spec.environment_names
+                != cls._fixed_environment_names(
+                    spec.environment_names,
+                    require_sql_server_values=False,
+                )
+                or len(argv) != 6
+            ):
+                return False
+            source = Path(argv[4])
+            if source.name != snapshot_query_filename(str(spec.snapshot_table)) or source.parent.name != "snapshot_queries":
+                return False
+            try:
+                expected_argv = cls.docker_cp_snapshot_argv(
+                    source.parent.parent,
+                    str(spec.snapshot_table),
+                )
+            except RuntimeHarnessError:
+                return False
+            return argv == expected_argv
+        if spec.logical_operation == "snapshot-state":
+            return (
+                spec.expected_output_type == "SNAPSHOT_SENTINEL_JSON"
+                and spec.timeout_seconds == cls.SNAPSHOT_TIMEOUT_SECONDS
+                and spec.case_id in PENDING_CASE_IDS
+                and spec.snapshot_table in CASE_SNAPSHOT_TABLES[str(spec.case_id)]
+                and argv == cls.sqlcmd_snapshot_argv(str(spec.snapshot_table))
+                and spec.environment_names
+                == cls._fixed_environment_names(
+                    spec.environment_names,
+                    require_sql_server_values=False,
+                )
+            )
+        return False
+
+
+def offline_self_check() -> None:
+    """Exercise pure fixed-corpus/query/parser invariants without a subprocess."""
+
+    _require(OFFLINE_ONLY is True, "R4A offline guard is not active")
+    cases = FixedCorpusCatalog.load_fixed()
+    _require(tuple(case.case_id for case in cases) == PENDING_CASE_IDS, "Fixed pending-case self-check failed")
+    for table_name in TABLE_CATALOG:
+        query = generate_snapshot_query(table_name)
+        _require("SELECT *" not in query.upper(), "Snapshot generator emitted SELECT *")
+        _require(query.count(SNAPSHOT_BEGIN) == 1 and query.count(SNAPSHOT_END) == 1, "Snapshot generator sentinel count failed")
+        parsed = parse_snapshot_output(f"{SNAPSHOT_BEGIN}[]{SNAPSHOT_END}", expected_table=table_name)
+        _require(parsed.status == "PASS" and parsed.details["row_count"] == 0, "Snapshot parser self-check failed")
+
+    self_check_command_id = "cmd-000001-00000000000000000000000000000000"
+    for case_id, table_names in CASE_SNAPSHOT_TABLES.items():
+        for table_name in table_names:
+            query_sha256 = sha256_bytes(generate_snapshot_query(table_name).encode("utf-8"))
+            state = build_snapshot_state_record(
+                case_id=case_id,
+                capture_phase="PRE_STATE",
+                table_name=table_name,
+                rows=(),
+                query_sha256=query_sha256,
+                command_id=self_check_command_id,
+                source_stdout_path=f"commands/{self_check_command_id}/stdout.txt",
+            )
+            _require(state["canonical_json_sha256"] == sha256_bytes(b"[]"), "Snapshot state self-check failed")
+
+    fake_help = (
+        b"Microsoft (R) SQL Server Command Line Tool\n"
+        b"Version 18.0\n"
+        b"-S -U -d -C -b -r[0|1] -l -t -h -w -y -i\n"
+    )
+    identity = build_sqlcmd_identity_record(
+        probe_output=fake_help,
+        probe_command_id=self_check_command_id,
+        probe_output_path=f"commands/{self_check_command_id}/stdout.txt",
+    )
+    _require(identity["variant"] == "ODBC", "sqlcmd variant self-check failed")
+    _require(all(identity["supported_options"].values()), "sqlcmd option self-check failed")
+
+    options = FutureCommandFactory.SQLCMD_SNAPSHOT_OPTIONS
+    _require("-P" not in options and "-W" not in options and "-Y" not in options, "Unsafe or incompatible sqlcmd option is present")
+    _require(options.count("-y") == 1 and options[options.index("-y") + 1] == "0", "sqlcmd -y 0 invariant failed")
+    _require(FUTURE_SQL_IDENTITY == "sa", "Future corpus identity drifted from the approved SA-only design")
+
+
+def main() -> int:
+    if len(sys.argv) != 1:
+        print("RUNTIME_HARNESS: BLOCKED")
+        print("SANITIZED_FAILURE: validate_runtime.py accepts no arguments")
+        return 2
+    print("RUNTIME_HARNESS_MODE: R4A_OFFLINE_ONLY")
+    print("LIVE_SQL_EXECUTION: REFUSED_REQUIRES_SEPARATE_HUMAN_AUTHORIZATION")
+    print("FUTURE_SQL_IDENTITY: SA_DISPOSABLE_SYNTHETIC_CONTAINER_ONLY_NOT_PRODUCTION_GUIDANCE")
+    try:
+        offline_self_check()
+    except Exception as exc:
+        print("RUNTIME_HARNESS_SELF_CHECK: BLOCKED")
+        print(f"SANITIZED_FAILURE_CATEGORY: {type(exc).__name__}")
+        return 1
+    print("RUNTIME_HARNESS_SELF_CHECK: PASS")
+    print("PENDING_FIXED_CASES: 9")
+    print("DOCKER_SQL_SQLCMD_API_EXECUTION: NOT_INVOKED")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

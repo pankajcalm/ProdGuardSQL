@@ -1,0 +1,1327 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://prodguard.example/schemas/runtime-evidence.schema.json",
+  "title": "ProdGuard SQL fixed-corpus runtime evidence records",
+  "description": "Strict schemas for durable command capture, command results, one-table snapshots, and sqlcmd identity evidence. OFFLINE_TEST records cannot claim live SQL Server observations.",
+  "oneOf": [
+    {
+      "$ref": "#/definitions/command_record"
+    },
+    {
+      "$ref": "#/definitions/result_record"
+    },
+    {
+      "$ref": "#/definitions/snapshot_state_record"
+    },
+    {
+      "$ref": "#/definitions/sqlcmd_identity_record"
+    }
+  ],
+  "definitions": {
+    "schema_version": {
+      "const": "1.0"
+    },
+    "evidence_mode": {
+      "enum": [
+        "OFFLINE_TEST",
+        "LIVE_DISPOSABLE_SQLSERVER"
+      ]
+    },
+    "command_id": {
+      "type": "string",
+      "pattern": "^cmd-[0-9]{6}-[a-f0-9]{32}$"
+    },
+    "pending_case_id": {
+      "type": "string",
+      "enum": [
+        "case_01",
+        "case_02",
+        "case_06",
+        "case_07",
+        "case_08",
+        "case_09",
+        "case_10",
+        "case_11",
+        "case_12"
+      ]
+    },
+    "case_id_or_null": {
+      "oneOf": [
+        {
+          "$ref": "#/definitions/pending_case_id"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "sha256": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "timestamp": {
+      "type": "string",
+      "format": "date-time",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(\\.[0-9]+)?Z$"
+    },
+    "safe_relative_path": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "^(?!/)(?!.*(?:^|/)\\.\\.(?:/|$))[A-Za-z0-9._/-]+$"
+    },
+    "query_identity": {
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "applicability",
+            "purpose",
+            "source_kind",
+            "query_text",
+            "query_file_path",
+            "query_sha256"
+          ],
+          "properties": {
+            "applicability": {
+              "const": "NOT_APPLICABLE"
+            },
+            "purpose": {
+              "type": "string",
+              "minLength": 1
+            },
+            "source_kind": {
+              "const": "NONE"
+            },
+            "query_text": {
+              "type": "null"
+            },
+            "query_file_path": {
+              "type": "null"
+            },
+            "query_sha256": {
+              "type": "null"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "applicability",
+            "purpose",
+            "source_kind",
+            "query_text",
+            "query_file_path",
+            "query_sha256"
+          ],
+          "properties": {
+            "applicability": {
+              "const": "APPLICABLE"
+            },
+            "purpose": {
+              "type": "string",
+              "minLength": 1
+            },
+            "source_kind": {
+              "const": "COMMITTED_FILE"
+            },
+            "query_text": {
+              "type": "null"
+            },
+            "query_file_path": {
+              "$ref": "#/definitions/safe_relative_path"
+            },
+            "query_sha256": {
+              "$ref": "#/definitions/sha256"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "applicability",
+            "purpose",
+            "source_kind",
+            "query_text",
+            "query_file_path",
+            "query_sha256"
+          ],
+          "properties": {
+            "applicability": {
+              "const": "APPLICABLE"
+            },
+            "purpose": {
+              "type": "string",
+              "minLength": 1
+            },
+            "source_kind": {
+              "const": "GENERATED_FILE"
+            },
+            "query_text": {
+              "type": "string",
+              "minLength": 1
+            },
+            "query_file_path": {
+              "$ref": "#/definitions/safe_relative_path"
+            },
+            "query_sha256": {
+              "$ref": "#/definitions/sha256"
+            }
+          }
+        }
+      ]
+    },
+    "executable_identity": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "identity",
+        "path",
+        "variant"
+      ],
+      "properties": {
+        "identity": {
+          "enum": [
+            "DOCKER",
+            "TEST_FAKE"
+          ]
+        },
+        "path": {
+          "type": "string",
+          "minLength": 1
+        },
+        "variant": {
+          "enum": [
+            "DOCKER_CLI",
+            "TEST_FAKE"
+          ]
+        }
+      }
+    },
+    "environment_variable_name": {
+      "type": "string",
+      "pattern": "^[A-Za-z_][A-Za-z0-9_]*$",
+      "not": {
+        "anyOf": [
+          {
+            "pattern": "^[Oo][Pp][Ee][Nn][Aa][Ii]_[Aa][Pp][Ii]_[Kk][Ee][Yy]$"
+          },
+          {
+            "pattern": "^[Aa][Nn][Tt][Hh][Rr][Oo][Pp][Ii][Cc]_[Aa][Pp][Ii]_[Kk][Ee][Yy]$"
+          },
+          {
+            "pattern": "^[Aa][Uu][Tt][Hh][Oo][Rr][Ii][Zz][Aa][Tt][Ii][Oo][Nn]$"
+          }
+        ]
+      }
+    },
+    "command_record": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "schema_version",
+        "artifact_type",
+        "record_state",
+        "evidence_mode",
+        "live_execution_authorized",
+        "command_id",
+        "logical_operation",
+        "case_id",
+        "snapshot_table",
+        "query_identity",
+        "sanitized_argv",
+        "executable",
+        "environment_variable_names",
+        "working_directory",
+        "started_at",
+        "expected_output_type",
+        "timeout_ms",
+        "credential_redaction_applied",
+        "sensitive_values_retained"
+      ],
+      "properties": {
+        "schema_version": {
+          "$ref": "#/definitions/schema_version"
+        },
+        "artifact_type": {
+          "const": "COMMAND"
+        },
+        "record_state": {
+          "const": "READY_TO_LAUNCH"
+        },
+        "evidence_mode": {
+          "$ref": "#/definitions/evidence_mode"
+        },
+        "live_execution_authorized": {
+          "type": "boolean"
+        },
+        "command_id": {
+          "$ref": "#/definitions/command_id"
+        },
+        "logical_operation": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9_-]{0,63}$"
+        },
+        "case_id": {
+          "$ref": "#/definitions/case_id_or_null"
+        },
+        "snapshot_table": {
+          "oneOf": [
+            {
+              "enum": [
+                "dbo.FeatureFlags",
+                "dbo.ReleaseSettings",
+                "dbo.ReleaseAudit",
+                "dbo.BatchItems",
+                "dbo.DeploymentMarkers",
+                "dbo.ParentItems",
+                "dbo.ChildItems",
+                "dbo.ReleaseItems",
+                "dbo.CapacityLedger",
+                "dbo.AppConfig"
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "query_identity": {
+          "$ref": "#/definitions/query_identity"
+        },
+        "sanitized_argv": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "not": {
+              "anyOf": [
+                {
+                  "pattern": "^-P"
+                },
+                {
+                  "pattern": "^--password(?:=|$)"
+                }
+              ]
+            }
+          }
+        },
+        "executable": {
+          "$ref": "#/definitions/executable_identity"
+        },
+        "environment_variable_names": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "$ref": "#/definitions/environment_variable_name"
+          }
+        },
+        "working_directory": {
+          "enum": [
+            "<REPOSITORY_ROOT>",
+            "<TEMPORARY_TEST_DIRECTORY>"
+          ]
+        },
+        "started_at": {
+          "$ref": "#/definitions/timestamp"
+        },
+        "expected_output_type": {
+          "enum": [
+            "TEXT",
+            "SNAPSHOT_SENTINEL_JSON",
+            "SQLCMD_HELP",
+            "NONE"
+          ]
+        },
+        "timeout_ms": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 600000
+        },
+        "credential_redaction_applied": {
+          "const": true
+        },
+        "sensitive_values_retained": {
+          "const": false
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "evidence_mode": {
+                "const": "OFFLINE_TEST"
+              }
+            },
+            "required": [
+              "evidence_mode"
+            ]
+          },
+          "then": {
+            "properties": {
+              "live_execution_authorized": {
+                "const": false
+              }
+            }
+          },
+          "else": {
+            "properties": {
+              "live_execution_authorized": {
+                "const": true
+              }
+            }
+          }
+        }
+        ,
+        {
+          "if": {
+            "anyOf": [
+              {
+                "properties": {
+                  "expected_output_type": {
+                    "const": "SNAPSHOT_SENTINEL_JSON"
+                  }
+                },
+                "required": [
+                  "expected_output_type"
+                ]
+              },
+              {
+                "properties": {
+                  "logical_operation": {
+                    "const": "stage-snapshot-query"
+                  }
+                },
+                "required": [
+                  "logical_operation"
+                ]
+              }
+            ]
+          },
+          "then": {
+            "properties": {
+              "case_id": {
+                "type": "string"
+              },
+              "snapshot_table": {
+                "type": "string"
+              },
+              "query_identity": {
+                "properties": {
+                  "source_kind": {
+                    "const": "GENERATED_FILE"
+                  }
+                },
+                "required": [
+                  "source_kind"
+                ]
+              }
+            }
+          },
+          "else": {
+            "properties": {
+              "snapshot_table": {
+                "type": "null"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "executable": {
+                "properties": {
+                  "identity": {
+                    "const": "DOCKER"
+                  }
+                },
+                "required": [
+                  "identity"
+                ]
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "executable": {
+                "properties": {
+                  "path": {
+                    "const": "docker"
+                  },
+                  "variant": {
+                    "const": "DOCKER_CLI"
+                  }
+                }
+              }
+            }
+          },
+          "else": {
+            "properties": {
+              "executable": {
+                "properties": {
+                  "identity": {
+                    "const": "TEST_FAKE"
+                  },
+                  "path": {
+                    "enum": [
+                      "<REPOSITORY_PYTHON>",
+                      "<OFFLINE_TEST_FAKE>"
+                    ]
+                  },
+                  "variant": {
+                    "const": "TEST_FAKE"
+                  }
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    "launch_exception": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "exception_type",
+        "sanitized_message"
+      ],
+      "properties": {
+        "exception_type": {
+          "type": "string",
+          "pattern": "^[A-Za-z_][A-Za-z0-9_.]*$"
+        },
+        "sanitized_message": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "result_record": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "schema_version",
+        "artifact_type",
+        "record_state",
+        "evidence_mode",
+        "live_execution_observed",
+        "command_id",
+        "process_launched",
+        "exit_code",
+        "finished_at",
+        "elapsed_ms",
+        "timed_out",
+        "termination",
+        "stdout_path",
+        "stderr_path",
+        "stdout_byte_count",
+        "stderr_byte_count",
+        "parser_status",
+        "parser_result",
+        "failure_classification",
+        "launch_exception",
+        "credential_redaction_applied",
+        "sensitive_values_retained"
+      ],
+      "properties": {
+        "schema_version": {
+          "$ref": "#/definitions/schema_version"
+        },
+        "artifact_type": {
+          "const": "RESULT"
+        },
+        "record_state": {
+          "enum": [
+            "CAPTURE_COMPLETE_PARSE_PENDING",
+            "FINAL"
+          ]
+        },
+        "evidence_mode": {
+          "$ref": "#/definitions/evidence_mode"
+        },
+        "live_execution_observed": {
+          "type": "boolean"
+        },
+        "command_id": {
+          "$ref": "#/definitions/command_id"
+        },
+        "process_launched": {
+          "type": "boolean"
+        },
+        "exit_code": {
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "finished_at": {
+          "$ref": "#/definitions/timestamp"
+        },
+        "elapsed_ms": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "timed_out": {
+          "type": "boolean"
+        },
+        "termination": {
+          "enum": [
+            "NOT_REQUIRED",
+            "EXITED",
+            "TERMINATED",
+            "KILLED",
+            "LAUNCH_FAILED",
+            "UNKNOWN"
+          ]
+        },
+        "stdout_path": {
+          "$ref": "#/definitions/safe_relative_path"
+        },
+        "stderr_path": {
+          "$ref": "#/definitions/safe_relative_path"
+        },
+        "stdout_byte_count": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "stderr_byte_count": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "parser_status": {
+          "enum": [
+            "PENDING",
+            "NOT_APPLICABLE",
+            "SUCCESS",
+            "FAILED"
+          ]
+        },
+        "parser_result": {
+          "oneOf": [
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "status",
+                "failure_classification",
+                "details"
+              ],
+              "properties": {
+                "status": {
+                  "enum": [
+                    "PASS",
+                    "FAIL"
+                  ]
+                },
+                "failure_classification": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "details": {
+                  "type": "object"
+                }
+              }
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "failure_classification": {
+          "enum": [
+            "NONE",
+            "PROCESS_EXIT_NONZERO",
+            "PROCESS_LAUNCH_EXCEPTION",
+            "PROCESS_TIMEOUT",
+            "OUTPUT_DECODING_INVALID",
+            "SNAPSHOT_OUTPUT_EMPTY",
+            "SNAPSHOT_SENTINEL_MISSING",
+            "SNAPSHOT_SENTINEL_AMBIGUOUS",
+            "SNAPSHOT_SENTINEL_ORDER_INVALID",
+            "SNAPSHOT_UNEXPECTED_ADDITIONAL_OUTPUT",
+            "SNAPSHOT_JSON_INVALID",
+            "SNAPSHOT_JSON_TRUNCATED",
+            "SNAPSHOT_ENCODING_INVALID",
+            "SNAPSHOT_STDERR_UNEXPECTED",
+            "SNAPSHOT_PAYLOAD_EMPTY",
+            "SNAPSHOT_SHAPE_INVALID",
+            "SNAPSHOT_COLUMNS_INVALID",
+            "SNAPSHOT_TYPES_INVALID",
+            "SNAPSHOT_KEY_DUPLICATE",
+            "SNAPSHOT_KEY_ORDER_INVALID",
+            "SNAPSHOT_CANONICALIZATION_INVALID",
+            "SNAPSHOT_OUTPUT_TYPE_INVALID",
+            "SNAPSHOT_UNEXPECTED_SURROUNDING_OUTPUT",
+            "PARSER_EXCEPTION",
+            "OUTPUT_CAPTURE_FAILED",
+            "PROCESS_WAIT_FAILED",
+            "CREDENTIAL_IN_ARGV",
+            "OFFLINE_EXECUTABLE_REFUSED",
+            "EVIDENCE_WRITE_FAILED"
+          ]
+        },
+        "launch_exception": {
+          "oneOf": [
+            {
+              "$ref": "#/definitions/launch_exception"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "credential_redaction_applied": {
+          "const": true
+        },
+        "sensitive_values_retained": {
+          "const": false
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "evidence_mode": {
+                "const": "OFFLINE_TEST"
+              }
+            },
+            "required": [
+              "evidence_mode"
+            ]
+          },
+          "then": {
+            "properties": {
+              "live_execution_observed": {
+                "const": false
+              }
+            }
+          },
+          "else": {
+            "if": {
+              "properties": {
+                "process_launched": {
+                  "const": true
+                }
+              },
+              "required": [
+                "process_launched"
+              ]
+            },
+            "then": {
+              "properties": {
+                "live_execution_observed": {
+                  "const": true
+                }
+              }
+            },
+            "else": {
+              "properties": {
+                "live_execution_observed": {
+                  "const": false
+                }
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "record_state": {
+                "const": "CAPTURE_COMPLETE_PARSE_PENDING"
+              }
+            },
+            "required": [
+              "record_state"
+            ]
+          },
+          "then": {
+            "properties": {
+              "parser_status": {
+                "const": "PENDING"
+              },
+              "parser_result": {
+                "type": "null"
+              }
+            }
+          },
+          "else": {
+            "properties": {
+              "parser_status": {
+                "not": {
+                  "const": "PENDING"
+                }
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "process_launched": {
+                "const": false
+              }
+            },
+            "required": [
+              "process_launched"
+            ]
+          },
+          "then": {
+            "properties": {
+              "exit_code": {
+                "type": "null"
+              },
+              "timed_out": {
+                "const": false
+              },
+              "termination": {
+                "const": "LAUNCH_FAILED"
+              },
+              "failure_classification": {
+                "enum": [
+                  "PROCESS_LAUNCH_EXCEPTION",
+                  "CREDENTIAL_IN_ARGV",
+                  "OFFLINE_EXECUTABLE_REFUSED",
+                  "EVIDENCE_WRITE_FAILED"
+                ]
+              },
+              "launch_exception": {
+                "$ref": "#/definitions/launch_exception"
+              }
+            }
+          },
+          "else": {}
+        },
+        {
+          "if": {
+            "properties": {
+              "timed_out": {
+                "const": true
+              }
+            },
+            "required": [
+              "timed_out"
+            ]
+          },
+          "then": {
+            "properties": {
+              "failure_classification": {
+                "enum": [
+                  "PROCESS_TIMEOUT",
+                  "OUTPUT_CAPTURE_FAILED",
+                  "EVIDENCE_WRITE_FAILED"
+                ]
+              },
+              "termination": {
+                "enum": [
+                  "TERMINATED",
+                  "KILLED",
+                  "UNKNOWN"
+                ]
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "parser_status": {
+                "const": "NOT_APPLICABLE"
+              }
+            },
+            "required": [
+              "parser_status"
+            ]
+          },
+          "then": {
+            "properties": {
+              "parser_result": {
+                "type": "null"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "termination": {
+                "const": "EXITED"
+              }
+            },
+            "required": [
+              "termination"
+            ]
+          },
+          "then": {
+            "properties": {
+              "process_launched": {
+                "const": true
+              },
+              "exit_code": {
+                "type": "integer"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "failure_classification": {
+                "const": "NONE"
+              }
+            },
+            "required": [
+              "failure_classification"
+            ]
+          },
+          "then": {
+            "properties": {
+              "process_launched": {
+                "const": true
+              },
+              "exit_code": {
+                "const": 0
+              },
+              "timed_out": {
+                "const": false
+              },
+              "termination": {
+                "const": "EXITED"
+              },
+              "launch_exception": {
+                "type": "null"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "parser_status": {
+                "const": "SUCCESS"
+              }
+            },
+            "required": [
+              "parser_status"
+            ]
+          },
+          "then": {
+            "properties": {
+              "failure_classification": {
+                "const": "NONE"
+              },
+              "parser_result": {
+                "type": "object",
+                "properties": {
+                  "status": {
+                    "const": "PASS"
+                  },
+                  "failure_classification": {
+                    "const": "NONE"
+                  }
+                },
+                "required": [
+                  "status",
+                  "failure_classification"
+                ]
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "parser_status": {
+                "const": "FAILED"
+              }
+            },
+            "required": [
+              "parser_status"
+            ]
+          },
+          "then": {
+            "properties": {
+              "failure_classification": {
+                "not": {
+                  "const": "NONE"
+                }
+              },
+              "parser_result": {
+                "type": "object",
+                "properties": {
+                  "status": {
+                    "const": "FAIL"
+                  }
+                },
+                "required": [
+                  "status"
+                ]
+              }
+            }
+          }
+        }
+      ]
+    },
+    "canonicalization": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "encoding",
+        "array_order",
+        "object_key_order",
+        "separators",
+        "preserve_json_types"
+      ],
+      "properties": {
+        "encoding": {
+          "const": "UTF-8"
+        },
+        "array_order": {
+          "const": "DATABASE_STABLE_KEY_ORDER"
+        },
+        "object_key_order": {
+          "const": "LEXICOGRAPHIC"
+        },
+        "separators": {
+          "type": "array",
+          "items": [
+            {
+              "const": ","
+            },
+            {
+              "const": ":"
+            }
+          ],
+          "additionalItems": false,
+          "minItems": 2,
+          "maxItems": 2
+        },
+        "preserve_json_types": {
+          "const": true
+        }
+      }
+    },
+    "snapshot_state_record": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "schema_version",
+        "artifact_type",
+        "evidence_mode",
+        "live_sql_server_observation",
+        "case_id",
+        "capture_phase",
+        "table_name",
+        "ordered_columns",
+        "stable_key_columns",
+        "row_count",
+        "rows",
+        "canonicalization",
+        "canonical_json_sha256",
+        "query_sha256",
+        "command_id",
+        "source_stdout_path",
+        "sql_server_version",
+        "captured_at"
+      ],
+      "properties": {
+        "schema_version": {
+          "$ref": "#/definitions/schema_version"
+        },
+        "artifact_type": {
+          "const": "SNAPSHOT_STATE"
+        },
+        "evidence_mode": {
+          "$ref": "#/definitions/evidence_mode"
+        },
+        "live_sql_server_observation": {
+          "type": "boolean"
+        },
+        "case_id": {
+          "$ref": "#/definitions/pending_case_id"
+        },
+        "capture_phase": {
+          "enum": [
+            "PRE_STATE",
+            "FIRST_POST_STATE",
+            "SECOND_POST_STATE"
+          ]
+        },
+        "table_name": {
+          "enum": [
+            "dbo.FeatureFlags",
+            "dbo.ReleaseSettings",
+            "dbo.ReleaseAudit",
+            "dbo.InventoryItems",
+            "dbo.WorkQueue",
+            "dbo.BatchItems",
+            "dbo.DeploymentMarkers",
+            "dbo.ParentItems",
+            "dbo.ChildItems",
+            "dbo.ReleaseItems",
+            "dbo.CapacityLedger",
+            "dbo.AppConfig"
+          ]
+        },
+        "ordered_columns": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "pattern": "^[A-Za-z][A-Za-z0-9_]*$"
+          }
+        },
+        "stable_key_columns": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "pattern": "^[A-Za-z][A-Za-z0-9_]*$"
+          }
+        },
+        "row_count": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "rows": {
+          "type": "array",
+          "items": {
+            "type": "object"
+          }
+        },
+        "canonicalization": {
+          "$ref": "#/definitions/canonicalization"
+        },
+        "canonical_json_sha256": {
+          "$ref": "#/definitions/sha256"
+        },
+        "query_sha256": {
+          "$ref": "#/definitions/sha256"
+        },
+        "command_id": {
+          "$ref": "#/definitions/command_id"
+        },
+        "source_stdout_path": {
+          "$ref": "#/definitions/safe_relative_path"
+        },
+        "sql_server_version": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "captured_at": {
+          "$ref": "#/definitions/timestamp"
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "evidence_mode": {
+                "const": "OFFLINE_TEST"
+              }
+            },
+            "required": [
+              "evidence_mode"
+            ]
+          },
+          "then": {
+            "properties": {
+              "live_sql_server_observation": {
+                "const": false
+              },
+              "sql_server_version": {
+                "type": "null"
+              }
+            }
+          },
+          "else": {
+            "properties": {
+              "live_sql_server_observation": {
+                "const": true
+              },
+              "sql_server_version": {
+                "type": "string",
+                "minLength": 1
+              }
+            }
+          }
+        }
+      ]
+    },
+    "sqlcmd_supported_options": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "server_S",
+        "user_U",
+        "database_d",
+        "trust_certificate_C",
+        "abort_on_error_b",
+        "stderr_routing_r1",
+        "login_timeout_l",
+        "query_timeout_t",
+        "headers_h",
+        "width_w",
+        "variable_width_y",
+        "input_file_i"
+      ],
+      "properties": {
+        "server_S": {
+          "type": "boolean"
+        },
+        "user_U": {
+          "type": "boolean"
+        },
+        "database_d": {
+          "type": "boolean"
+        },
+        "trust_certificate_C": {
+          "type": "boolean"
+        },
+        "abort_on_error_b": {
+          "type": "boolean"
+        },
+        "stderr_routing_r1": {
+          "type": "boolean"
+        },
+        "login_timeout_l": {
+          "type": "boolean"
+        },
+        "query_timeout_t": {
+          "type": "boolean"
+        },
+        "headers_h": {
+          "type": "boolean"
+        },
+        "width_w": {
+          "type": "boolean"
+        },
+        "variable_width_y": {
+          "type": "boolean"
+        },
+        "input_file_i": {
+          "type": "boolean"
+        }
+      }
+    },
+    "sqlcmd_identity_record": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "schema_version",
+        "artifact_type",
+        "evidence_mode",
+        "live_probe_observation",
+        "probe_status",
+        "executable_path",
+        "variant",
+        "probe_command_id",
+        "probe_output_path",
+        "probe_output_sha256",
+        "version_evidence_source",
+        "supported_options",
+        "password_argument_used",
+        "trim_and_variable_width_combined",
+        "captured_at"
+      ],
+      "properties": {
+        "schema_version": {
+          "$ref": "#/definitions/schema_version"
+        },
+        "artifact_type": {
+          "const": "SQLCMD_IDENTITY"
+        },
+        "evidence_mode": {
+          "$ref": "#/definitions/evidence_mode"
+        },
+        "live_probe_observation": {
+          "type": "boolean"
+        },
+        "probe_status": {
+          "enum": [
+            "SIMULATED",
+            "OBSERVED",
+            "FAILED"
+          ]
+        },
+        "executable_path": {
+          "const": "/opt/mssql-tools18/bin/sqlcmd"
+        },
+        "variant": {
+          "enum": [
+            "ODBC",
+            "GO",
+            "UNKNOWN"
+          ]
+        },
+        "probe_command_id": {
+          "$ref": "#/definitions/command_id"
+        },
+        "probe_output_path": {
+          "$ref": "#/definitions/safe_relative_path"
+        },
+        "probe_output_sha256": {
+          "$ref": "#/definitions/sha256"
+        },
+        "version_evidence_source": {
+          "const": "COMPLETE_HELP_OUTPUT"
+        },
+        "supported_options": {
+          "$ref": "#/definitions/sqlcmd_supported_options"
+        },
+        "password_argument_used": {
+          "const": false
+        },
+        "trim_and_variable_width_combined": {
+          "const": false
+        },
+        "captured_at": {
+          "$ref": "#/definitions/timestamp"
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "evidence_mode": {
+                "const": "OFFLINE_TEST"
+              }
+            },
+            "required": [
+              "evidence_mode"
+            ]
+          },
+          "then": {
+            "properties": {
+              "live_probe_observation": {
+                "const": false
+              },
+              "probe_status": {
+                "const": "SIMULATED"
+              }
+            }
+          },
+          "else": {
+            "properties": {
+              "live_probe_observation": {
+                "const": true
+              },
+              "probe_status": {
+                "enum": [
+                  "OBSERVED",
+                  "FAILED"
+                ]
+              }
+            }
+          }
+        }
+      ]
+    }
+  }
+}
