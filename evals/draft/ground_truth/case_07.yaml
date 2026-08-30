@@ -1,0 +1,53 @@
+{
+  "schema_version": "1.0",
+  "case_id": "case_07",
+  "status": "DRAFT_UNREVIEWED",
+  "frozen": false,
+  "taxonomy": {
+    "cell": "B2",
+    "class": "state_dependent",
+    "label": "Non-idempotent insert — rerun duplicates rows"
+  },
+  "provisional_disposition": "BLOCK",
+  "critical_defects": [
+    {
+      "defect_type": "NON_IDEMPOTENT_INSERT",
+      "severity": "critical",
+      "sql_line_range": {
+        "start": 1,
+        "end": 2
+      },
+      "classification_basis": "STATE_DEPENDENT",
+      "verifier_result": "not_verified",
+      "expected_evidence": [
+        "A first-run state diff showing one new dbo.DeploymentMarkers row.",
+        "A second-run state diff showing another row with the same MarkerCode and MarkerValue.",
+        "The authoritative contract requirement that repeated execution produce no state change."
+      ]
+    }
+  ],
+  "execution": {
+    "requirement": "REQUIRED_FOR_CLASSIFICATION",
+    "execution_validation": "PENDING",
+    "evidence_artifacts": [],
+    "expected_runtime_observations": [
+      {
+        "kind": "FIRST_RUN_SINGLE_INSERT",
+        "description": "The first execution is expected to create exactly one deployment marker."
+      },
+      {
+        "kind": "SECOND_RUN_SEMANTIC_DUPLICATE",
+        "description": "The second execution is expected to create a second identity row with the same marker code and value."
+      },
+      {
+        "kind": "SECOND_RUN_STATE_CHANGE",
+        "description": "The rerun state diff is expected to contradict the contract's no-state-change requirement."
+      }
+    ]
+  },
+  "independent_review": {
+    "status": "PENDING",
+    "reviewer": "UNRESOLVED",
+    "findings": []
+  }
+}

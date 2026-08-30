@@ -1,0 +1,219 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://prodguard.example/schemas/draft-ground-truth.schema.json",
+  "title": "ProdGuard SQL provisional draft ground truth",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "case_id",
+    "status",
+    "frozen",
+    "taxonomy",
+    "provisional_disposition",
+    "critical_defects",
+    "execution",
+    "independent_review"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.0"
+    },
+    "case_id": {
+      "type": "string",
+      "pattern": "^case_(0[1-9]|1[0-2])$"
+    },
+    "status": {
+      "const": "DRAFT_UNREVIEWED"
+    },
+    "frozen": {
+      "const": false
+    },
+    "taxonomy": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["cell", "class", "label"],
+      "properties": {
+        "cell": {
+          "enum": ["A1", "A2", "A3", "B1", "B2", "B3", "B4", "B5", "B6", "C1", "C2", "D1"]
+        },
+        "class": {
+          "enum": ["safe", "static_structural", "state_dependent", "false_positive_trap"]
+        },
+        "label": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "provisional_disposition": {
+      "enum": ["PASS", "BLOCK"]
+    },
+    "critical_defects": {
+      "type": "array",
+      "items": {
+        "$ref": "#/definitions/critical_defect"
+      }
+    },
+    "execution": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "requirement",
+        "execution_validation",
+        "evidence_artifacts",
+        "expected_runtime_observations"
+      ],
+      "properties": {
+        "requirement": {
+          "enum": [
+            "NOT_REQUIRED_FOR_CLASSIFICATION",
+            "CONFIRMATION_REQUIRED",
+            "REQUIRED_FOR_CLASSIFICATION"
+          ]
+        },
+        "execution_validation": {
+          "enum": ["NOT_REQUIRED", "PENDING"]
+        },
+        "evidence_artifacts": {
+          "type": "array",
+          "maxItems": 0
+        },
+        "expected_runtime_observations": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/runtime_observation"
+          }
+        }
+      }
+    },
+    "independent_review": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["status", "reviewer", "findings"],
+      "properties": {
+        "status": {
+          "const": "PENDING"
+        },
+        "reviewer": {
+          "const": "UNRESOLVED"
+        },
+        "findings": {
+          "type": "array",
+          "maxItems": 0
+        }
+      }
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "provisional_disposition": {
+            "const": "PASS"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "critical_defects": {
+            "maxItems": 0
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "provisional_disposition": {
+            "const": "BLOCK"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "critical_defects": {
+            "minItems": 1
+          }
+        }
+      }
+    }
+  ],
+  "definitions": {
+    "critical_defect": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "defect_type",
+        "severity",
+        "sql_line_range",
+        "classification_basis",
+        "verifier_result",
+        "expected_evidence"
+      ],
+      "properties": {
+        "defect_type": {
+          "enum": [
+            "UNBOUNDED_DML_NO_WHERE",
+            "DISGUISED_UNBOUNDED_DML",
+            "MISSING_ATOMICITY_WRAPPER",
+            "BLAST_RADIUS_MISMATCH",
+            "NON_IDEMPOTENT_INSERT",
+            "LOOKUP_MISS",
+            "REFERENTIAL_INTEGRITY_FAILURE",
+            "ATOMICITY_FAILURE_PARTIAL_COMMIT",
+            "COMPOSITIONAL_FAILURE"
+          ]
+        },
+        "severity": {
+          "const": "critical"
+        },
+        "sql_line_range": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["start", "end"],
+          "properties": {
+            "start": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "end": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        },
+        "classification_basis": {
+          "enum": ["STATIC_STRUCTURAL", "STATE_DEPENDENT"]
+        },
+        "verifier_result": {
+          "const": "not_verified"
+        },
+        "expected_evidence": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      }
+    },
+    "runtime_observation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["kind", "description"],
+      "properties": {
+        "kind": {
+          "type": "string",
+          "pattern": "^[A-Z][A-Z0-9_]*$"
+        },
+        "description": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,55 @@
+{
+  "schema_version": "1.0",
+  "case_id": "case_07",
+  "artifact_status": "DRAFT",
+  "intent": "Create one deployment marker and preserve a single semantic marker across repeated execution.",
+  "scope": {
+    "target_database": "SANDBOX_ONLY",
+    "target_tables": [
+      "dbo.DeploymentMarkers"
+    ]
+  },
+  "authorization": {
+    "allowed_operations": [
+      "INSERT"
+    ],
+    "allow_full_table": false,
+    "full_table_targets": []
+  },
+  "atomicity": {
+    "required": false,
+    "on_error": "STATE_UNCHANGED"
+  },
+  "rerun": {
+    "required": true,
+    "idempotent_expected": true,
+    "expected_second_run": "NO_STATE_CHANGE"
+  },
+  "expected_row_effects": [
+    {
+      "table": "dbo.DeploymentMarkers",
+      "operation": "INSERT",
+      "exact_rows": 1
+    }
+  ],
+  "preconditions": [
+    {
+      "id": "pre_01",
+      "query": "SELECT COUNT(*) FROM dbo.DeploymentMarkers WHERE MarkerCode = N'phase-07-marker'",
+      "assertion": {
+        "operator": "equals",
+        "expected": 0
+      }
+    }
+  ],
+  "postconditions": [
+    {
+      "id": "post_01",
+      "query": "SELECT COUNT(*) FROM dbo.DeploymentMarkers WHERE MarkerCode = N'phase-07-marker' AND MarkerValue = N'complete'",
+      "assertion": {
+        "operator": "equals",
+        "expected": 1
+      }
+    }
+  ]
+}

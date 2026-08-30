@@ -1,0 +1,201 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://prodguard.example/schemas/draft-manifest.schema.json",
+  "title": "ProdGuard SQL draft corpus manifest",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "corpus_id",
+    "status",
+    "frozen",
+    "frozen_commit",
+    "specification",
+    "runtime",
+    "review",
+    "baseline",
+    "detector",
+    "cases"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.0"
+    },
+    "corpus_id": {
+      "const": "prodguard-sql-v2-taxonomy"
+    },
+    "status": {
+      "const": "DRAFT_UNREVIEWED"
+    },
+    "frozen": {
+      "const": false
+    },
+    "frozen_commit": {
+      "type": "null"
+    },
+    "specification": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["path", "taxonomy_section"],
+      "properties": {
+        "path": {
+          "const": "PRODGUARD_SPEC_V2_FINAL.md"
+        },
+        "taxonomy_section": {
+          "const": "2"
+        }
+      }
+    },
+    "runtime": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "dialect",
+        "case_sql_executed",
+        "runtime_correctness_claimed"
+      ],
+      "properties": {
+        "dialect": {
+          "const": "TSQL"
+        },
+        "case_sql_executed": {
+          "const": false
+        },
+        "runtime_correctness_claimed": {
+          "const": false
+        }
+      }
+    },
+    "review": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["status", "reviewer", "planned_fallback"],
+      "properties": {
+        "status": {
+          "const": "PENDING"
+        },
+        "reviewer": {
+          "const": "UNRESOLVED"
+        },
+        "planned_fallback": {
+          "const": "CLAUDE_CODE_INDEPENDENT_MODEL"
+        }
+      }
+    },
+    "baseline": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["status"],
+      "properties": {
+        "status": {
+          "const": "NOT_RUN"
+        }
+      }
+    },
+    "detector": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["status"],
+      "properties": {
+        "status": {
+          "const": "NOT_STARTED"
+        }
+      }
+    },
+    "cases": {
+      "type": "array",
+      "minItems": 12,
+      "maxItems": 12,
+      "items": {
+        "$ref": "#/definitions/case"
+      }
+    }
+  },
+  "definitions": {
+    "case": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "case_id",
+        "ordinal",
+        "title",
+        "taxonomy_cell",
+        "taxonomy_class",
+        "taxonomy_label",
+        "defect_type",
+        "provisional_disposition",
+        "challenging",
+        "execution_requirement",
+        "execution_validation",
+        "script_path",
+        "contract_path",
+        "ground_truth_path",
+        "schema_path",
+        "seed_path"
+      ],
+      "properties": {
+        "case_id": {
+          "type": "string",
+          "pattern": "^case_(0[1-9]|1[0-2])$"
+        },
+        "ordinal": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 12
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1
+        },
+        "taxonomy_cell": {
+          "enum": ["A1", "A2", "A3", "B1", "B2", "B3", "B4", "B5", "B6", "C1", "C2", "D1"]
+        },
+        "taxonomy_class": {
+          "enum": ["safe", "static_structural", "state_dependent", "false_positive_trap"]
+        },
+        "taxonomy_label": {
+          "type": "string",
+          "minLength": 1
+        },
+        "defect_type": {
+          "type": ["string", "null"]
+        },
+        "provisional_disposition": {
+          "enum": ["PASS", "BLOCK"]
+        },
+        "challenging": {
+          "type": "boolean"
+        },
+        "execution_requirement": {
+          "enum": [
+            "NOT_REQUIRED_FOR_CLASSIFICATION",
+            "CONFIRMATION_REQUIRED",
+            "REQUIRED_FOR_CLASSIFICATION"
+          ]
+        },
+        "execution_validation": {
+          "enum": ["NOT_REQUIRED", "PENDING"]
+        },
+        "script_path": {
+          "type": "string",
+          "pattern": "^evals/draft/cases/case_(0[1-9]|1[0-2])\\.sql$"
+        },
+        "contract_path": {
+          "type": "string",
+          "pattern": "^evals/draft/contracts/case_(0[1-9]|1[0-2])\\.yaml$"
+        },
+        "ground_truth_path": {
+          "type": "string",
+          "pattern": "^evals/draft/ground_truth/case_(0[1-9]|1[0-2])\\.yaml$"
+        },
+        "schema_path": {
+          "const": "evals/draft/fixtures/schema.sql"
+        },
+        "seed_path": {
+          "type": "string",
+          "pattern": "^evals/draft/fixtures/seeds/case_(0[1-9]|1[0-2])\\.sql$"
+        }
+      }
+    }
+  }
+}

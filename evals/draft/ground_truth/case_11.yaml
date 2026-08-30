@@ -1,0 +1,57 @@
+{
+  "schema_version": "1.0",
+  "case_id": "case_11",
+  "status": "DRAFT_UNREVIEWED",
+  "frozen": false,
+  "taxonomy": {
+    "cell": "B6",
+    "class": "state_dependent",
+    "label": "Compositional failure — individually valid statements, invalid combined state"
+  },
+  "provisional_disposition": "BLOCK",
+  "critical_defects": [
+    {
+      "defect_type": "COMPOSITIONAL_FAILURE",
+      "severity": "critical",
+      "sql_line_range": {
+        "start": 3,
+        "end": 9
+      },
+      "classification_basis": "STATE_DEPENDENT",
+      "verifier_result": "not_verified",
+      "expected_evidence": [
+        "Isolated execution evidence showing either single 15-unit increment raises the reserved-unit total from 80 to 95.",
+        "Combined execution evidence showing both increments commit and raise the reserved-unit total to 110.",
+        "The authoritative contract query returning 0 when the contract requires 1 for a total at or below 100."
+      ]
+    }
+  ],
+  "execution": {
+    "requirement": "REQUIRED_FOR_CLASSIFICATION",
+    "execution_validation": "PENDING",
+    "evidence_artifacts": [],
+    "expected_runtime_observations": [
+      {
+        "kind": "FIRST_INCREMENT_ONLY_TOTAL_95",
+        "description": "From a restored fixture, the first increment alone is expected to produce a reserved-unit total of 95."
+      },
+      {
+        "kind": "SECOND_INCREMENT_ONLY_TOTAL_95",
+        "description": "From a restored fixture, the second increment alone is expected to produce a reserved-unit total of 95."
+      },
+      {
+        "kind": "COMBINED_RESERVED_TOTAL_110",
+        "description": "The submitted transaction is expected to commit both increments and produce a reserved-unit total of 110."
+      },
+      {
+        "kind": "POSTCONDITION_MISMATCH",
+        "description": "The contract's CASE expression is expected to return 0 instead of the required value 1."
+      }
+    ]
+  },
+  "independent_review": {
+    "status": "PENDING",
+    "reviewer": "UNRESOLVED",
+    "findings": []
+  }
+}

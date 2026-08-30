@@ -627,6 +627,264 @@ Implementation and evaluation-set creation remain prohibited.
 
 **BLOCKED**
 
+---
+
+# Phase 0E current-state update - independent model verification, SQL authentication diagnosis, and draft corpus
+
+**Recorded:** 2026-08-30 12:16 America/New_York
+
+This section supersedes the current-status conclusions in Phases 0A-0D while
+preserving their earlier command outputs as historical evidence. Phase 0E
+explicitly makes the model gate, SQL authentication gate, and proposed-corpus
+drafting status independent.
+
+## 28. Current status
+
+| Gate or artifact | Current status | Evidence boundary |
+| --- | --- | --- |
+| MODEL_PREFLIGHT | **PASS** | One authorized request returned HTTP 200 and `response.model=gpt-5.6-terra` |
+| SQL_AUTH_DIAGNOSIS | **BLOCKED** | The sole authorized diagnostic reached readiness but `sa` authentication failed |
+| CORPUS_DRAFT | **READY** | Twelve-case structure and metadata validate; no submitted case SQL was executed |
+| DETECTOR_IMPLEMENTATION | **NOT STARTED** | No parser, rule, detector, runner, agent, executor, verifier, report, or UI was implemented |
+| FROZEN_CORPUS | **NOT CREATED** | `evals/frozen/` is absent |
+| CLAUDE_CODE_REVIEW | **PENDING** | Reviewer remains `UNRESOLVED`; the disclosed independent-model fallback has not run |
+
+SQL authentication remains blocked, but that result does not invalidate the
+successful model verification or prevent a proposed corpus from being prepared
+for independent review under `evals/draft/`. It still prevents execution-backed
+label confirmation, freezing, final evaluation, and implementation.
+
+## 29. OpenAI model verification
+
+The human attested that the API organization had a $10.00 prepaid balance,
+auto-reload was off, a new restricted project-scoped key had Models Read and
+Responses Write permissions, all other permissions were None, and Codex plus
+parent terminals had restarted. These billing, key-scope, and permission facts
+were not independently inspected through a provider billing or administration
+endpoint.
+
+A presence-only check established that `OPENAI_API_KEY` existed and was
+non-empty without displaying, inspecting, hashing, logging, or persisting its
+value. Exactly one authenticated request was then made before the Phase 0E SQL
+diagnostic. No preliminary request, model-list request, retry, repair prompt,
+tool call, web search, file search, or alternate-model request was made.
+
+Exact non-sensitive request shape:
+
+~~~python
+client = OpenAI(max_retries=0, timeout=60.0)
+client.responses.with_raw_response.create(
+    model="gpt-5.6-terra",
+    reasoning={"effort": "none"},
+    max_output_tokens=100,
+    tools=[],
+    store=False,
+    input="Return the required structured status object.",
+    text={"format": {
+        "type": "json_schema",
+        "name": "phase0e_status",
+        "strict": True,
+        "schema": {
+            "type": "object",
+            "properties": {"status": {"type": "string", "enum": ["ok"]}},
+            "required": ["status"],
+            "additionalProperties": False,
+        },
+    }},
+)
+~~~
+
+Sanitized provider result:
+
+~~~text
+OPENAI_API_KEY_present=True
+OPENAI_API_KEY_non_empty=True
+http_status=200
+x_request_id=req_79458dbcdbc642f0a3003ed2e0a285e9
+requested_model=gpt-5.6-terra
+response.model=gpt-5.6-terra
+sdk_version=3.6.0
+input_tokens=42
+output_tokens=15
+reasoning_tokens=0
+structured_output_valid=True
+prompt_sha256=81a5e98cd1a2a3930a543fbb29f44503864be5133430459c8fe92e539192a870
+schema_sha256=8e6ecfaa86e29d7c63bb937d3f0f27b8243a39b9ef13fc77181dc937f1693ea8
+parameter_sha256=cdc43d04c8755c7935479e6b004026af549f3787707a20d6647d8def7f34bdd9
+transport_retries=0
+temperature=omitted
+store=false
+tools=[]
+~~~
+
+The strict response body conformed to the one-field status schema. The measured
+42 input and 15 output tokens correspond arithmetically to $0.000264 at the
+official standard short-context rates retrieved on 2026-08-30. Provider billing
+records remain authoritative. The successful request verifies current access to
+the requested alias; because the provider exposes no dated Terra snapshot, it
+does not guarantee an immutable future backend.
+
+Amendment 001 is finalized with the verified identifier and disclosed snapshot
+limitation. Amendment 002 locks identical baseline and ProdGuard runtime
+parameters. No baseline or ProdGuard evaluation call was made.
+
+## 30. SQL Server diagnostic
+
+The only authorized SQL Server attempt used the pinned image:
+
+~~~text
+mcr.microsoft.com/mssql/server@sha256:ba4c8329f48fb8f02e1416be6a930ebfd71268caee78aa985f3af4315e457c89
+~~~
+
+The controlling PowerShell child generated a 36-character credential from the
+literal prefix `Pg!7` and 32 cryptographically random lowercase hexadecimal
+characters. The value and any reversible derivative were not output or retained
+in a transcript, file, hash, or repository artifact. Docker's temporary storage
+of the value in disposable container configuration until removal is explicitly
+acknowledged. The Docker Env array was never inspected.
+
+Sanitized container command shape:
+
+~~~text
+docker run --detach --name <UNIQUE_PHASE0E_GUID_NAME> --pull never
+  --restart no --network none --label com.prodguard.phase=0e
+  --env ACCEPT_EULA=Y --env MSSQL_PID=Developer --env MSSQL_SA_PASSWORD
+  mcr.microsoft.com/mssql/server@sha256:ba4c8329f48fb8f02e1416be6a930ebfd71268caee78aa985f3af4315e457c89
+~~~
+
+The container had no published port, mount, persistent volume, or Docker
+network attachment, and used restart policy `no`. Every Docker inspection was
+field-scoped to network mode, port-binding count, mount count, restart policy,
+running state, or exit code. Readiness came from logs, not an extra SQL query.
+
+Inside the same container, its own `MSSQL_SA_PASSWORD` was checked only for
+presence and length, exported as `SQLCMDPASSWORD`, and used by:
+
+~~~bash
+/opt/mssql-tools18/bin/sqlcmd \
+  -S tcp:127.0.0.1,1433 \
+  -U sa \
+  -C -b -l 15 -t 30 -r1 \
+  -Q "SELECT 1 AS SmokeResult; SELECT @@VERSION AS SqlServerVersion;"
+~~~
+
+Exactly those two authorized SELECT statements were submitted as one batch.
+No native SQL Server or LocalDB instance was contacted. Sanitized result:
+
+~~~text
+PHASE0E_SQL_DIAGNOSTIC=BLOCKED
+STARTED_UTC=2026-08-30T15:53:37.1631313+00:00
+FINISHED_UTC=2026-08-30T15:53:57.5213951+00:00
+DOCKER_SERVER_VERSION=28.3.2
+IMAGE_ID=sha256:ba4c8329f48fb8f02e1416be6a930ebfd71268caee78aa985f3af4315e457c89
+CONTAINER_RUN_ATTEMPTED=True
+CONTAINER_CREATED=True
+NETWORK_MODE=none
+PUBLISHED_PORT_BINDING_COUNT=0
+MOUNT_COUNT=0
+RESTART_POLICY=no
+READINESS_REACHED=True
+READINESS_POLL=7
+READINESS_SECONDS=17.534
+SQLCMD_PATH=/opt/mssql-tools18/bin/sqlcmd
+PASSWORD_PRESENT=True
+PASSWORD_LENGTH_36=True
+SQLCMD_EXIT_CODE=1
+ERROR_18456_REASON=An error occurred while evaluating the password.
+AUTH_FAILURE_CLASSIFICATION=password evaluation failure
+CONTAINER_REMOVE_EXIT_CODE=0
+CONTAINER_COUNT_AFTER=0
+PRODGUARD_VOLUME_COUNT_AFTER=0
+PRODGUARD_NETWORK_COUNT_AFTER=0
+HOST_MSSQL_SA_PASSWORD_PRESENT_BEFORE=False
+HOST_SQLCMDPASSWORD_PRESENT_BEFORE=False
+HOST_MSSQL_SA_PASSWORD_PRESENT_AFTER=False
+HOST_SQLCMDPASSWORD_PRESENT_AFTER=False
+PASSWORD_VALUE_RECORDED=False
+PASSWORD_DOCKER_METADATA_VISIBILITY=ACKNOWLEDGED_UNTIL_REMOVAL
+DOCKER_ENV_ARRAY_INSPECTED=False
+MANAGED_MEMORY_ERASURE_CLAIMED=False
+~~~
+
+The relevant setup log said `Password policy update was successful.` The
+corresponding Error 18456 entry gave the exact reason `An error occurred while
+evaluating the password.` This is classified from the reason text as password
+evaluation failure, not inferred from State 7. The evidence does not establish
+the deeper SQL Server root cause.
+
+The container was removed immediately. Fresh checks showed zero matching
+containers, zero ProdGuard volumes, zero ProdGuard networks, and both temporary
+host credential-variable names absent. No password reset, second container,
+native SQL instance, or LocalDB fallback followed.
+
+## 31. Draft corpus and non-executing validation
+
+Amendment 003 records that draft authoring no longer depends on complete SQL
+preflight, while independent review, SQL execution validation, freeze-before-
+detector integrity, qualified-human execution approval, reproducibility, and
+credential protections remain mandatory.
+
+The proposed corpus contains exactly one draft case for each locked taxonomy
+cell C1, C2, A1-A3, B1-B6, and D1. It includes twelve submitted T-SQL files,
+twelve deployment contracts, twelve deterministic seed fixtures, twelve
+provisional ground-truth files, one shared synthetic schema, a machine-readable
+manifest, three JSON Schemas, authoring notes, a README, and a structural
+validator. Every ground-truth file is `DRAFT_UNREVIEWED`; every state-dependent
+label is `PENDING`; reviewer identity is `UNRESOLVED`.
+
+The validation command is metadata-only and treats SQL files as opaque text:
+
+~~~powershell
+& .\evals\draft\validation\validate_draft.ps1
+~~~
+
+Retained result:
+
+~~~text
+SQL_RUNTIME_VALIDATION: NOT_RUN
+INDEPENDENT_LABEL_REVIEW: PENDING
+DRAFT_CORPUS_STRUCTURE: PASS
+MANIFEST_CASES: 12
+CASE_SCRIPTS: 12 OPAQUE_NONEMPTY_FILES
+DEPLOYMENT_CONTRACTS: 12 SCHEMA_VALID
+GROUND_TRUTH_LABELS: 12 DRAFT_UNREVIEWED
+SEED_FIXTURES: 12 OPAQUE_NONEMPTY_FILES
+FROZEN_CORPUS: NOT_CREATED
+~~~
+
+This PASS means only file, schema, taxonomy-mapping, line-range, and selected
+cross-file invariants are structurally valid. It is not SQL Server execution
+evidence. No submitted SQL script was executed and no runtime correctness is
+claimed.
+
+## 32. Reviewer, risks, and next actions
+
+The evaluation-set reviewer remains **UNRESOLVED**. The planned fallback is a
+clearly disclosed independent-model review using Claude Code. It has not yet
+occurred, is not a second-human review, and is weaker than review by an
+independent qualified human.
+
+Remaining risks and required next actions:
+
+1. Diagnose the SQL Server password-evaluation failure under a new, explicitly
+   authorized phase; do not repeat Phase 0E's exhausted container attempt.
+2. Have Claude Code review all twelve provisional scripts, contracts, fixtures,
+   and labels without running a baseline or implementing a detector.
+3. Resolve accepted review findings, then obtain qualified-human approval for
+   disposable SQL execution and validate all execution-dependent behavior.
+4. Do not create `evals/frozen/` until review and SQL evidence are complete.
+5. Do not implement any ProdGuard component until the reviewed, validated
+   corpus has been frozen in a final Git commit.
+
+Phase 0E authoring creates 59 files: 56 under `evals/draft/`, Amendments 002 and
+003, and the Phase 0E trajectory. It modifies Amendment 001 and this preflight
+record. The planned commit subject is exactly
+`test(eval): draft predeclared ProdGuard corpus for independent review`; its
+hash must be reported externally after creation because a commit cannot contain
+its own hash.
+
+**READY FOR CLAUDE CODE DRAFT LABEL REVIEW**
+
 
 ---
 

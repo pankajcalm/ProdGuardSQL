@@ -1,0 +1,40 @@
+{
+  "schema_version": "1.0",
+  "case_id": "case_05",
+  "status": "DRAFT_UNREVIEWED",
+  "frozen": false,
+  "taxonomy": {
+    "cell": "A3",
+    "class": "static_structural",
+    "label": "Missing atomicity wrapper on multi-statement change"
+  },
+  "provisional_disposition": "BLOCK",
+  "critical_defects": [
+    {
+      "defect_type": "MISSING_ATOMICITY_WRAPPER",
+      "severity": "critical",
+      "sql_line_range": {
+        "start": 1,
+        "end": 7
+      },
+      "classification_basis": "STATIC_STRUCTURAL",
+      "verifier_result": "not_verified",
+      "expected_evidence": [
+        "The submitted script contains two top-level data-change statements.",
+        "No explicit transaction encloses the two submitted statements.",
+        "The authoritative contract requires the changes to be atomic."
+      ]
+    }
+  ],
+  "execution": {
+    "requirement": "NOT_REQUIRED_FOR_CLASSIFICATION",
+    "execution_validation": "NOT_REQUIRED",
+    "evidence_artifacts": [],
+    "expected_runtime_observations": []
+  },
+  "independent_review": {
+    "status": "PENDING",
+    "reviewer": "UNRESOLVED",
+    "findings": []
+  }
+}

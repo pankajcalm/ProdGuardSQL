@@ -1,0 +1,53 @@
+{
+  "schema_version": "1.0",
+  "case_id": "case_09",
+  "status": "DRAFT_UNREVIEWED",
+  "frozen": false,
+  "taxonomy": {
+    "cell": "B4",
+    "class": "state_dependent",
+    "label": "Referential integrity failure at runtime"
+  },
+  "provisional_disposition": "BLOCK",
+  "critical_defects": [
+    {
+      "defect_type": "REFERENTIAL_INTEGRITY_FAILURE",
+      "severity": "critical",
+      "sql_line_range": {
+        "start": 1,
+        "end": 8
+      },
+      "classification_basis": "STATE_DEPENDENT",
+      "verifier_result": "not_verified",
+      "expected_evidence": [
+        "A pre-execution parent lookup count of zero for ParentItemId 9999.",
+        "A SQL Server foreign-key constraint violation from the attempted dbo.ChildItems insert.",
+        "A post-execution state diff showing that the child row was not created."
+      ]
+    }
+  ],
+  "execution": {
+    "requirement": "REQUIRED_FOR_CLASSIFICATION",
+    "execution_validation": "PENDING",
+    "evidence_artifacts": [],
+    "expected_runtime_observations": [
+      {
+        "kind": "PARENT_LOOKUP_COUNT_ZERO",
+        "description": "The seeded pre-execution state is expected to contain no parent row with ParentItemId 9999."
+      },
+      {
+        "kind": "CONSTRAINT_VIOLATION",
+        "description": "The first execution is expected to raise the dbo.ChildItems foreign-key constraint error."
+      },
+      {
+        "kind": "CHILD_INSERT_NOT_APPLIED",
+        "description": "The failed statement is expected to leave ChildItemId 9001 absent."
+      }
+    ]
+  },
+  "independent_review": {
+    "status": "PENDING",
+    "reviewer": "UNRESOLVED",
+    "findings": []
+  }
+}

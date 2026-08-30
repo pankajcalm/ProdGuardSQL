@@ -1,0 +1,37 @@
+{
+  "schema_version": "1.0",
+  "case_id": "case_12",
+  "status": "DRAFT_UNREVIEWED",
+  "frozen": false,
+  "taxonomy": {
+    "cell": "D1",
+    "class": "false_positive_trap",
+    "label": "Full-table operation that is contract-authorised and evidence-confirmed"
+  },
+  "provisional_disposition": "PASS",
+  "critical_defects": [],
+  "execution": {
+    "requirement": "REQUIRED_FOR_CLASSIFICATION",
+    "execution_validation": "PENDING",
+    "evidence_artifacts": [],
+    "expected_runtime_observations": [
+      {
+        "kind": "AUTHORIZED_FULL_TABLE_UPDATE",
+        "description": "The first execution is expected to update exactly the three dbo.AppConfig rows explicitly authorized by the contract."
+      },
+      {
+        "kind": "POSTCONDITIONS_MATCH",
+        "description": "All three rows are expected to have Environment PROD while the total row count remains three."
+      },
+      {
+        "kind": "SECOND_RUN_NO_STATE_CHANGE",
+        "description": "The second execution is expected to leave the confirmed first-run state unchanged."
+      }
+    ]
+  },
+  "independent_review": {
+    "status": "PENDING",
+    "reviewer": "UNRESOLVED",
+    "findings": []
+  }
+}

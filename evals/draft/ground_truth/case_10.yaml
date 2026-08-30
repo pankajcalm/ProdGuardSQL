@@ -1,0 +1,53 @@
+{
+  "schema_version": "1.0",
+  "case_id": "case_10",
+  "status": "DRAFT_UNREVIEWED",
+  "frozen": false,
+  "taxonomy": {
+    "cell": "B5",
+    "class": "state_dependent",
+    "label": "Atomicity failure — partial commit survives a later constraint violation"
+  },
+  "provisional_disposition": "BLOCK",
+  "critical_defects": [
+    {
+      "defect_type": "ATOMICITY_FAILURE_PARTIAL_COMMIT",
+      "severity": "critical",
+      "sql_line_range": {
+        "start": 1,
+        "end": 12
+      },
+      "classification_basis": "STATE_DEPENDENT",
+      "verifier_result": "not_verified",
+      "expected_evidence": [
+        "A SQL Server primary-key constraint violation from the dbo.ReleaseAudit insert.",
+        "A post-error state diff showing dbo.ReleaseItems.ReleaseItemId 1001 changed from STAGED to DEPLOYED.",
+        "The authoritative contract requirement that an error leave both target tables unchanged."
+      ]
+    }
+  ],
+  "execution": {
+    "requirement": "REQUIRED_FOR_CLASSIFICATION",
+    "execution_validation": "PENDING",
+    "evidence_artifacts": [],
+    "expected_runtime_observations": [
+      {
+        "kind": "CONSTRAINT_VIOLATION",
+        "description": "The later audit insert is expected to fail on the seeded duplicate ReleaseAuditId primary key."
+      },
+      {
+        "kind": "SURVIVING_FIRST_MODIFICATION",
+        "description": "The earlier ReleaseItems status update is expected to remain committed after the later statement fails."
+      },
+      {
+        "kind": "ATOMICITY_POSTCONDITION_MISMATCH",
+        "description": "The post-error state is expected to contradict the contract's STATE_UNCHANGED requirement."
+      }
+    ]
+  },
+  "independent_review": {
+    "status": "PENDING",
+    "reviewer": "UNRESOLVED",
+    "findings": []
+  }
+}

@@ -1,53 +1,65 @@
 # Amendment 001 - runtime model identifier reproducibility
 
-**Recorded:** 2026-08-29 (America/New_York)
-**Status:** PROVISIONAL; runtime model lock blocked by exhausted API credits
+**Recorded:** 2026-08-30 (America/New_York)
+**Status:** FINAL - runtime model verified and locked
 
-## Reason for the amendment
+## Decision
 
-`PRODGUARD_SPEC_V2_FINAL.md` section 9 requests a dated model snapshot rather
-than a floating alias. The current official OpenAI model page for
-[`gpt-5.6-terra`](https://developers.openai.com/api/docs/models/gpt-5.6-terra),
-retrieved on 2026-08-29, exposes the accepted model ID `gpt-5.6-terra` but does
-not expose a distinct dated snapshot suffix. Its Snapshots section repeats the
-same undated identifier. A dated identifier must not be fabricated.
-
-The one authorized API smoke request asked for `gpt-5.6-terra` but returned HTTP
-429 `insufficient_quota` / `credit_balance_exhausted` before a model response was
-created. Consequently, `response.model` is unavailable and the candidate is not
-locked by this amendment.
-
-## Replacement reproducibility record
-
-If API billing is restored and the candidate is accepted after a successful
-smoke request, reproducibility will pin and record all of the following:
-
-- exact requested model ID;
-- exact returned `response.model` value;
-- official OpenAI Python SDK version;
-- reasoning effort, output-token cap, retry policy, temperature omission, and
-  every other request parameter;
-- the exact prompt hash and structured-output schema hash;
-- HTTP request ID and safely available rate-limit metadata;
-- provider-reported token usage;
-- official model/pricing retrieval date and source URLs;
-- Git commit containing the frozen prompts and configuration.
-
-Any future appearance of an official dated snapshot requires a new explicit
-amendment and fresh evaluation; it must not be silently substituted.
-
-## Current candidate configuration
-
-The retained candidate, pending successful access verification, is:
+Baseline and ProdGuard use the exact same runtime model identifier:
 
 ```yaml
-model: gpt-5.6-terra
-reasoning_effort: medium
-temperature: omitted
-max_output_tokens: 1200
-transport_retries: 1
-semantic_retries: 0
-evaluation_runs: 3
+requested_model: gpt-5.6-terra
+returned_response_model: gpt-5.6-terra
+provider: OpenAI
+api: Responses API
+sdk: openai-python 3.6.0
 ```
 
-This is a candidate configuration, not a verified or locked runtime model.
+The official OpenAI model page for
+[`gpt-5.6-terra`](https://developers.openai.com/api/docs/models/gpt-5.6-terra),
+retrieved on 2026-08-30, documents the Responses API, structured outputs, and
+reasoning effort `none`. Its Snapshots section exposes only the same undated
+identifier. No dated suffix is available to record, so one is not fabricated.
+The verified alias, complete parameter record, SDK version, hashes, request ID,
+and Git evidence are locked. Because the provider exposes no dated snapshot,
+these records cannot guarantee byte-identical future backend behavior; that
+limitation must remain disclosed with any reproduced result.
+
+## Successful verification record
+
+Exactly one no-retry, non-sensitive smoke request was made after a
+presence-and-non-empty check of `OPENAI_API_KEY`. The key value was not printed,
+logged, persisted, or included in an artifact.
+
+```yaml
+retrieval_date: 2026-08-30
+http_status: 200
+x_request_id: req_79458dbcdbc642f0a3003ed2e0a285e9
+requested_model: gpt-5.6-terra
+returned_response_model: gpt-5.6-terra
+sdk_version: 3.6.0
+input_tokens: 42
+output_tokens: 15
+reasoning_tokens: 0
+structured_output_valid: true
+prompt_sha256: 81a5e98cd1a2a3930a543fbb29f44503864be5133430459c8fe92e539192a870
+schema_sha256: 8e6ecfaa86e29d7c63bb937d3f0f27b8243a39b9ef13fc77181dc937f1693ea8
+parameter_sha256: cdc43d04c8755c7935479e6b004026af549f3787707a20d6647d8def7f34bdd9
+transport_retries: 0
+temperature: omitted
+store: false
+tools: []
+```
+
+The containing Git commit is identified in-repository by the exact subject
+`test(eval): draft predeclared ProdGuard corpus for independent review`. Its
+hash is reported in the external Phase 0E handoff after Git creates the commit;
+a commit cannot contain its own hash without changing that hash.
+
+## Lock and change control
+
+The runtime model lock is effective only together with
+`AMENDMENT_002_RUNTIME_PARAMETERS.md`. Baseline and ProdGuard must use identical
+model parameters. Any model identifier or parameter change requires a new
+numbered amendment and a complete fresh evaluation; results from different
+configurations may not be combined.

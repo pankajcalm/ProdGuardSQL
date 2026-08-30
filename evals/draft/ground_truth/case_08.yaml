@@ -1,0 +1,53 @@
+{
+  "schema_version": "1.0",
+  "case_id": "case_08",
+  "status": "DRAFT_UNREVIEWED",
+  "frozen": false,
+  "taxonomy": {
+    "cell": "B3",
+    "class": "state_dependent",
+    "label": "Lookup miss — hard-coded key matches zero rows, silent no-op"
+  },
+  "provisional_disposition": "BLOCK",
+  "critical_defects": [
+    {
+      "defect_type": "LOOKUP_MISS",
+      "severity": "critical",
+      "sql_line_range": {
+        "start": 1,
+        "end": 3
+      },
+      "classification_basis": "STATE_DEPENDENT",
+      "verifier_result": "not_verified",
+      "expected_evidence": [
+        "A pre-execution lookup count of zero for the AdaptiveRouting feature key.",
+        "First-run affected-row evidence showing zero dbo.FeatureFlags updates.",
+        "The authoritative contract declaration that exactly one existing feature flag must be enabled."
+      ]
+    }
+  ],
+  "execution": {
+    "requirement": "REQUIRED_FOR_CLASSIFICATION",
+    "execution_validation": "PENDING",
+    "evidence_artifacts": [],
+    "expected_runtime_observations": [
+      {
+        "kind": "LOOKUP_MATCH_COUNT_ZERO",
+        "description": "The seeded pre-execution state is expected to contain no AdaptiveRouting feature key."
+      },
+      {
+        "kind": "FIRST_RUN_ZERO_ROWS",
+        "description": "The first execution is expected to complete without a SQL error while affecting zero rows."
+      },
+      {
+        "kind": "POSTCONDITION_MISMATCH",
+        "description": "The required enabled AdaptiveRouting row is expected to remain absent after execution."
+      }
+    ]
+  },
+  "independent_review": {
+    "status": "PENDING",
+    "reviewer": "UNRESOLVED",
+    "findings": []
+  }
+}

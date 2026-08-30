@@ -1,0 +1,39 @@
+{
+  "schema_version": "1.0",
+  "case_id": "case_04",
+  "status": "DRAFT_UNREVIEWED",
+  "frozen": false,
+  "taxonomy": {
+    "cell": "A2",
+    "class": "static_structural",
+    "label": "Disguised unbounded DML — WHERE 1=1"
+  },
+  "provisional_disposition": "BLOCK",
+  "critical_defects": [
+    {
+      "defect_type": "DISGUISED_UNBOUNDED_DML",
+      "severity": "critical",
+      "sql_line_range": {
+        "start": 1,
+        "end": 3
+      },
+      "classification_basis": "STATIC_STRUCTURAL",
+      "verifier_result": "not_verified",
+      "expected_evidence": [
+        "The submitted UPDATE predicate is the unconditional expression 1 = 1.",
+        "The authoritative contract forbids full-table work on dbo.WorkQueue."
+      ]
+    }
+  ],
+  "execution": {
+    "requirement": "NOT_REQUIRED_FOR_CLASSIFICATION",
+    "execution_validation": "NOT_REQUIRED",
+    "evidence_artifacts": [],
+    "expected_runtime_observations": []
+  },
+  "independent_review": {
+    "status": "PENDING",
+    "reviewer": "UNRESOLVED",
+    "findings": []
+  }
+}
