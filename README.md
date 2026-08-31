@@ -65,6 +65,25 @@ ProdGuard ran under the same 1200-token ceiling and truncated zero times, using
 architecture — the deterministic tools do the structural work, so the agent's
 task is small — not a separate advantage.
 
+## Human review time
+
+The point of the tool is the human decision at the end, so the time that
+decision takes is a first-class result. Measured by the operator on the same
+case, not estimated:
+
+| Path | Measured human time |
+|---|---|
+| Baseline — prepare the prompt, read the response, decide | **4 minutes** |
+| ProdGuard — read the report, review the evidence, approve or block | **40 seconds** |
+
+These are two single measurements by one reviewer, not a timing study. They are
+reported because the review burden is what the tool is meant to change, and a
+number a reader can check beats an adjective. The baseline figure includes
+assembling the script and contract into a prompt and reading a free-form
+response; the ProdGuard figure is reading a structured report where the observed
+row counts, the state diff, and the rerun result are already laid out beside the
+contract's declared expectations.
+
 ## Architecture
 
 One analysis agent. Deterministic supporting tools. No confidence scores.

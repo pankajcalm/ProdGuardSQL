@@ -143,3 +143,9 @@ checkout — **706 hashes verified inside the clone, 0 mismatches**.
 | REPLAY runtime | 255 ms, $0.00 |
 | Live containers consumed | 3 authorizations, 2 wasted on harness defects |
 | Offline test suite | 136 tests |
+| Human review time — baseline | 4 minutes (measured) |
+| Human review time — ProdGuard | 40 seconds (measured) |
+
+Both human times are single measurements by one reviewer on the same case, not a
+timing study. They are recorded because the review burden is the thing the tool
+is meant to change.
