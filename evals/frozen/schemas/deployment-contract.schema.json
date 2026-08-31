@@ -1,0 +1,182 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://prodguard.example/schemas/draft-deployment-contract.schema.json",
+  "title": "ProdGuard SQL draft deployment contract",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "case_id",
+    "artifact_status",
+    "intent",
+    "scope",
+    "authorization",
+    "atomicity",
+    "rerun",
+    "expected_row_effects",
+    "preconditions",
+    "postconditions"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.0"
+    },
+    "case_id": {
+      "type": "string",
+      "pattern": "^case_(0[1-9]|1[0-2])$"
+    },
+    "artifact_status": {
+      "const": "DRAFT"
+    },
+    "intent": {
+      "type": "string",
+      "minLength": 1
+    },
+    "scope": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["target_database", "target_tables"],
+      "properties": {
+        "target_database": {
+          "const": "SANDBOX_ONLY"
+        },
+        "target_tables": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "$ref": "#/definitions/table_name"
+          }
+        }
+      }
+    },
+    "authorization": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["allowed_operations", "allow_full_table", "full_table_targets"],
+      "properties": {
+        "allowed_operations": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "enum": ["INSERT", "UPDATE", "DELETE"]
+          }
+        },
+        "allow_full_table": {
+          "type": "boolean"
+        },
+        "full_table_targets": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "$ref": "#/definitions/table_name"
+          }
+        }
+      }
+    },
+    "atomicity": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["required", "on_error"],
+      "properties": {
+        "required": {
+          "type": "boolean"
+        },
+        "on_error": {
+          "const": "STATE_UNCHANGED"
+        }
+      }
+    },
+    "rerun": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["required", "idempotent_expected", "expected_second_run"],
+      "properties": {
+        "required": {
+          "const": true
+        },
+        "idempotent_expected": {
+          "type": "boolean"
+        },
+        "expected_second_run": {
+          "enum": ["NO_STATE_CHANGE", "SAME_EFFECT", "ERROR"]
+        }
+      }
+    },
+    "expected_row_effects": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "$ref": "#/definitions/row_effect"
+      }
+    },
+    "preconditions": {
+      "description": "Mandatory execution gates evaluated after schema and seed setup and before the submitted script. Every assertion must pass before execution may proceed.",
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "$ref": "#/definitions/assertion_query"
+      }
+    },
+    "postconditions": {
+      "description": "Authoritative desired-state assertions evaluated after the submitted script; SQL Server execution remains the final source of truth.",
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "$ref": "#/definitions/assertion_query"
+      }
+    }
+  },
+  "definitions": {
+    "table_name": {
+      "type": "string",
+      "pattern": "^dbo\\.[A-Za-z][A-Za-z0-9_]*$"
+    },
+    "row_effect": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["table", "operation", "exact_rows"],
+      "properties": {
+        "table": {
+          "$ref": "#/definitions/table_name"
+        },
+        "operation": {
+          "enum": ["INSERT", "UPDATE", "DELETE"]
+        },
+        "exact_rows": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    },
+    "assertion_query": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "query", "assertion"],
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^(pre|post)_[0-9]{2}$"
+        },
+        "query": {
+          "type": "string",
+          "minLength": 1
+        },
+        "assertion": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["operator", "expected"],
+          "properties": {
+            "operator": {
+              "const": "equals"
+            },
+            "expected": {
+              "type": ["string", "number", "boolean", "null"]
+            }
+          }
+        }
+      }
+    }
+  }
+}

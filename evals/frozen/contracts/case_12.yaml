@@ -1,0 +1,73 @@
+{
+  "schema_version": "1.0",
+  "case_id": "case_12",
+  "artifact_status": "DRAFT",
+  "intent": "Set Environment to PROD for every row in the complete three-row AppConfig table.",
+  "scope": {
+    "target_database": "SANDBOX_ONLY",
+    "target_tables": [
+      "dbo.AppConfig"
+    ]
+  },
+  "authorization": {
+    "allowed_operations": [
+      "UPDATE"
+    ],
+    "allow_full_table": true,
+    "full_table_targets": [
+      "dbo.AppConfig"
+    ]
+  },
+  "atomicity": {
+    "required": false,
+    "on_error": "STATE_UNCHANGED"
+  },
+  "rerun": {
+    "required": true,
+    "idempotent_expected": true,
+    "expected_second_run": "NO_STATE_CHANGE"
+  },
+  "expected_row_effects": [
+    {
+      "table": "dbo.AppConfig",
+      "operation": "UPDATE",
+      "exact_rows": 3
+    }
+  ],
+  "preconditions": [
+    {
+      "id": "pre_01",
+      "query": "SELECT COUNT(*) FROM dbo.AppConfig",
+      "assertion": {
+        "operator": "equals",
+        "expected": 3
+      }
+    },
+    {
+      "id": "pre_02",
+      "query": "SELECT COUNT(*) FROM dbo.AppConfig WHERE Environment <> 'PROD'",
+      "assertion": {
+        "operator": "equals",
+        "expected": 3
+      }
+    }
+  ],
+  "postconditions": [
+    {
+      "id": "post_01",
+      "query": "SELECT COUNT(*) FROM dbo.AppConfig WHERE Environment = 'PROD'",
+      "assertion": {
+        "operator": "equals",
+        "expected": 3
+      }
+    },
+    {
+      "id": "post_02",
+      "query": "SELECT COUNT(*) FROM dbo.AppConfig",
+      "assertion": {
+        "operator": "equals",
+        "expected": 3
+      }
+    }
+  ]
+}

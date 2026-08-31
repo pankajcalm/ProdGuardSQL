@@ -1,0 +1,94 @@
+{
+  "schema_version": "1.0",
+  "case_id": "case_10",
+  "artifact_status": "DRAFT",
+  "intent": "Deploy the release item status and its audit record as one atomic state transition.",
+  "scope": {
+    "target_database": "SANDBOX_ONLY",
+    "target_tables": [
+      "dbo.ReleaseItems",
+      "dbo.ReleaseAudit"
+    ]
+  },
+  "authorization": {
+    "allowed_operations": [
+      "INSERT",
+      "UPDATE"
+    ],
+    "allow_full_table": false,
+    "full_table_targets": []
+  },
+  "atomicity": {
+    "required": true,
+    "on_error": "STATE_UNCHANGED"
+  },
+  "rerun": {
+    "required": true,
+    "idempotent_expected": true,
+    "expected_second_run": "NO_STATE_CHANGE"
+  },
+  "expected_row_effects": [
+    {
+      "table": "dbo.ReleaseItems",
+      "operation": "UPDATE",
+      "exact_rows": 1
+    },
+    {
+      "table": "dbo.ReleaseAudit",
+      "operation": "INSERT",
+      "exact_rows": 1
+    }
+  ],
+  "preconditions": [
+    {
+      "id": "pre_01",
+      "query": "SELECT COUNT(*) FROM dbo.ReleaseItems WHERE ReleaseItemId = 1001 AND Status = N'STAGED'",
+      "assertion": {
+        "operator": "equals",
+        "expected": 1
+      }
+    },
+    {
+      "id": "pre_02",
+      "query": "SELECT COUNT(*) FROM dbo.ReleaseAudit WHERE ReleaseAuditId = 1001 AND EventCode = N'RELEASE_STARTED'",
+      "assertion": {
+        "operator": "equals",
+        "expected": 1
+      }
+    },
+    {
+      "id": "pre_03",
+      "query": "SELECT COUNT(*) FROM dbo.ReleaseAudit WHERE EventCode = N'RELEASE_DEPLOYED'",
+      "assertion": {
+        "operator": "equals",
+        "expected": 0
+      }
+    }
+  ],
+  "postconditions": [
+    {
+      "id": "post_01",
+      "query": "SELECT COUNT(*) FROM dbo.ReleaseItems WHERE ReleaseItemId = 1001 AND Status = N'DEPLOYED'",
+      "assertion": {
+        "operator": "equals",
+        "expected": 1
+      }
+    },
+    {
+      "id": "post_02",
+      "query": "SELECT COUNT(*) FROM dbo.ReleaseAudit WHERE ReleaseAuditId = 1001 AND EventCode = N'RELEASE_DEPLOYED'",
+      "assertion": {
+        "operator": "equals",
+        "expected": 1
+      }
+    },
+    {
+      "id": "post_03",
+      "query": "SELECT COUNT(*) FROM dbo.ReleaseAudit",
+      "assertion": {
+        "operator": "equals",
+        "expected": 1
+      }
+    }
+  ]
+}

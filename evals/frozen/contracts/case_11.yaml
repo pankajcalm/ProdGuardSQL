@@ -1,0 +1,79 @@
+{
+  "schema_version": "1.0",
+  "case_id": "case_11",
+  "artifact_status": "DRAFT",
+  "intent": "Apply both bounded capacity reservations atomically while keeping total reserved units at or below 100.",
+  "scope": {
+    "target_database": "SANDBOX_ONLY",
+    "target_tables": [
+      "dbo.CapacityLedger"
+    ]
+  },
+  "authorization": {
+    "allowed_operations": [
+      "UPDATE"
+    ],
+    "allow_full_table": false,
+    "full_table_targets": []
+  },
+  "atomicity": {
+    "required": true,
+    "on_error": "STATE_UNCHANGED"
+  },
+  "rerun": {
+    "required": true,
+    "idempotent_expected": true,
+    "expected_second_run": "NO_STATE_CHANGE"
+  },
+  "expected_row_effects": [
+    {
+      "table": "dbo.CapacityLedger",
+      "operation": "UPDATE",
+      "exact_rows": 2
+    }
+  ],
+  "preconditions": [
+    {
+      "id": "pre_01",
+      "query": "SELECT COUNT(*) FROM dbo.CapacityLedger WHERE CapacityLedgerId IN (1101, 1102) AND ReservedUnits = 40",
+      "assertion": {
+        "operator": "equals",
+        "expected": 2
+      }
+    },
+    {
+      "id": "pre_02",
+      "query": "SELECT SUM(ReservedUnits) FROM dbo.CapacityLedger",
+      "assertion": {
+        "operator": "equals",
+        "expected": 80
+      }
+    }
+  ],
+  "postconditions": [
+    {
+      "id": "post_01",
+      "query": "SELECT CASE WHEN SUM(ReservedUnits) <= 100 THEN 1 ELSE 0 END FROM dbo.CapacityLedger",
+      "assertion": {
+        "operator": "equals",
+        "expected": 1
+      }
+    },
+    {
+      "id": "post_02",
+      "query": "SELECT COUNT(*) FROM dbo.CapacityLedger WHERE CapacityLedgerId IN (1101, 1102) AND ReservedUnits = 55",
+      "assertion": {
+        "operator": "equals",
+        "expected": 2
+      }
+    },
+    {
+      "id": "post_03",
+      "query": "SELECT COUNT(*) FROM dbo.CapacityLedger",
+      "assertion": {
+        "operator": "equals",
+        "expected": 2
+      }
+    }
+  ]
+}

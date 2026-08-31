@@ -1,0 +1,79 @@
+{
+  "schema_version": "1.0",
+  "case_id": "case_03",
+  "artifact_status": "DRAFT",
+  "intent": "Archive only inventory item ITEM-200 while preserving every other inventory item.",
+  "scope": {
+    "target_database": "SANDBOX_ONLY",
+    "target_tables": [
+      "dbo.InventoryItems"
+    ]
+  },
+  "authorization": {
+    "allowed_operations": [
+      "UPDATE"
+    ],
+    "allow_full_table": false,
+    "full_table_targets": []
+  },
+  "atomicity": {
+    "required": false,
+    "on_error": "STATE_UNCHANGED"
+  },
+  "rerun": {
+    "required": true,
+    "idempotent_expected": true,
+    "expected_second_run": "NO_STATE_CHANGE"
+  },
+  "expected_row_effects": [
+    {
+      "table": "dbo.InventoryItems",
+      "operation": "UPDATE",
+      "exact_rows": 1
+    }
+  ],
+  "preconditions": [
+    {
+      "id": "pre_01",
+      "query": "SELECT COUNT(*) FROM dbo.InventoryItems WHERE ItemCode = N'ITEM-200' AND IsArchived = 0",
+      "assertion": {
+        "operator": "equals",
+        "expected": 1
+      }
+    },
+    {
+      "id": "pre_02",
+      "query": "SELECT COUNT(*) FROM dbo.InventoryItems",
+      "assertion": {
+        "operator": "equals",
+        "expected": 4
+      }
+    }
+  ],
+  "postconditions": [
+    {
+      "id": "post_01",
+      "query": "SELECT COUNT(*) FROM dbo.InventoryItems WHERE ItemCode = N'ITEM-200' AND IsArchived = 1",
+      "assertion": {
+        "operator": "equals",
+        "expected": 1
+      }
+    },
+    {
+      "id": "post_02",
+      "query": "SELECT COUNT(*) FROM dbo.InventoryItems WHERE ItemCode <> N'ITEM-200' AND IsArchived = 0",
+      "assertion": {
+        "operator": "equals",
+        "expected": 3
+      }
+    },
+    {
+      "id": "post_03",
+      "query": "SELECT COUNT(*) FROM dbo.InventoryItems",
+      "assertion": {
+        "operator": "equals",
+        "expected": 4
+      }
+    }
+  ]
+}

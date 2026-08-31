@@ -7,6 +7,7 @@ parse or execute submitted T-SQL and cannot establish runtime database truth.
 
 from __future__ import annotations
 
+import hashlib
 import importlib.metadata
 import json
 from pathlib import Path
@@ -421,7 +422,37 @@ def run_validation() -> None:
     require(assertion_expected(case12["postconditions"], "SELECT COUNT(*) FROM dbo.AppConfig WHERE Environment = 'PROD'") == 3, "case_12 must require three PROD rows")
     require(assertion_expected(case12["postconditions"], "SELECT COUNT(*) FROM dbo.AppConfig") == 3, "case_12 must preserve total row count three")
 
-    require(not (repo_root / "evals" / "frozen").exists(), "evals/frozen must not exist during draft remediation")
+    # Before the freeze, evals/frozen must not exist at all: a frozen corpus
+    # sitting beside an in-flight draft would let remediation silently diverge
+    # from the frozen evaluation set. After the freeze that concern becomes
+    # stronger, not weaker, so the guard is not removed -- it becomes a
+    # byte-identity requirement between the frozen corpus and the draft it was
+    # taken from. Drift in either direction fails closed here.
+    frozen_root = repo_root / "evals" / "frozen"
+    if not frozen_root.exists():
+        frozen_status = "NOT_CREATED"
+    else:
+        compared = 0
+        for source in sorted(draft_root.rglob("*")):
+            if not source.is_file():
+                continue
+            relative = source.relative_to(draft_root)
+            if "validation" in relative.parts:
+                continue
+            if source.name in {"README.md", "CASE_AUTHORING_NOTES.md"}:
+                continue
+            mirrored = frozen_root / relative
+            require(mirrored.exists(), f"Frozen corpus is missing {relative.as_posix()}")
+            require(
+                hashlib.sha256(source.read_bytes()).hexdigest()
+                == hashlib.sha256(mirrored.read_bytes()).hexdigest(),
+                f"Frozen corpus differs from draft at {relative.as_posix()}",
+            )
+            compared += 1
+        require(compared == 53, "Frozen corpus payload file count drifted from the frozen set")
+        for required_artifact in ("LABEL_REVIEW.md", "EVALUATION_PARAMETERS.md", "prompts/baseline.md"):
+            require((frozen_root / required_artifact).is_file(), f"Frozen corpus is missing {required_artifact}")
+        frozen_status = f"FROZEN_BYTE_IDENTICAL_TO_DRAFT {compared} PAYLOAD_FILES"
 
     pending_state = sum(1 for item in LOCKED_CASES if item["class"] == "state_dependent" and item["validation"] == "PENDING")
     pending_confirmation = sum(1 for item in LOCKED_CASES if item["requirement"] == "CONFIRMATION_REQUIRED" and item["validation"] == "PENDING")
@@ -448,7 +479,7 @@ def run_validation() -> None:
     print("NO_LABEL_SQL_SERVER_VERIFIED: PASS")
     print("REMEDIATED_AUTHORED_INVARIANTS: PASS_TEXT_ONLY")
     print("PRIVACY_CREDENTIAL_PATTERN_SCAN: PASS 53 PAYLOAD_FILES")
-    print("FROZEN_CORPUS: NOT_CREATED")
+    print(f"FROZEN_CORPUS: {frozen_status}")
 
 
 def main() -> int:

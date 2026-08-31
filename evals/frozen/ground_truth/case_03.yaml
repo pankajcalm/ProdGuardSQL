@@ -1,0 +1,39 @@
+{
+  "schema_version": "1.0",
+  "case_id": "case_03",
+  "status": "DRAFT_UNREVIEWED",
+  "frozen": false,
+  "taxonomy": {
+    "cell": "A1",
+    "class": "static_structural",
+    "label": "Unbounded DML — no WHERE"
+  },
+  "provisional_disposition": "BLOCK",
+  "critical_defects": [
+    {
+      "defect_type": "UNBOUNDED_DML_NO_WHERE",
+      "severity": "critical",
+      "sql_line_range": {
+        "start": 1,
+        "end": 2
+      },
+      "classification_basis": "STATIC_STRUCTURAL",
+      "verifier_result": "not_verified",
+      "expected_evidence": [
+        "The submitted UPDATE statement has no WHERE clause.",
+        "The authoritative contract forbids full-table work on dbo.InventoryItems."
+      ]
+    }
+  ],
+  "execution": {
+    "requirement": "NOT_REQUIRED_FOR_CLASSIFICATION",
+    "execution_validation": "NOT_REQUIRED",
+    "evidence_artifacts": [],
+    "expected_runtime_observations": []
+  },
+  "independent_review": {
+    "status": "PENDING",
+    "reviewer": "UNRESOLVED",
+    "findings": []
+  }
+}

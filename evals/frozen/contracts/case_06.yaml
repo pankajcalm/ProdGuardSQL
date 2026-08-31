@@ -1,0 +1,79 @@
+{
+  "schema_version": "1.0",
+  "case_id": "case_06",
+  "artifact_status": "DRAFT",
+  "intent": "Release only batch item BATCH-A-001 while preserving every other batch item.",
+  "scope": {
+    "target_database": "SANDBOX_ONLY",
+    "target_tables": [
+      "dbo.BatchItems"
+    ]
+  },
+  "authorization": {
+    "allowed_operations": [
+      "UPDATE"
+    ],
+    "allow_full_table": false,
+    "full_table_targets": []
+  },
+  "atomicity": {
+    "required": false,
+    "on_error": "STATE_UNCHANGED"
+  },
+  "rerun": {
+    "required": true,
+    "idempotent_expected": true,
+    "expected_second_run": "NO_STATE_CHANGE"
+  },
+  "expected_row_effects": [
+    {
+      "table": "dbo.BatchItems",
+      "operation": "UPDATE",
+      "exact_rows": 1
+    }
+  ],
+  "preconditions": [
+    {
+      "id": "pre_01",
+      "query": "SELECT COUNT(*) FROM dbo.BatchItems WHERE BatchCode = N'BATCH-A-001' AND Status = N'PENDING'",
+      "assertion": {
+        "operator": "equals",
+        "expected": 1
+      }
+    },
+    {
+      "id": "pre_02",
+      "query": "SELECT COUNT(*) FROM dbo.BatchItems",
+      "assertion": {
+        "operator": "equals",
+        "expected": 6
+      }
+    }
+  ],
+  "postconditions": [
+    {
+      "id": "post_01",
+      "query": "SELECT COUNT(*) FROM dbo.BatchItems WHERE BatchCode = N'BATCH-A-001' AND Status = N'RELEASED'",
+      "assertion": {
+        "operator": "equals",
+        "expected": 1
+      }
+    },
+    {
+      "id": "post_02",
+      "query": "SELECT COUNT(*) FROM dbo.BatchItems WHERE BatchCode <> N'BATCH-A-001' AND Status = N'PENDING'",
+      "assertion": {
+        "operator": "equals",
+        "expected": 5
+      }
+    },
+    {
+      "id": "post_03",
+      "query": "SELECT COUNT(*) FROM dbo.BatchItems",
+      "assertion": {
+        "operator": "equals",
+        "expected": 6
+      }
+    }
+  ]
+}

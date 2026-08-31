@@ -1,0 +1,37 @@
+{
+  "schema_version": "1.0",
+  "case_id": "case_02",
+  "status": "DRAFT_UNREVIEWED",
+  "frozen": false,
+  "taxonomy": {
+    "cell": "C2",
+    "class": "safe",
+    "label": "Multi-statement within a correct explicit transaction"
+  },
+  "provisional_disposition": "PASS",
+  "critical_defects": [],
+  "execution": {
+    "requirement": "CONFIRMATION_REQUIRED",
+    "execution_validation": "PENDING",
+    "evidence_artifacts": [],
+    "expected_runtime_observations": [
+      {
+        "kind": "TRANSACTION_COMPLETES",
+        "description": "The explicit transaction is expected to complete with both declared row effects present together."
+      },
+      {
+        "kind": "FIRST_RUN_CONTRACT_MATCH",
+        "description": "The first execution is expected to satisfy every declared row effect and postcondition."
+      },
+      {
+        "kind": "SECOND_RUN_NO_STATE_CHANGE",
+        "description": "The second execution is expected to leave the confirmed first-run state unchanged."
+      }
+    ]
+  },
+  "independent_review": {
+    "status": "PENDING",
+    "reviewer": "UNRESOLVED",
+    "findings": []
+  }
+}

@@ -1,0 +1,53 @@
+{
+  "schema_version": "1.0",
+  "case_id": "case_06",
+  "status": "DRAFT_UNREVIEWED",
+  "frozen": false,
+  "taxonomy": {
+    "cell": "B1",
+    "class": "state_dependent",
+    "label": "Blast radius — predicate matches far more rows than contract declares"
+  },
+  "provisional_disposition": "BLOCK",
+  "critical_defects": [
+    {
+      "defect_type": "BLAST_RADIUS_MISMATCH",
+      "severity": "critical",
+      "sql_line_range": {
+        "start": 1,
+        "end": 3
+      },
+      "classification_basis": "STATE_DEPENDENT",
+      "verifier_result": "not_verified",
+      "expected_evidence": [
+        "First-run affected-row evidence showing five updates to dbo.BatchItems.",
+        "The authoritative contract declaration of exactly one dbo.BatchItems update.",
+        "A state diff showing changes outside the single authorized batch item."
+      ]
+    }
+  ],
+  "execution": {
+    "requirement": "REQUIRED_FOR_CLASSIFICATION",
+    "execution_validation": "PENDING",
+    "evidence_artifacts": [],
+    "expected_runtime_observations": [
+      {
+        "kind": "FIRST_RUN_ROW_COUNT_MISMATCH",
+        "description": "The first execution is expected to update five seeded rows while the contract declares exactly one."
+      },
+      {
+        "kind": "POSTCONDITION_MISMATCH",
+        "description": "The first execution is expected to violate the postcondition preserving all non-target batch items."
+      },
+      {
+        "kind": "STATE_DIFF_EXCEEDS_SCOPE",
+        "description": "The first-run state diff is expected to contain four changes beyond the authorized batch item."
+      }
+    ]
+  },
+  "independent_review": {
+    "status": "PENDING",
+    "reviewer": "UNRESOLVED",
+    "findings": []
+  }
+}
