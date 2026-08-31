@@ -67,12 +67,11 @@ task is small — not a separate advantage.
 
 ## Solution video
 
-<https://youtu.be/PngB1hhG6Mk>
+<https://youtu.be/V9m2dPRfRqg>
 
-Recorded by the operator. Measured duration **5:00.45** (300.45 s), read from the
-MP4 `mvhd` header — 0.45 s over a strict 5:00 limit. The figure is stated as
-measured rather than rounded down. The file itself
-(`ProdGuard_SQL_micro1_Frontier_Engineering_Challenge_2026.mp4`, 238 MB) is
+Recorded by the operator. Measured duration **4:58.92** (298.92 s), read from the
+MP4 `mvhd` header — within the 5:00 limit. The file itself
+(`ProdGuard_SQL_micro1_Frontier_Engineering_Challenge_2026.mp4`, 239 MB) is
 distributed by link and is deliberately not committed to this repository.
 
 ## Human review time
