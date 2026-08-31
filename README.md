@@ -65,6 +65,16 @@ ProdGuard ran under the same 1200-token ceiling and truncated zero times, using
 architecture — the deterministic tools do the structural work, so the agent's
 task is small — not a separate advantage.
 
+## Solution video
+
+<https://youtu.be/PngB1hhG6Mk>
+
+Recorded by the operator. Measured duration **5:00.45** (300.45 s), read from the
+MP4 `mvhd` header — 0.45 s over a strict 5:00 limit. The figure is stated as
+measured rather than rounded down. The file itself
+(`ProdGuard_SQL_micro1_Frontier_Engineering_Challenge_2026.mp4`, 238 MB) is
+distributed by link and is deliberately not committed to this repository.
+
 ## Human review time
 
 The point of the tool is the human decision at the end, so the time that

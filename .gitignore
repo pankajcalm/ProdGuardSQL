@@ -28,3 +28,7 @@ artifacts/trajectories/*
 !**/artifacts/results/.gitkeep
 **/artifacts/trajectories/*
 !**/artifacts/trajectories/.gitkeep
+
+# Solution video: distributed by link, not committed (238 MB)
+/ProdGuard_SQL_micro1_Frontier_Engineering_Challenge_2026.mp4
+*.mp4
