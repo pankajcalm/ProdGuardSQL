@@ -1,0 +1,6 @@
+grep: /var/opt/mssql/log/errorlog: No such file or directory
+grep: /var/opt/mssql/log/errorlog: No such file or directory
+grep: /var/opt/mssql/log/errorlog: No such file or directory
+grep: /var/opt/mssql/log/errorlog: No such file or directory
+grep: /var/opt/mssql/log/errorlog: No such file or directory
+grep: /var/opt/mssql/log/errorlog: No such file or directory

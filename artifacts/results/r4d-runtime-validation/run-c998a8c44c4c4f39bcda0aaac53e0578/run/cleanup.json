@@ -1,0 +1,11 @@
+{
+  "cleanup_status": "OWNED_CONTAINER_REMOVED",
+  "command_record": "commands/cmd-000008-40cad005b79e46778ee4bd34ac578cfa/command.json",
+  "container_id": "1ded730a354a",
+  "container_removed": true,
+  "created_at_utc": "2026-08-31T03:33:58.414Z",
+  "ownership_label": "com.prodguard.run=4336e0c132364c59aaf970612bc05aeb",
+  "record_state": "FINAL",
+  "record_type": "CLEANUP_RESULT",
+  "result_record": "commands/cmd-000008-40cad005b79e46778ee4bd34ac578cfa/result.json"
+}

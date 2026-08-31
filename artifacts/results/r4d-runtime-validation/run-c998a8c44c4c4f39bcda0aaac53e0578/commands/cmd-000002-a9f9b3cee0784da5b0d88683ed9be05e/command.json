@@ -1,0 +1,49 @@
+{
+  "artifact_type": "COMMAND",
+  "case_id": null,
+  "command_id": "cmd-000002-a9f9b3cee0784da5b0d88683ed9be05e",
+  "credential_redaction_applied": true,
+  "environment_variable_names": [
+    "PATH",
+    "PATHEXT",
+    "SYSTEMROOT",
+    "TEMP",
+    "TMP",
+    "USERPROFILE",
+    "WINDIR"
+  ],
+  "evidence_mode": "LIVE_DISPOSABLE_SQLSERVER",
+  "executable": {
+    "identity": "DOCKER",
+    "path": "docker",
+    "variant": "DOCKER_CLI"
+  },
+  "expected_output_type": "TEXT",
+  "live_execution_authorized": true,
+  "logical_operation": "image-digest",
+  "query_identity": {
+    "applicability": "NOT_APPLICABLE",
+    "purpose": "IMAGE-DIGEST",
+    "query_file_path": null,
+    "query_sha256": null,
+    "query_text": null,
+    "source_kind": "NONE"
+  },
+  "record_state": "READY_TO_LAUNCH",
+  "sanitized_argv": [
+    "docker",
+    "--context",
+    "desktop-linux",
+    "image",
+    "inspect",
+    "--format",
+    "{{json .RepoDigests}}",
+    "mcr.microsoft.com/mssql/server@sha256:ba4c8329f48fb8f02e1416be6a930ebfd71268caee78aa985f3af4315e457c89"
+  ],
+  "schema_version": "1.1",
+  "sensitive_values_retained": false,
+  "snapshot_table": null,
+  "started_at": "2026-08-31T03:33:38.465Z",
+  "timeout_ms": 30000,
+  "working_directory": "<REPOSITORY_ROOT>"
+}
