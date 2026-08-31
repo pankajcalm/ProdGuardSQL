@@ -108,6 +108,28 @@ def snapshot_envelope(rows: object, **kwargs: object) -> str:
     )
 
 
+def snapshot_protocol_rows_from_json(
+    payload: str,
+    *,
+    chunk_characters: int = runtime.SNAPSHOT_HEX_CHUNK_CHARACTERS,
+) -> tuple[str, ...]:
+    """Model sqlcmd rows from the fixed byte-aligned HEX chunk protocol."""
+
+    if chunk_characters <= 0 or chunk_characters % 2:
+        raise ValueError("Snapshot HEX chunks must have a positive even width")
+    rendered = payload.encode("utf-16-le").hex().upper()
+    chunks = tuple(
+        rendered[offset : offset + chunk_characters]
+        for offset in range(0, len(rendered), chunk_characters)
+    )
+    return (runtime.SNAPSHOT_BEGIN, *chunks, runtime.SNAPSHOT_END)
+
+
+def snapshot_chunked_envelope(rows: object) -> str:
+    payload = json.dumps(rows, ensure_ascii=False, separators=(",", ":"))
+    return "\n".join(snapshot_protocol_rows_from_json(payload))
+
+
 def make_spec(
     argv: tuple[str, ...],
     *,
@@ -767,9 +789,115 @@ class SnapshotParserTests(unittest.TestCase):
 
         self.test_wrapped_hex_utf16le_unicode_and_bom_parse()
 
+    def test_bounded_multi_chunk_rows_round_trip_identical_decoded_bytes(self) -> None:
+        rows = [
+            {
+                "SettingKey": "Multilingual",
+                "SettingValue": "Line one\nLine two\r\nOmega-\u03a9-CJK-\u6f22\u5b57" * 4,
+            }
+        ]
+        payload = json.dumps(rows, ensure_ascii=False, separators=(",", ":"))
+        protocol_rows = snapshot_protocol_rows_from_json(payload)
+        chunks = protocol_rows[1:-1]
+
+        self.assertGreater(len(chunks), 1)
+        self.assertTrue(
+            all(
+                0 < len(chunk) <= runtime.SNAPSHOT_HEX_CHUNK_CHARACTERS
+                for chunk in chunks
+            )
+        )
+        self.assertTrue(
+            all(
+                len(chunk) == runtime.SNAPSHOT_HEX_CHUNK_CHARACTERS
+                for chunk in chunks[:-1]
+            )
+        )
+        self.assertTrue(all(len(chunk) % 2 == 0 for chunk in chunks))
+        self.assertEqual(
+            bytes.fromhex("".join(chunks)),
+            payload.encode("utf-16-le"),
+        )
+
+        parsed = runtime.parse_snapshot_output(
+            "\r\n".join(protocol_rows),
+            expected_table="dbo.ReleaseSettings",
+        )
+        self.assertEqual(parsed.parsed_value, rows)
+        self.assertEqual(
+            runtime.canonicalize_rows(parsed.parsed_value),
+            runtime.canonicalize_rows(rows),
+        )
+
+    def test_every_protocol_allowed_even_hex_boundary_round_trips(self) -> None:
+        rows = [{"value": "Omega-\u03a9-CJK-\u6f22\u5b57"}]
+        payload = json.dumps(rows, ensure_ascii=False, separators=(",", ":"))
+        rendered = payload.encode("utf-16-le").hex().upper()
+        limit = runtime.SNAPSHOT_HEX_CHUNK_CHARACTERS
+
+        for boundary in range(2, len(rendered), 2):
+            with self.subTest(boundary=boundary):
+                left = tuple(
+                    rendered[offset : min(offset + limit, boundary)]
+                    for offset in range(0, boundary, limit)
+                )
+                right = tuple(
+                    rendered[offset : offset + limit]
+                    for offset in range(boundary, len(rendered), limit)
+                )
+                chunks = (*left, *right)
+                self.assertTrue(
+                    all(
+                        0 < len(chunk) <= limit and len(chunk) % 2 == 0
+                        for chunk in chunks
+                    )
+                )
+                self.assertEqual(
+                    bytes.fromhex("".join(chunks)),
+                    payload.encode("utf-16-le"),
+                )
+                parsed = runtime.parse_snapshot_output(
+                    "\n".join(
+                        (runtime.SNAPSHOT_BEGIN, *chunks, runtime.SNAPSHOT_END)
+                    )
+                )
+                self.assertEqual(parsed.parsed_value, rows)
+
+    def test_every_single_missing_payload_chunk_fails_closed(self) -> None:
+        rows = [{"SettingKey": "LongValue", "SettingValue": "x" * 300}]
+        payload = json.dumps(rows, ensure_ascii=False, separators=(",", ":"))
+        protocol_rows = snapshot_protocol_rows_from_json(payload)
+        chunks = protocol_rows[1:-1]
+        self.assertGreater(len(chunks), 3)
+
+        for missing_index in range(len(chunks)):
+            with self.subTest(missing_index=missing_index):
+                incomplete = (
+                    runtime.SNAPSHOT_BEGIN,
+                    *(
+                        chunk
+                        for index, chunk in enumerate(chunks)
+                        if index != missing_index
+                    ),
+                    runtime.SNAPSHOT_END,
+                )
+                with self.assertRaises(runtime.SnapshotParseError):
+                    runtime.parse_snapshot_output(
+                        "\n".join(incomplete),
+                        expected_table="dbo.ReleaseSettings",
+                    )
+
     def test_missing_duplicate_reversed_and_blank_sentinels_fail_closed(self) -> None:
         self.assert_snapshot_failure("SNAPSHOT_OUTPUT_EMPTY", b" \r\n")
         self.assert_snapshot_failure("SNAPSHOT_SENTINEL_MISSING", "[]")
+        self.assert_snapshot_failure(
+            "SNAPSHOT_SENTINEL_MISSING",
+            "5B005D00" + runtime.SNAPSHOT_END,
+        )
+        self.assert_snapshot_failure(
+            "SNAPSHOT_SENTINEL_MISSING",
+            runtime.SNAPSHOT_BEGIN + "5B005D00",
+        )
         self.assert_snapshot_failure(
             "SNAPSHOT_SENTINEL_AMBIGUOUS",
             runtime.SNAPSHOT_BEGIN + runtime.SNAPSHOT_BEGIN + "5B005D00" + runtime.SNAPSHOT_END,
@@ -851,11 +979,11 @@ class SnapshotParserTests(unittest.TestCase):
                     expected_table="dbo.FeatureFlags",
                 )
 
-    def test_hex_transport_preserves_lf_crlf_and_canonical_hashes(self) -> None:
+    def test_modeled_sql_json_hex_chunks_preserve_lf_crlf_and_canonical_hashes(self) -> None:
         for value in ("Line one\nLine two", "Line one\r\nLine two"):
             rows = [{"SettingKey": "Multiline", "SettingValue": value}]
             parsed = runtime.parse_snapshot_output(
-                snapshot_envelope(rows),
+                snapshot_chunked_envelope(rows),
                 expected_table="dbo.ReleaseSettings",
             )
             self.assertEqual(parsed.parsed_value[0]["SettingValue"], value)
@@ -866,24 +994,15 @@ class SnapshotParserTests(unittest.TestCase):
                 runtime.canonical_sha256(collapsed),
             )
 
-    def test_arbitrary_hex_wrapping_case_unicode_and_empty_array(self) -> None:
+    def test_chunked_unicode_and_empty_array_survive(self) -> None:
         rows = [{"SettingKey": "A_B", "SettingValue": "Ω漢字"}]
-        payload = json.dumps(rows, ensure_ascii=False, separators=(",", ":"))
-        raw_hex = payload.encode("utf-16-le").hex()
-        for position in range(1, len(raw_hex)):
-            with self.subTest(position=position):
-                parsed = runtime.parse_snapshot_output(
-                    snapshot_envelope_from_json(
-                        payload,
-                        lowercase=bool(position % 2),
-                        wrap_at=(position,),
-                        newline="\r\n" if position % 2 else "\n",
-                    ),
-                    expected_table="dbo.ReleaseSettings",
-                )
-                self.assertEqual(parsed.parsed_value, rows)
+        parsed = runtime.parse_snapshot_output(
+            snapshot_chunked_envelope(rows),
+            expected_table="dbo.ReleaseSettings",
+        )
+        self.assertEqual(parsed.parsed_value, rows)
         empty = runtime.parse_snapshot_output(
-            snapshot_envelope([]),
+            snapshot_chunked_envelope([]),
             expected_table="dbo.FeatureFlags",
         )
         self.assertEqual(empty.parsed_value, [])
@@ -1282,6 +1401,10 @@ class CanonicalizationAndQueryTests(unittest.TestCase):
         self.assertEqual(observed, EXPECTED_TABLE_CATALOG)
 
     def test_fixed_snapshot_queries_are_explicit_and_deterministic(self) -> None:
+        chunk_type = f"varchar({runtime.SNAPSHOT_HEX_CHUNK_CHARACTERS})"
+        self.assertEqual(runtime.SNAPSHOT_HEX_CHUNK_CHARACTERS % 2, 0)
+        self.assertEqual((runtime.SNAPSHOT_HEX_CHUNK_CHARACTERS // 2) % 2, 1)
+        self.assertLess(runtime.SNAPSHOT_HEX_CHUNK_CHARACTERS, 80)
         for table_name, definition in runtime.TABLE_CATALOG.items():
             first = runtime.generate_snapshot_query(table_name)
             second = runtime.generate_snapshot_query(table_name)
@@ -1292,7 +1415,44 @@ class CanonicalizationAndQueryTests(unittest.TestCase):
             self.assertIn("DECLARE @snapshot nvarchar(max)", first)
             self.assertIn("DECLARE @payload varbinary(max)", first)
             self.assertIn("CONVERT(varbinary(max), COALESCE(@snapshot, N'[]'))", first)
+            self.assertIn("DECLARE @payload_hex varchar(max)", first)
             self.assertIn("CONVERT(varchar(max), @payload, 2)", first)
+            self.assertIn(f"[ProtocolRow] {chunk_type} NOT NULL", first)
+            self.assertIn(
+                f"CONVERT({chunk_type}, SUBSTRING(@payload_hex, @hex_offset + 1, "
+                f"{runtime.SNAPSHOT_HEX_CHUNK_CHARACTERS}))",
+                first,
+            )
+            self.assertIn(
+                f"SET @hex_offset += {runtime.SNAPSHOT_HEX_CHUNK_CHARACTERS};",
+                first,
+            )
+            self.assertIn(
+                "WHILE @hex_offset < DATALENGTH(@payload_hex)",
+                first,
+            )
+            self.assertEqual(
+                first.count(
+                    "INSERT INTO @snapshot_rows ([ChunkOrdinal], [ProtocolRow])"
+                ),
+                3,
+            )
+            self.assertIn(
+                "SELECT [ProtocolRow]\nFROM @snapshot_rows\nORDER BY [ChunkOrdinal];",
+                first,
+            )
+            displayed_select = first[first.rindex("SELECT [ProtocolRow]") :]
+            self.assertNotIn("(max)", displayed_select.lower())
+            self.assertNotIn("SELECT @payload_hex", first)
+            self.assertNotIn("+ CONVERT(varchar(max), @payload, 2)", first)
+            self.assertIn(
+                f"VALUES (@chunk_ordinal, '{runtime.SNAPSHOT_BEGIN}');",
+                first,
+            )
+            self.assertIn(
+                f"VALUES (@chunk_ordinal, '{runtime.SNAPSHOT_END}');",
+                first,
+            )
             self.assertIn("FOR JSON PATH, INCLUDE_NULL_VALUES", first)
             self.assertIn(
                 "SELECT " + ", ".join(f"[{column}]" for column in definition.columns),
@@ -1463,9 +1623,13 @@ class FutureCommandFactoryTests(unittest.TestCase):
             "-t", "30",
             "-h", "-1",
             "-w", "65535",
-            "-y", "0",
         )
         self.assertEqual(runtime.FutureCommandFactory.SQLCMD_SNAPSHOT_OPTIONS, expected_options)
+        self.assertEqual(runtime.FutureCommandFactory.sqlcmd_options(), expected_options)
+        master_options = runtime.FutureCommandFactory.sqlcmd_options("master")
+        expected_master = list(expected_options)
+        expected_master[expected_master.index("-d") + 1] = "master"
+        self.assertEqual(master_options, tuple(expected_master))
         expected = (
             "docker", "--context", runtime.FUTURE_DOCKER_CONTEXT,
             "exec", runtime.FUTURE_CONTAINER_NAME,
@@ -1479,8 +1643,12 @@ class FutureCommandFactoryTests(unittest.TestCase):
         self.assertEqual(argv, expected)
         for prohibited in ("-P", "--password", "-W", "-Y", "-Q"):
             self.assertNotIn(prohibited, argv)
-        self.assertEqual(argv.count("-y"), 1)
-        self.assertEqual(argv[argv.index("-y") + 1], "0")
+        for options in (expected_options, master_options, argv):
+            with self.subTest(options=options):
+                adjacent = tuple(zip(options, options[1:]))
+                self.assertIn(("-h", "-1"), adjacent)
+                self.assertNotIn("-y", options)
+                self.assertFalse("-h" in options and ("-y", "0") in adjacent)
         with self.assertRaises(runtime.RuntimeHarnessError):
             runtime.FutureCommandFactory.sqlcmd_snapshot_argv("dbo.NotApproved")
 

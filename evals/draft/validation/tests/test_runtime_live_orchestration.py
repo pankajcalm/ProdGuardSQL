@@ -575,14 +575,40 @@ class LiveOrchestrationTests(unittest.TestCase):
         self.assertNotIn("-v", docker_run)
         self.assertEqual(live.FUTURE_SQL_SERVER_IMAGE, docker_run[-1])
 
-        sqlcmd = live.ConcreteProductionAdapter._sqlcmd_argv(
-            database=live.FUTURE_DATABASE_NAME,
-            query="SET NOCOUNT ON; SELECT 1;",
-        )
-        self.assertIn("tcp:127.0.0.1,1433", sqlcmd)
-        self.assertNotIn("-P", sqlcmd)
-        self.assertIn(("-y", "0"), tuple(zip(sqlcmd, sqlcmd[1:])))
-        self.assertNotIn("LocalDB", " ".join(sqlcmd))
+        for database in (live.FUTURE_DATABASE_NAME, "master"):
+            with self.subTest(database=database):
+                commands = (
+                    live.ConcreteProductionAdapter._sqlcmd_argv(
+                        database=database,
+                        query="SET NOCOUNT ON; SELECT 1;",
+                    ),
+                    live.ConcreteProductionAdapter._sqlcmd_argv(
+                        database=database,
+                        input_path="/prodguard/queries/snapshot.sql",
+                    ),
+                )
+                for sqlcmd in commands:
+                    with self.subTest(database=database, input_option=sqlcmd[-2]):
+                        option_start = sqlcmd.index(live.FUTURE_SQLCMD_PATH) + 1
+                        input_option = "-Q" if "-Q" in sqlcmd else "-i"
+                        option_end = sqlcmd.index(input_option)
+                        observed_options = sqlcmd[option_start:option_end]
+                        shared_options = live.FutureCommandFactory.sqlcmd_options(database)
+                        self.assertEqual(observed_options, shared_options)
+                        if database == live.FUTURE_DATABASE_NAME:
+                            self.assertEqual(
+                                observed_options,
+                                live.FutureCommandFactory.SQLCMD_SNAPSHOT_OPTIONS,
+                            )
+                        adjacent = tuple(zip(observed_options, observed_options[1:]))
+                        self.assertIn(("-h", "-1"), adjacent)
+                        self.assertNotIn("-y", observed_options)
+                        self.assertFalse(
+                            "-h" in observed_options and ("-y", "0") in adjacent
+                        )
+                        self.assertIn("tcp:127.0.0.1,1433", sqlcmd)
+                        self.assertNotIn("-P", sqlcmd)
+                        self.assertNotIn("LocalDB", " ".join(sqlcmd))
         with self.assertRaises(live.AdapterOperationError):
             live.ConcreteProductionAdapter._sqlcmd_argv(
                 database="alternate",

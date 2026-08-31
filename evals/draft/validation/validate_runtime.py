@@ -246,6 +246,12 @@ FUTURE_DOCKER_HOST_ENV_ALLOWLIST = (
 
 SNAPSHOT_BEGIN = "__PRODGUARD_HEX_BEGIN__"
 SNAPSHOT_END = "__PRODGUARD_HEX_END__"
+# Each row carries 62 hexadecimal characters (31 payload bytes).  The even HEX
+# width keeps every SQL-side boundary byte-aligned, while the odd byte span
+# makes a missing full chunk fail UTF-16LE decoding.  The bounded column is tiny
+# beside ``-w 65535`` and conventional sqlcmd variable-column display widths,
+# so the protocol does not require ``-y 0``.
+SNAPSHOT_HEX_CHUNK_CHARACTERS = 62
 
 SNAPSHOT_OUTPUT_TYPE = "SNAPSHOT_HEX_UTF16LE_JSON"
 GENERIC_SECRET_MINIMUM_LENGTH = 8
@@ -1282,11 +1288,36 @@ def generate_snapshot_query(table_name: str) -> str:
         "    FOR JSON PATH, INCLUDE_NULL_VALUES\n"
         ");\n\n"
         "DECLARE @payload varbinary(max) =\n"
-        "    CONVERT(varbinary(max), COALESCE(@snapshot, N'[]'));\n\n"
-        "SELECT\n"
-        f"    N'{SNAPSHOT_BEGIN}'\n"
-        "    + CONVERT(varchar(max), @payload, 2)\n"
-        f"    + N'{SNAPSHOT_END}';\n"
+        "    CONVERT(varbinary(max), COALESCE(@snapshot, N'[]'));\n"
+        "DECLARE @payload_hex varchar(max) =\n"
+        "    CONVERT(varchar(max), @payload, 2);\n"
+        "DECLARE @snapshot_rows table\n"
+        "(\n"
+        "    [ChunkOrdinal] bigint NOT NULL PRIMARY KEY,\n"
+        f"    [ProtocolRow] varchar({SNAPSHOT_HEX_CHUNK_CHARACTERS}) NOT NULL\n"
+        ");\n"
+        "DECLARE @chunk_ordinal bigint = 0;\n"
+        "DECLARE @hex_offset bigint = 0;\n\n"
+        "INSERT INTO @snapshot_rows ([ChunkOrdinal], [ProtocolRow])\n"
+        f"VALUES (@chunk_ordinal, '{SNAPSHOT_BEGIN}');\n\n"
+        "SET @chunk_ordinal += 1;\n"
+        "WHILE @hex_offset < DATALENGTH(@payload_hex)\n"
+        "BEGIN\n"
+        "    INSERT INTO @snapshot_rows ([ChunkOrdinal], [ProtocolRow])\n"
+        "    VALUES\n"
+        "    (\n"
+        "        @chunk_ordinal,\n"
+        f"        CONVERT(varchar({SNAPSHOT_HEX_CHUNK_CHARACTERS}), "
+        f"SUBSTRING(@payload_hex, @hex_offset + 1, {SNAPSHOT_HEX_CHUNK_CHARACTERS}))\n"
+        "    );\n"
+        f"    SET @hex_offset += {SNAPSHOT_HEX_CHUNK_CHARACTERS};\n"
+        "    SET @chunk_ordinal += 1;\n"
+        "END;\n\n"
+        "INSERT INTO @snapshot_rows ([ChunkOrdinal], [ProtocolRow])\n"
+        f"VALUES (@chunk_ordinal, '{SNAPSHOT_END}');\n\n"
+        "SELECT [ProtocolRow]\n"
+        "FROM @snapshot_rows\n"
+        "ORDER BY [ChunkOrdinal];\n"
     )
 
 
@@ -4113,8 +4144,6 @@ class FutureCommandFactory:
         "-1",
         "-w",
         "65535",
-        "-y",
-        "0",
     )
     _PASSWORD_WRAPPER = (
         'test -n "${MSSQL_SA_PASSWORD:-}" && '
@@ -4128,6 +4157,20 @@ class FutureCommandFactory:
     SNAPSHOT_TIMEOUT_SECONDS = 45
     READINESS_LOGICAL_OPERATION = "container-readiness-poll"
     READINESS_QUERY_PURPOSE = "CONTAINER_READINESS_POLL"
+
+    @classmethod
+    def sqlcmd_options(cls, database: str = FUTURE_DATABASE_NAME) -> tuple[str, ...]:
+        """Derive every fixed sqlcmd option set from one shared definition."""
+
+        _require(
+            database in {"master", FUTURE_DATABASE_NAME},
+            "sqlcmd database is outside the fixed database boundary",
+        )
+        if database == FUTURE_DATABASE_NAME:
+            return cls.SQLCMD_SNAPSHOT_OPTIONS
+        options = list(cls.SQLCMD_SNAPSHOT_OPTIONS)
+        options[options.index("-d") + 1] = database
+        return tuple(options)
     READINESS_SCRIPT = (
         "test -f /var/opt/mssql/log/errorlog && "
         "grep -Fq 'SQL Server is now ready for client connections' "
@@ -4255,7 +4298,7 @@ class FutureCommandFactory:
             cls._PASSWORD_WRAPPER,
             "prodguard-sqlcmd",
             FUTURE_SQLCMD_PATH,
-            *cls.SQLCMD_SNAPSHOT_OPTIONS,
+            *cls.sqlcmd_options(),
             "-i",
             container_query,
         )
@@ -4272,7 +4315,7 @@ class FutureCommandFactory:
             cls._PASSWORD_WRAPPER,
             "prodguard-sqlcmd",
             FUTURE_SQLCMD_PATH,
-            *cls.SQLCMD_SNAPSHOT_OPTIONS,
+            *cls.sqlcmd_options(),
             "-i",
             f"{FUTURE_CONTAINER_ROOT}/cases/{case_id}/submitted.sql",
         )
@@ -4518,8 +4561,10 @@ def offline_self_check() -> None:
         _require("SELECT *" not in query.upper(), "Snapshot generator emitted SELECT *")
         _require(query.count(SNAPSHOT_BEGIN) == 1 and query.count(SNAPSHOT_END) == 1, "Snapshot generator sentinel count failed")
         _require(
-            "CONVERT(varchar(max), @payload, 2)" in query,
-            "Snapshot generator did not emit the fixed hexadecimal transport",
+            f"[ProtocolRow] varchar({SNAPSHOT_HEX_CHUNK_CHARACTERS}) NOT NULL" in query
+            and f"CONVERT(varchar({SNAPSHOT_HEX_CHUNK_CHARACTERS}), SUBSTRING(@payload_hex" in query
+            and "SELECT [ProtocolRow]\nFROM @snapshot_rows\nORDER BY [ChunkOrdinal];" in query,
+            "Snapshot generator did not emit bounded, ordinal-ordered hexadecimal rows",
         )
         empty_payload = b"[\x00]\x00".hex().upper()
         parsed = parse_snapshot_output(
@@ -4556,9 +4601,19 @@ def offline_self_check() -> None:
     _require(identity["variant"] == "ODBC", "sqlcmd variant self-check failed")
     _require(all(identity["supported_options"].values()), "sqlcmd option self-check failed")
 
+    _require(
+        0 < SNAPSHOT_HEX_CHUNK_CHARACTERS < 65535
+        and SNAPSHOT_HEX_CHUNK_CHARACTERS % 2 == 0,
+        "Snapshot HEX chunk width must be bounded below -w 65535 and byte-aligned",
+    )
     options = FutureCommandFactory.SQLCMD_SNAPSHOT_OPTIONS
     _require("-P" not in options and "-W" not in options and "-Y" not in options, "Unsafe or incompatible sqlcmd option is present")
-    _require(options.count("-y") == 1 and options[options.index("-y") + 1] == "0", "sqlcmd -y 0 invariant failed")
+    _require(
+        options.count("-h") == 1
+        and options[options.index("-h") + 1] == "-1"
+        and "-y" not in options,
+        "Observed sqlcmd mutual-exclusion rule for -h and -y 0 is violated",
+    )
     _require(FUTURE_SQL_IDENTITY == "sa", "Future corpus identity drifted from the approved SA-only design")
 
 
