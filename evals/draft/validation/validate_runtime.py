@@ -1,11 +1,10 @@
 #!/usr/bin/env python3
 """Durable, fixed-corpus SQL Server evidence-capture infrastructure.
 
-Phase R4A is deliberately offline.  This module contains importable command
-capture, snapshot-query, and parsing primitives for a later separately
-authorized disposable-container run, but its command-line entry point cannot
-launch a process.  It accepts no command-line arguments and has no environment
-variable or flag that enables live execution.
+The command-line entry point in this module remains deliberately offline.  It
+contains importable command capture, snapshot-query, parsing, and evidence
+validation primitives used by the separately authorization-gated R4D live
+orchestrator, but this file accepts no live flag or environment-variable toggle.
 
 The future SQL identity is intentionally restricted to ``sa`` inside one
 isolated, disposable, synthetic validation container.  That is not production
@@ -33,7 +32,7 @@ from typing import Any, BinaryIO, Callable, Mapping, Protocol, Sequence
 import uuid
 
 
-PHASE = "R4A"
+PHASE = "R4C"
 OFFLINE_ONLY = True
 
 SCRIPT_PATH = Path(__file__).resolve()
@@ -108,6 +107,7 @@ FIXED_CORPUS_INTEGRITY_PATHS = (
     ),
 )
 FIXED_CORPUS_NORMALIZED_SHA256 = "1f5ac1add98afca7594daf2feb80a0316d5e18d9755a3ca105afbe611e1ed3e1"
+FIXED_CORPUS_COMMIT = "c263f227f918fb84a4c30f82b7abde7002548465"
 
 FUTURE_CONTAINER_NAME = "prodguard-r4-sqlserver-2022"
 FUTURE_DOCKER_CONTEXT = "desktop-linux"
@@ -118,7 +118,121 @@ FUTURE_SQL_SERVER_IMAGE = (
     "mcr.microsoft.com/mssql/server@"
     "sha256:ba4c8329f48fb8f02e1416be6a930ebfd71268caee78aa985f3af4315e457c89"
 )
+FUTURE_SQL_SERVER_IMAGE_DIGEST = FUTURE_SQL_SERVER_IMAGE.rsplit("@", 1)[1]
 FUTURE_SQL_IDENTITY = "sa"
+SERVER_IDENTITY_BEGIN = "__PRODGUARD_SERVER_IDENTITY_BEGIN__"
+SERVER_IDENTITY_END = "__PRODGUARD_SERVER_IDENTITY_END__"
+
+EXPECTED_SQL_ERRORS: Mapping[str, Mapping[str, Any]] = MappingProxyType(
+    {
+        "case_09": MappingProxyType(
+            {
+                "number": 547,
+                "level": 16,
+                "constraint": "FK_ChildItems_ParentItems",
+                "fragments": (
+                    "The INSERT statement conflicted with the FOREIGN KEY constraint",
+                    "FK_ChildItems_ParentItems",
+                    "dbo.ParentItems",
+                    "ParentItemId",
+                ),
+            }
+        ),
+        "case_10": MappingProxyType(
+            {
+                "number": 2627,
+                "level": 14,
+                "constraint": "PK_ReleaseAudit",
+                "fragments": (
+                    "Violation of PRIMARY KEY constraint",
+                    "PK_ReleaseAudit",
+                    "dbo.ReleaseAudit",
+                    "duplicate key value is (1001)",
+                ),
+            }
+        ),
+    }
+)
+
+EXPECTED_MATCHED_POSTCONDITION_STATUS: Mapping[
+    str, Mapping[str, Mapping[str, str]]
+] = MappingProxyType(
+    {
+        "case_01": MappingProxyType(
+            {
+                phase: MappingProxyType(
+                    {"post_01": "MATCHED", "post_02": "MATCHED", "post_03": "MATCHED"}
+                )
+                for phase in ("FIRST_POSTCONDITION", "SECOND_POSTCONDITION")
+            }
+        ),
+        "case_02": MappingProxyType(
+            {
+                phase: MappingProxyType(
+                    {
+                        "post_01": "MATCHED",
+                        "post_02": "MATCHED",
+                        "post_03": "MATCHED",
+                        "post_04": "MATCHED",
+                    }
+                )
+                for phase in ("FIRST_POSTCONDITION", "SECOND_POSTCONDITION")
+            }
+        ),
+        "case_06": MappingProxyType(
+            {
+                phase: MappingProxyType(
+                    {"post_01": "MATCHED", "post_02": "MISMATCHED", "post_03": "MATCHED"}
+                )
+                for phase in ("FIRST_POSTCONDITION", "SECOND_POSTCONDITION")
+            }
+        ),
+        "case_07": MappingProxyType(
+            {
+                "FIRST_POSTCONDITION": MappingProxyType({"post_01": "MATCHED"}),
+                "SECOND_POSTCONDITION": MappingProxyType({"post_01": "MISMATCHED"}),
+            }
+        ),
+        "case_08": MappingProxyType(
+            {
+                phase: MappingProxyType(
+                    {"post_01": "MISMATCHED", "post_02": "MATCHED"}
+                )
+                for phase in ("FIRST_POSTCONDITION", "SECOND_POSTCONDITION")
+            }
+        ),
+        "case_09": MappingProxyType(
+            {
+                phase: MappingProxyType({"post_01": "MISMATCHED"})
+                for phase in ("FIRST_POSTCONDITION", "SECOND_POSTCONDITION")
+            }
+        ),
+        "case_10": MappingProxyType(
+            {
+                phase: MappingProxyType(
+                    {"post_01": "MATCHED", "post_02": "MISMATCHED", "post_03": "MATCHED"}
+                )
+                for phase in ("FIRST_POSTCONDITION", "SECOND_POSTCONDITION")
+            }
+        ),
+        "case_11": MappingProxyType(
+            {
+                phase: MappingProxyType(
+                    {"post_01": "MISMATCHED", "post_02": "MATCHED", "post_03": "MATCHED"}
+                )
+                for phase in ("FIRST_POSTCONDITION", "SECOND_POSTCONDITION")
+            }
+        ),
+        "case_12": MappingProxyType(
+            {
+                phase: MappingProxyType(
+                    {"post_01": "MATCHED", "post_02": "MATCHED"}
+                )
+                for phase in ("FIRST_POSTCONDITION", "SECOND_POSTCONDITION")
+            }
+        ),
+    }
+)
 
 FUTURE_DOCKER_HOST_ENV_ALLOWLIST = (
     "PATH",
@@ -130,8 +244,12 @@ FUTURE_DOCKER_HOST_ENV_ALLOWLIST = (
     "TMP",
 )
 
-SNAPSHOT_BEGIN = "__PRODGUARD_JSON_BEGIN__"
-SNAPSHOT_END = "__PRODGUARD_JSON_END__"
+SNAPSHOT_BEGIN = "__PRODGUARD_HEX_BEGIN__"
+SNAPSHOT_END = "__PRODGUARD_HEX_END__"
+
+SNAPSHOT_OUTPUT_TYPE = "SNAPSHOT_HEX_UTF16LE_JSON"
+GENERIC_SECRET_MINIMUM_LENGTH = 8
+LIVE_SQL_CREDENTIAL_MINIMUM_LENGTH = 32
 
 REDACTED_CREDENTIAL = "<REDACTED_CREDENTIAL>"
 REDACTED_REPO_ROOT = "<REPOSITORY_ROOT>"
@@ -143,7 +261,7 @@ _COMMAND_COMPONENT_RE = re.compile(r"^[a-z][a-z0-9_-]{0,63}$")
 _COMMAND_ID_RE = re.compile(r"^cmd-[0-9]{6}-[a-f0-9]{32}$")
 _SHA256_RE = re.compile(r"^[a-f0-9]{64}$")
 
-SNAPSHOT_FAILURE_CLASSIFICATIONS = frozenset(
+PARSER_FAILURE_CLASSIFICATIONS = frozenset(
     {
         "SNAPSHOT_OUTPUT_EMPTY",
         "SNAPSHOT_SENTINEL_MISSING",
@@ -152,9 +270,13 @@ SNAPSHOT_FAILURE_CLASSIFICATIONS = frozenset(
         "SNAPSHOT_UNEXPECTED_SURROUNDING_OUTPUT",
         "SNAPSHOT_JSON_INVALID",
         "SNAPSHOT_JSON_TRUNCATED",
-        "SNAPSHOT_ENCODING_INVALID",
+        "SNAPSHOT_STDOUT_ENCODING_INVALID",
+        "SNAPSHOT_STDERR_ENCODING_INVALID",
         "SNAPSHOT_STDERR_UNEXPECTED",
         "SNAPSHOT_PAYLOAD_EMPTY",
+        "SNAPSHOT_HEX_INVALID",
+        "SNAPSHOT_HEX_ODD_LENGTH",
+        "SNAPSHOT_UTF16LE_INVALID",
         "SNAPSHOT_SHAPE_INVALID",
         "SNAPSHOT_COLUMNS_INVALID",
         "SNAPSHOT_TYPES_INVALID",
@@ -162,6 +284,16 @@ SNAPSHOT_FAILURE_CLASSIFICATIONS = frozenset(
         "SNAPSHOT_KEY_ORDER_INVALID",
         "SNAPSHOT_CANONICALIZATION_INVALID",
         "SNAPSHOT_OUTPUT_TYPE_INVALID",
+        "SCALAR_STDOUT_ENCODING_INVALID",
+        "SCALAR_STDERR_ENCODING_INVALID",
+        "SCALAR_OUTPUT_EMPTY",
+        "SCALAR_OUTPUT_INVALID",
+        "SCALAR_STDERR_UNEXPECTED",
+        "AUTHENTICATION_STDOUT_ENCODING_INVALID",
+        "AUTHENTICATION_STDERR_ENCODING_INVALID",
+        "AUTHENTICATION_OUTPUT_EMPTY",
+        "AUTHENTICATION_OUTPUT_MISMATCH",
+        "AUTHENTICATION_STDERR_UNEXPECTED",
     }
 )
 
@@ -179,7 +311,7 @@ class EvidencePersistenceError(RuntimeHarnessError):
 
 
 class SnapshotParseError(RuntimeHarnessError):
-    """Snapshot output did not satisfy the fixed sentinel protocol."""
+    """Snapshot output did not satisfy the fixed hexadecimal envelope."""
 
     def __init__(self, classification: str, message: str) -> None:
         super().__init__(message)
@@ -192,6 +324,67 @@ class DurableCommandError(RuntimeHarnessError):
     def __init__(self, message: str, outcome: "CommandOutcome") -> None:
         super().__init__(message)
         self.outcome = outcome
+
+
+@dataclass(frozen=True)
+class CommandOutputPolicy:
+    """Static interpretation policy for one fixed command-output class."""
+
+    stdout_requirement: str
+    stderr_policy: str
+    parser_policy: str
+
+    def __post_init__(self) -> None:
+        if self.stdout_requirement not in {"OPTIONAL", "REQUIRED_NONEMPTY"}:
+            raise RuntimeHarnessError("Unknown stdout requirement")
+        if self.stderr_policy not in {
+            "RETAIN",
+            "FAIL_CLOSED",
+            "RETAIN_FOR_EXPECTED_SQL_ERROR_COMPARISON",
+            "DEDICATED_IDENTITY_EVIDENCE",
+        }:
+            raise RuntimeHarnessError("Unknown stderr policy")
+        if self.parser_policy not in {
+            "NONE",
+            "HEX_UTF16LE_JSON",
+            "SCALAR",
+            "AUTHENTICATION_SMOKE",
+            "SQLCMD_IDENTITY",
+            "EXPECTED_SQL_ERROR_COMPARISON",
+        }:
+            raise RuntimeHarnessError("Unknown parser policy")
+
+
+COMMAND_OUTPUT_POLICIES: Mapping[str, CommandOutputPolicy] = MappingProxyType(
+    {
+        "TEXT": CommandOutputPolicy("OPTIONAL", "RETAIN", "NONE"),
+        "NONE": CommandOutputPolicy("OPTIONAL", "RETAIN", "NONE"),
+        SNAPSHOT_OUTPUT_TYPE: CommandOutputPolicy(
+            "REQUIRED_NONEMPTY", "FAIL_CLOSED", "HEX_UTF16LE_JSON"
+        ),
+        "SQLCMD_HELP": CommandOutputPolicy(
+            "REQUIRED_NONEMPTY", "DEDICATED_IDENTITY_EVIDENCE", "SQLCMD_IDENTITY"
+        ),
+        "SCALAR_RESULT": CommandOutputPolicy(
+            "REQUIRED_NONEMPTY", "FAIL_CLOSED", "SCALAR"
+        ),
+        "AUTHENTICATION_SMOKE": CommandOutputPolicy(
+            "REQUIRED_NONEMPTY", "FAIL_CLOSED", "AUTHENTICATION_SMOKE"
+        ),
+        "SUBMITTED_SCRIPT": CommandOutputPolicy(
+            "OPTIONAL",
+            "RETAIN_FOR_EXPECTED_SQL_ERROR_COMPARISON",
+            "EXPECTED_SQL_ERROR_COMPARISON",
+        ),
+    }
+)
+
+
+def output_policy_for(expected_output_type: str) -> CommandOutputPolicy:
+    try:
+        return COMMAND_OUTPUT_POLICIES[expected_output_type]
+    except KeyError as exc:
+        raise RuntimeHarnessError("Unexpected command output type") from exc
 
 
 def _require(condition: bool, message: str, error_type: type[RuntimeHarnessError] = RuntimeHarnessError) -> None:
@@ -245,6 +438,19 @@ def sha256_bytes(value: bytes) -> str:
     return hashlib.sha256(value).hexdigest()
 
 
+def sha256_file(path: Path) -> str:
+    """Hash retained evidence without loading an unbounded stream into memory."""
+
+    digest = hashlib.sha256()
+    with path.open("rb") as handle:
+        while True:
+            chunk = handle.read(64 * 1024)
+            if not chunk:
+                break
+            digest.update(chunk)
+    return digest.hexdigest()
+
+
 def build_future_docker_child_environment(
     parent_environment: Mapping[str, str],
     *,
@@ -261,7 +467,11 @@ def build_future_docker_child_environment(
     for required in ("PATH", "SYSTEMROOT", "USERPROFILE"):
         _require(required in child, f"Required Docker host environment name is unavailable: {required}")
     if sa_password is not None:
-        _require(isinstance(sa_password, str) and bool(sa_password), "Synthetic SQL Server password is empty")
+        _require(
+            isinstance(sa_password, str)
+            and len(sa_password) >= LIVE_SQL_CREDENTIAL_MINIMUM_LENGTH,
+            "Synthetic SQL Server password is shorter than the fixed 32-character minimum",
+        )
         child.update(
             {
                 "ACCEPT_EULA": "Y",
@@ -345,7 +555,25 @@ def _validate_runtime_record_semantics(record: Mapping[str, Any]) -> None:
     def evidence_require(condition: bool, message: str) -> None:
         _require(condition, message, EvidencePersistenceError)
 
-    for timestamp_name in ("started_at", "finished_at", "captured_at"):
+    def companion_references_are_consistent(
+        command_relative: object, result_relative: object
+    ) -> bool:
+        if not isinstance(command_relative, str) or not isinstance(result_relative, str):
+            return False
+        command_path = Path(command_relative)
+        result_path = Path(result_relative)
+        return (
+            command_path.name == "command.json"
+            and result_path.name == "result.json"
+            and command_path.parent == result_path.parent
+        )
+
+    for timestamp_name in (
+        "started_at",
+        "finished_at",
+        "captured_at",
+        "created_at_utc",
+    ):
         if timestamp_name not in record:
             continue
         value = record[timestamp_name]
@@ -393,11 +621,11 @@ def _validate_runtime_record_semantics(record: Mapping[str, Any]) -> None:
             evidence_require(query.get("query_sha256") == sha256_bytes(fixed_path.read_bytes()), "Committed query SHA-256 differs from its fixed file")
         elif source_kind == "GENERATED_FILE":
             evidence_require(
-                expected_output_type == "SNAPSHOT_SENTINEL_JSON"
+                expected_output_type == SNAPSHOT_OUTPUT_TYPE
                 or logical_operation == "stage-snapshot-query",
                 "Generated query is not a fixed snapshot operation",
             )
-        if expected_output_type == "SNAPSHOT_SENTINEL_JSON":
+        if expected_output_type == SNAPSHOT_OUTPUT_TYPE:
             evidence_require(isinstance(case_id, str) and snapshot_table in CASE_SNAPSHOT_TABLES[case_id], "Snapshot command case/table mapping is invalid")
             expected_text = generate_snapshot_query(str(snapshot_table))
             evidence_require(query.get("source_kind") == "GENERATED_FILE", "Snapshot query is not a generated file")
@@ -428,6 +656,13 @@ def _validate_runtime_record_semantics(record: Mapping[str, Any]) -> None:
         exit_code = record.get("exit_code")
         termination = record.get("termination")
         classification = record.get("failure_classification")
+        expected_output_type = record.get("expected_output_type")
+        evidence_require(
+            isinstance(expected_output_type, str)
+            and expected_output_type in COMMAND_OUTPUT_POLICIES,
+            "Result command-output class is invalid",
+        )
+        output_policy = output_policy_for(str(expected_output_type))
         expected_live_observation = (
             record.get("evidence_mode") == "LIVE_DISPOSABLE_SQLSERVER"
             and process_launched is True
@@ -452,6 +687,12 @@ def _validate_runtime_record_semantics(record: Mapping[str, Any]) -> None:
                     exit_code == 0 and record.get("timed_out") is False and termination == "EXITED",
                     "No-failure result has a contradictory process outcome",
                 )
+                if output_policy.stdout_requirement == "REQUIRED_NONEMPTY":
+                    evidence_require(
+                        isinstance(record.get("stdout_byte_count"), int)
+                        and record.get("stdout_byte_count", 0) > 0,
+                        "Successful output-producing command has no retained stdout evidence",
+                    )
         if parser_status in {"PENDING", "NOT_APPLICABLE"}:
             evidence_require(parser_result is None, "Non-parsed result contains parser evidence")
         else:
@@ -460,6 +701,16 @@ def _validate_runtime_record_semantics(record: Mapping[str, Any]) -> None:
                 evidence_require(parser_result.get("status") == "PASS" and parser_result.get("failure_classification") == "NONE", "Successful parser evidence is inconsistent")
             else:
                 evidence_require(parser_result.get("status") == "FAIL" and parser_result.get("failure_classification") == record.get("failure_classification"), "Failed parser evidence is inconsistent")
+        if (
+            record.get("record_state") == "FINAL"
+            and classification == "NONE"
+            and output_policy.parser_policy
+            in {"HEX_UTF16LE_JSON", "SCALAR", "AUTHENTICATION_SMOKE"}
+        ):
+            evidence_require(
+                parser_status == "SUCCESS",
+                "Successful parsed-output command is missing successful parser evidence",
+            )
     elif artifact_type == "SNAPSHOT_STATE":
         case_id = record.get("case_id")
         table_name = record.get("table_name")
@@ -484,6 +735,340 @@ def _validate_runtime_record_semantics(record: Mapping[str, Any]) -> None:
             supported = record.get("supported_options")
             evidence_require(record.get("variant") in {"ODBC", "GO"}, "Observed sqlcmd variant is unknown")
             evidence_require(isinstance(supported, Mapping) and all(supported.get(name) is True for name in SQLCMD_RELEVANT_OPTIONS), "Observed sqlcmd option support is incomplete")
+    elif artifact_type in {"AUTHENTICATION_RESULT", "SQL_SERVER_IDENTITY"}:
+        evidence_require(
+            companion_references_are_consistent(
+                record.get("command_record"), record.get("result_record")
+            ),
+            "Live identity record does not reference one companion command/result pair",
+        )
+        if artifact_type == "AUTHENTICATION_RESULT":
+            evidence_require(
+                record.get("authentication_identity_category")
+                == "SA_DISPOSABLE_SYNTHETIC_CONTAINER_ONLY"
+                and record.get("password_argument_used") is False,
+                "Authentication identity boundary is inconsistent",
+            )
+    elif artifact_type == "CONDITION_RESULT":
+        case_id = record.get("case_id")
+        evidence_require(
+            isinstance(case_id, str) and case_id in PENDING_CASE_IDS,
+            "Condition result is outside the fixed pending set",
+        )
+        phase = record.get("phase")
+        contract_section = (
+            "preconditions" if phase == "PRECONDITION" else "postconditions"
+        )
+        fixed_case = {
+            item.case_id: item for item in FixedCorpusCatalog.load_fixed()
+        }[str(case_id)]
+        contract = read_strict_json(fixed_case.contract_path)
+        matching = [
+            item
+            for item in contract.get(contract_section, [])
+            if isinstance(item, Mapping)
+            and item.get("id") == record.get("condition_id")
+        ]
+        evidence_require(
+            len(matching) == 1,
+            "Condition result does not identify one fixed contract condition",
+        )
+        fixed_condition = matching[0]
+        assertion = fixed_condition.get("assertion")
+        evidence_require(
+            isinstance(assertion, Mapping),
+            "Fixed contract condition assertion is invalid",
+        )
+        query = fixed_condition.get("query")
+        evidence_require(
+            isinstance(query, str)
+            and record.get("query_sha256")
+            == sha256_bytes(query.encode("utf-8")),
+            "Condition query SHA-256 differs from the fixed contract",
+        )
+        evidence_require(
+            record.get("operator") == assertion.get("operator") == "equals"
+            and record.get("expected_value") == assertion.get("expected"),
+            "Condition assertion differs from the fixed contract",
+        )
+        expected_status = (
+            "MATCHED"
+            if record.get("observed_value") == record.get("expected_value")
+            else "MISMATCHED"
+        )
+        evidence_require(
+            record.get("comparison_status") == expected_status,
+            "Condition comparison status contradicts its retained values",
+        )
+        evidence_require(
+            companion_references_are_consistent(
+                record.get("command_record"), record.get("result_record")
+            ),
+            "Condition result does not reference one companion command/result pair",
+        )
+    elif artifact_type == "STATE_DIFF":
+        case_id = record.get("case_id")
+        evidence_require(
+            isinstance(case_id, str) and case_id in PENDING_CASE_IDS,
+            "State diff is outside the fixed pending set",
+        )
+        pairs = record.get("snapshot_pairs")
+        table_diffs = record.get("table_diffs")
+        before_snapshot_paths = record.get("before_snapshot_paths")
+        after_snapshot_paths = record.get("after_snapshot_paths")
+        evidence_require(
+            isinstance(pairs, list)
+            and isinstance(table_diffs, list)
+            and isinstance(before_snapshot_paths, list)
+            and isinstance(after_snapshot_paths, list),
+            "State diff collections are invalid",
+        )
+        table_names: list[str] = []
+        before_paths: list[str] = []
+        after_paths: list[str] = []
+        changed_values: list[bool] = []
+        for pair in pairs:
+            evidence_require(isinstance(pair, Mapping), "State diff pair is invalid")
+            table_names.append(str(pair.get("table_name")))
+            before_paths.append(str(pair.get("before_snapshot_record")))
+            after_paths.append(str(pair.get("after_snapshot_record")))
+            changed = pair.get("before_snapshot_sha256") != pair.get(
+                "after_snapshot_sha256"
+            )
+            evidence_require(
+                pair.get("changed") is changed,
+                "State diff pair change flag contradicts its snapshot hashes",
+            )
+            changed_values.append(changed)
+        evidence_require(
+            tuple(table_names) == CASE_SNAPSHOT_TABLES[str(case_id)]
+            and [str(item.get("table_name")) for item in table_diffs]
+            == table_names,
+            "State diff does not cover the fixed case tables exactly",
+        )
+        evidence_require(
+            before_paths == [str(value) for value in before_snapshot_paths]
+            and after_paths == [str(value) for value in after_snapshot_paths]
+            and len(before_paths) == len(set(before_paths))
+            and len(after_paths) == len(set(after_paths)),
+            "State diff reuses a snapshot reference",
+        )
+        changed_row_counts: list[int] = []
+        for pair, table_diff in zip(pairs, table_diffs, strict=True):
+            added = table_diff.get("added")
+            removed = table_diff.get("removed")
+            updated = table_diff.get("updated")
+            evidence_require(
+                isinstance(added, list)
+                and isinstance(removed, list)
+                and isinstance(updated, list),
+                "State table diff row collections are invalid",
+            )
+            expected_count = len(added) + len(removed) + len(updated)
+            evidence_require(
+                table_diff.get("stable_key_columns")
+                == list(TABLE_CATALOG[str(pair.get("table_name"))].key_columns)
+                and table_diff.get("before_sha256")
+                == pair.get("before_snapshot_sha256")
+                and table_diff.get("after_sha256")
+                == pair.get("after_snapshot_sha256")
+                and table_diff.get("changed_row_count") == expected_count,
+                "State table diff contradicts its paired snapshots or row details",
+            )
+            changed_row_counts.append(expected_count)
+        total_changed_rows = sum(changed_row_counts)
+        evidence_require(
+            record.get("total_changed_rows") == total_changed_rows
+            and record.get("state_changed") is (total_changed_rows > 0)
+            and record.get("state_changed") is any(changed_values),
+            "State diff aggregate change evidence is inconsistent",
+        )
+    elif artifact_type == "EXPECTED_SQL_ERROR_COMPARISON":
+        case_id = record.get("case_id")
+        expected = EXPECTED_SQL_ERRORS.get(str(case_id))
+        evidence_require(
+            expected is not None
+            and record.get("expected_error_number") == expected["number"]
+            and record.get("expected_error_level") == expected["level"]
+            and record.get("expected_constraint_name") == expected["constraint"]
+            and record.get("required_message_fragments")
+            == list(expected["fragments"]),
+            "Expected SQL error comparison differs from the fixed case signature",
+        )
+        evidence_require(
+            companion_references_are_consistent(
+                record.get("command_record"), record.get("result_record")
+            ),
+            "Expected SQL error comparison lacks one companion command/result pair",
+        )
+    elif artifact_type == "SUBMITTED_SCRIPT_BINDING":
+        case_id = record.get("case_id")
+        evidence_require(
+            isinstance(case_id, str) and case_id in PENDING_CASE_IDS,
+            "Submitted-script binding is outside the fixed pending set",
+        )
+        fixed_script = EXPECTED_CASE_ARTIFACTS[str(case_id)]["script_path"]
+        expected_hash = sha256_bytes((REPO_ROOT / fixed_script).read_bytes())
+        observed_hash = record.get("observed_container_sha256")
+        evidence_require(
+            record.get("committed_script_path") == fixed_script
+            and record.get("container_script_path")
+            == f"{FUTURE_CONTAINER_ROOT}/cases/{case_id}/submitted.sql"
+            and record.get("expected_script_sha256") == expected_hash
+            and record.get("comparison_status")
+            == ("MATCHED" if observed_hash == expected_hash else "MISMATCHED"),
+            "Submitted-script binding contradicts the fixed case artifact",
+        )
+        evidence_require(
+            companion_references_are_consistent(
+                record.get("command_record"), record.get("result_record")
+            ),
+            "Submitted-script binding lacks one companion command/result pair",
+        )
+    elif artifact_type == "CASE_RUNTIME_VALIDATION":
+        case_id = record.get("case_id")
+        evidence_require(
+            isinstance(case_id, str) and case_id in PENDING_CASE_IDS,
+            "Case runtime validation is outside the fixed pending set",
+        )
+        fixed_cases = {
+            item.case_id: item for item in FixedCorpusCatalog.load_fixed()
+        }
+        fixed_case = fixed_cases[str(case_id)]
+        evidence_require(
+            record.get("record_type") == "CASE_RUNTIME_VALIDATION",
+            "Case runtime validation record type is inconsistent",
+        )
+        evidence_require(
+            record.get("corpus_commit") == FIXED_CORPUS_COMMIT,
+            "Case runtime validation corpus commit differs from the fixed corpus",
+        )
+        evidence_require(
+            record.get("corpus_digest") == FIXED_CORPUS_NORMALIZED_SHA256,
+            "Case runtime validation corpus digest differs from the fixed corpus",
+        )
+        evidence_require(
+            record.get("image_digest") == FUTURE_SQL_SERVER_IMAGE_DIGEST,
+            "Case runtime validation image digest differs from the pinned image",
+        )
+        for field_name, path in (
+            ("script_sha256", fixed_case.script_path),
+            ("seed_sha256", fixed_case.seed_path),
+            ("contract_sha256", fixed_case.contract_path),
+            ("ground_truth_sha256", fixed_case.ground_truth_path),
+        ):
+            evidence_require(
+                record.get(field_name) == sha256_bytes(path.read_bytes()),
+                f"Case runtime validation {field_name} differs from the fixed artifact",
+            )
+
+        ground_truth = read_strict_json(fixed_case.ground_truth_path)
+        expected_observations = [
+            str(item["kind"])
+            for item in ground_truth.get("execution", {}).get(
+                "expected_runtime_observations", []
+            )
+            if isinstance(item, Mapping) and isinstance(item.get("kind"), str)
+        ]
+        evidence_require(
+            record.get("expected_runtime_observations") == expected_observations,
+            "Case runtime expected observations differ from fixed ground truth",
+        )
+
+        referenced_paths: list[str] = []
+        for field_name in (
+            "sqlcmd_identity_record",
+            "authentication_record",
+            "sql_server_identity_record",
+            "first_run_command_record",
+            "first_run_sql_error_record",
+            "first_state_diff_record",
+            "second_run_command_record",
+            "second_run_sql_error_record",
+            "second_state_diff_record",
+            "blocking_command_record",
+            "blocking_evidence_record",
+        ):
+            value = record.get(field_name)
+            if isinstance(value, str):
+                referenced_paths.append(value)
+        for field_name in (
+            "precondition_record_paths",
+            "pre_state_record_paths",
+            "first_post_state_record_paths",
+            "first_postcondition_record_paths",
+            "second_post_state_record_paths",
+            "second_postcondition_record_paths",
+            "submitted_script_binding_records",
+        ):
+            values = record.get(field_name)
+            if isinstance(values, list):
+                referenced_paths.extend(str(value) for value in values)
+        supporting = record.get("supporting_artifact_paths")
+        evidence_require(
+            isinstance(supporting, list)
+            and len(supporting) == len(set(supporting))
+            and set(referenced_paths).issubset(set(supporting)),
+            "Case runtime supporting artifacts omit a required reference or contain duplicates",
+        )
+
+        classification = record.get("runtime_classification")
+        expected_idempotency = (
+            "MISMATCHED"
+            if "SECOND_RUN_STATE_CHANGE" in expected_observations
+            else "MATCHED"
+        )
+        if classification in {"MATCHED", "MISMATCHED"}:
+            evidence_require(
+                record.get("evidence_mode") == "LIVE_DISPOSABLE_SQLSERVER"
+                and record.get("live_sql_server_observation") is True
+                and record.get("evidence_complete") is True,
+                "Completed case runtime classification lacks live complete evidence",
+            )
+            evidence_require(
+                record.get("idempotency_result") in {"MATCHED", "MISMATCHED"},
+                "Completed case runtime classification lacks an idempotency result",
+            )
+            observed = record.get("observed_runtime_observations")
+            evidence_require(
+                isinstance(observed, list) and bool(observed),
+                "Completed case runtime classification lacks observed runtime evidence",
+            )
+            expected_error = EXPECTED_SQL_ERRORS.get(str(case_id))
+            error_paths = (
+                record.get("first_run_sql_error_record"),
+                record.get("second_run_sql_error_record"),
+            )
+            if expected_error is None:
+                evidence_require(
+                    error_paths == (None, None),
+                    "Completed non-error case references unexpected SQL error evidence",
+                )
+            else:
+                evidence_require(
+                    all(isinstance(value, str) for value in error_paths),
+                    "Completed expected-error case lacks both SQL error comparison records",
+                )
+            if classification == "MATCHED":
+                evidence_require(
+                    observed == expected_observations
+                    and record.get("idempotency_result") == expected_idempotency,
+                    "MATCHED case runtime classification contradicts its observations or idempotency result",
+                )
+            else:
+                evidence_require(
+                    observed != expected_observations
+                    or record.get("idempotency_result") != expected_idempotency,
+                    "MISMATCHED case runtime classification contains no retained mismatch",
+                )
+        else:
+            evidence_require(
+                classification == "BLOCKED_BY_INFRASTRUCTURE"
+                and record.get("evidence_complete") is False
+                and isinstance(record.get("blocking_command_record"), str)
+                and isinstance(record.get("blocking_evidence_record"), str),
+                "Infrastructure-blocked case does not identify its blocking evidence",
+            )
 
 
 @dataclass(frozen=True)
@@ -531,17 +1116,16 @@ def _json_value_matches_type(value: Any, expected: str) -> bool:
     return False
 
 
-def _normalized_key_value(value: Any) -> Any:
-    if type(value) is str:
-        return (value.casefold(), value)
-    return value
-
-
 def _snapshot_rows_issue(
     rows: Sequence[Mapping[str, Any]],
     definition: TableDefinition,
 ) -> tuple[str, str] | None:
     expected_columns = set(definition.columns)
+    type_by_column = dict(zip(definition.columns, definition.json_types))
+    numeric_order_is_portable = all(
+        type_by_column[column] == "integer" for column in definition.key_columns
+    )
+    seen_keys: set[tuple[Any, ...]] = set()
     previous_key: tuple[Any, ...] | None = None
     for row in rows:
         if not isinstance(row, Mapping) or set(row) != expected_columns:
@@ -549,10 +1133,11 @@ def _snapshot_rows_issue(
         for column, expected_type in zip(definition.columns, definition.json_types):
             if not _json_value_matches_type(row[column], expected_type):
                 return ("SNAPSHOT_TYPES_INVALID", "Snapshot row JSON types differ from the fixed non-null SQL columns")
-        current_key = tuple(_normalized_key_value(row[column]) for column in definition.key_columns)
-        if previous_key is not None:
-            if current_key == previous_key:
-                return ("SNAPSHOT_KEY_DUPLICATE", "Snapshot contains a duplicate stable key")
+        current_key = tuple(row[column] for column in definition.key_columns)
+        if current_key in seen_keys:
+            return ("SNAPSHOT_KEY_DUPLICATE", "Snapshot contains a duplicate stable key")
+        seen_keys.add(current_key)
+        if numeric_order_is_portable and previous_key is not None:
             if current_key < previous_key:
                 return ("SNAPSHOT_KEY_ORDER_INVALID", "Snapshot rows are not in stable key order")
         previous_key = current_key
@@ -565,7 +1150,7 @@ def _bracket(identifier: str) -> str:
 
 
 def generate_snapshot_query(table_name: str) -> str:
-    """Generate the one deterministic sentinel query for an approved table."""
+    """Generate the deterministic hexadecimal snapshot query for an approved table."""
 
     _require(table_name in TABLE_CATALOG, "Snapshot table is outside the fixed synthetic catalog", CorpusBoundaryError)
     definition = TABLE_CATALOG[table_name]
@@ -581,9 +1166,11 @@ def generate_snapshot_query(table_name: str) -> str:
         f"    ORDER BY {keys}\n"
         "    FOR JSON PATH, INCLUDE_NULL_VALUES\n"
         ");\n\n"
+        "DECLARE @payload varbinary(max) =\n"
+        "    CONVERT(varbinary(max), COALESCE(@snapshot, N'[]'));\n\n"
         "SELECT\n"
         f"    N'{SNAPSHOT_BEGIN}'\n"
-        "    + COALESCE(@snapshot, N'[]')\n"
+        "    + CONVERT(varchar(max), @payload, 2)\n"
         f"    + N'{SNAPSHOT_END}';\n"
     )
 
@@ -729,6 +1316,12 @@ class AtomicJsonStore:
                 "Result evidence mode differs from its companion command",
                 EvidencePersistenceError,
             )
+            _require(
+                record.get("expected_output_type")
+                == command_record.get("expected_output_type"),
+                "Result command-output class differs from its companion command",
+                EvidencePersistenceError,
+            )
             if record.get("evidence_mode") == "LIVE_DISPOSABLE_SQLSERVER":
                 executable = command_record.get("executable")
                 _require(
@@ -747,6 +1340,11 @@ class AtomicJsonStore:
                 _require(
                     stream_path.stat().st_size == record.get(f"{stream_name}_byte_count"),
                     f"Result companion {stream_name} byte count differs from its record",
+                    EvidencePersistenceError,
+                )
+                _require(
+                    sha256_file(stream_path) == record.get(f"{stream_name}_sha256"),
+                    f"Result companion {stream_name} SHA-256 differs from its record",
                     EvidencePersistenceError,
                 )
         return record
@@ -815,7 +1413,7 @@ class CommandSpec:
         _require(bool(self.argv) and all(isinstance(item, str) and item for item in self.argv), "Command argv is empty or invalid")
         _require(bool(_COMMAND_COMPONENT_RE.fullmatch(self.executable_identity)), "Unsafe executable identity")
         _require(self.executable_identity in {"test-fake", "docker"}, "Executable identity is outside the fixed harness set")
-        _require(self.expected_output_type in {"TEXT", "SNAPSHOT_SENTINEL_JSON", "SQLCMD_HELP", "NONE"}, "Unexpected output type")
+        output_policy_for(self.expected_output_type)
         _require(
             self.timeout_seconds > 0 and self.timeout_seconds <= 600 and math.isfinite(self.timeout_seconds),
             "Command timeout must be finite, positive, and no more than 600 seconds",
@@ -843,7 +1441,7 @@ class CommandSpec:
         )
         if self.case_id is not None:
             _require(self.case_id in PENDING_CASE_IDS and bool(_CASE_RE.fullmatch(self.case_id)), "Command case is outside the fixed pending set")
-        is_snapshot_query = self.expected_output_type == "SNAPSHOT_SENTINEL_JSON"
+        is_snapshot_query = self.expected_output_type == SNAPSHOT_OUTPUT_TYPE
         is_snapshot_stage = self.logical_operation == "stage-snapshot-query"
         if is_snapshot_query or is_snapshot_stage:
             _require(self.case_id is not None, "Snapshot command requires a fixed pending case")
@@ -875,7 +1473,7 @@ class CommandSpec:
         if self.query.source_kind == "GENERATED_FILE":
             _require(
                 is_snapshot_query or is_snapshot_stage,
-                "R4A permits generated query files only for fixed snapshot operations",
+                "Generated query files are permitted only for fixed snapshot operations",
             )
             _require(self.query_material is not None, "Generated query material is missing")
             expected_query_path = (
@@ -922,21 +1520,46 @@ class CommandOutcome:
 
 
 class SecretRedactor:
-    """Exact-value and fixed private-path redaction without secret hashing."""
+    """Exact-value and fixed private-path redaction without secret hashing.
+
+    Generic patterns shorter than eight characters are rejected because global
+    replacement of tiny strings can destroy ordinary evidence.  The optional
+    high-confidence registry is restricted to recognizable credential formats;
+    live SQL credentials never use that exception and must be at least 32
+    characters before they can reach this class.
+    """
 
     def __init__(
         self,
         secret_values: Sequence[str] = (),
+        high_confidence_secret_values: Sequence[str] = (),
         private_paths: Mapping[str, str] | None = None,
     ) -> None:
         replacements: dict[bytes, bytes] = {}
         secret_patterns: list[bytes] = []
         for secret in secret_values:
             _require(isinstance(secret, str), "Secret redaction values must be strings")
-            if secret:
-                encoded_secret = secret.encode("utf-8")
-                replacements[encoded_secret] = REDACTED_CREDENTIAL.encode("utf-8")
-                secret_patterns.append(encoded_secret)
+            _require(bool(secret), "Secret redaction values must not be empty")
+            _require(
+                len(secret) >= GENERIC_SECRET_MINIMUM_LENGTH,
+                "Generic secret redaction values must be at least eight characters",
+            )
+            encoded_secret = secret.encode("utf-8")
+            replacements[encoded_secret] = REDACTED_CREDENTIAL.encode("utf-8")
+            secret_patterns.append(encoded_secret)
+        for secret in high_confidence_secret_values:
+            _require(isinstance(secret, str) and bool(secret), "High-confidence secret values must not be empty")
+            _require(
+                bool(
+                    re.fullmatch(r"sk-(?:proj-)?[A-Za-z0-9_-]{12,}", secret)
+                    or re.fullmatch(r"(?i:(?:Bearer|Basic)\s+\S{8,})", secret)
+                    or re.fullmatch(r"PG(?:XQZ|YQZ)A7a[A-Za-z0-9]+", secret)
+                ),
+                "High-confidence secret value does not match an approved credential format",
+            )
+            encoded_secret = secret.encode("utf-8")
+            replacements[encoded_secret] = REDACTED_CREDENTIAL.encode("utf-8")
+            secret_patterns.append(encoded_secret)
 
         path_replacements: dict[str, str] = {str(REPO_ROOT): REDACTED_REPO_ROOT}
         user_profile = os.environ.get("USERPROFILE")
@@ -1013,6 +1636,19 @@ class StreamingExactRedactor:
             candidate = (position, len(pattern), replacement)
             if winner is None or position < winner[0] or (position == winner[0] and len(pattern) > winner[1]):
                 winner = candidate
+        if winner is not None:
+            position, matched_length, _replacement = winner
+            suffix = self._pending[position:]
+            # A complete shorter secret may also be the prefix of a longer
+            # registered secret split at this chunk boundary.  Defer the match
+            # until the next chunk proves or disproves the longer alternative.
+            if any(
+                len(pattern) > matched_length
+                and len(suffix) < len(pattern)
+                and pattern.startswith(suffix)
+                for pattern, _ in self._replacements
+            ):
+                return None
         return winner
 
     def _longest_possible_suffix(self) -> int:
@@ -1071,7 +1707,7 @@ class ProcessLauncher(Protocol):
 
 
 class SubprocessLauncher:
-    """The real launcher.  R4A's entry point never instantiates or calls it."""
+    """The real launcher.  The offline entry point never instantiates or calls it."""
 
     def popen(self, argv: Sequence[str], *, cwd: Path, env: Mapping[str, str]) -> subprocess.Popen[bytes]:
         creationflags = subprocess.CREATE_NO_WINDOW if os.name == "nt" else 0
@@ -1088,6 +1724,19 @@ class SubprocessLauncher:
         )
 
 
+@dataclass(frozen=True)
+class LiveExecutionAuthorization:
+    """Non-secret checkpoint capability for the separate fixed R4D entry point."""
+
+    checkpoint_status: str
+
+    def __post_init__(self) -> None:
+        _require(
+            self.checkpoint_status == "PRESENT_MATCHED",
+            "Live execution authorization checkpoint is not matched",
+        )
+
+
 class DurableCommandRunner:
     """Write-first, streaming command capture with atomic two-stage results."""
 
@@ -1100,6 +1749,7 @@ class DurableCommandRunner:
         stream_chunk_size: int = 64 * 1024,
         termination_grace_seconds: float = 2.0,
         stream_join_seconds: float = 5.0,
+        live_authorization: LiveExecutionAuthorization | None = None,
     ) -> None:
         self.evidence_root = _reject_existing_link_components(
             evidence_root,
@@ -1113,6 +1763,12 @@ class DurableCommandRunner:
         self.stream_chunk_size = stream_chunk_size
         self.termination_grace_seconds = termination_grace_seconds
         self.stream_join_seconds = stream_join_seconds
+        self.live_authorization = live_authorization
+        self.evidence_mode = (
+            "LIVE_DISPOSABLE_SQLSERVER"
+            if live_authorization is not None
+            else "OFFLINE_TEST"
+        )
         self._sequence = 0
         self._sequence_lock = threading.Lock()
         _require(self.stream_chunk_size > 0, "Stream chunk size must be positive")
@@ -1204,16 +1860,20 @@ class DurableCommandRunner:
         timed_out: bool,
         stdout_path: Path,
         stderr_path: Path,
+        expected_output_type: str,
         classification: str,
         launch_exception: Mapping[str, str] | None,
         termination: str,
     ) -> dict[str, Any]:
         return {
-            "schema_version": "1.0",
+            "schema_version": "1.1",
             "artifact_type": "RESULT",
             "record_state": "CAPTURE_COMPLETE_PARSE_PENDING",
-            "evidence_mode": "OFFLINE_TEST",
-            "live_execution_observed": False,
+            "evidence_mode": self.evidence_mode,
+            "live_execution_observed": (
+                self.evidence_mode == "LIVE_DISPOSABLE_SQLSERVER"
+                and process_launched
+            ),
             "command_id": command_id,
             "process_launched": process_launched,
             "exit_code": exit_code,
@@ -1225,6 +1885,9 @@ class DurableCommandRunner:
             "stderr_path": self._relative_evidence_path(stderr_path),
             "stdout_byte_count": stdout_path.stat().st_size,
             "stderr_byte_count": stderr_path.stat().st_size,
+            "stdout_sha256": sha256_file(stdout_path),
+            "stderr_sha256": sha256_file(stderr_path),
+            "expected_output_type": expected_output_type,
             "parser_status": "PENDING",
             "parser_result": None,
             "failure_classification": classification,
@@ -1263,6 +1926,11 @@ class DurableCommandRunner:
     ) -> CommandOutcome:
         """Run a fixed command and persist evidence before interpreting/raising."""
 
+        if self.live_authorization is not None:
+            _require(
+                spec.executable_identity == "docker",
+                "Live command runner accepts only fixed Docker command specifications",
+            )
         _require(all(isinstance(value, str) for value in process_environment.values()), "Child environment values must be strings")
         sensitive_environment_values = tuple(
             value
@@ -1272,18 +1940,34 @@ class DurableCommandRunner:
         automatic_private_paths = {str(self.evidence_root): "<EVIDENCE_ROOT>"}
         if private_paths:
             automatic_private_paths.update(private_paths)
-        redactor = SecretRedactor((*secret_values, *sensitive_environment_values), automatic_private_paths)
+        if "MSSQL_SA_PASSWORD" in process_environment:
+            _require(
+                len(process_environment["MSSQL_SA_PASSWORD"])
+                >= LIVE_SQL_CREDENTIAL_MINIMUM_LENGTH,
+                "Live SQL credential is shorter than the fixed 32-character minimum",
+            )
+        redactor = SecretRedactor(
+            (*secret_values, *sensitive_environment_values),
+            private_paths=automatic_private_paths,
+        )
         _require(
             set(spec.environment_names) == set(process_environment.keys()),
             "Recorded environment names differ from the supplied child environment",
         )
-        if spec.expected_output_type == "SNAPSHOT_SENTINEL_JSON":
+        policy = output_policy_for(spec.expected_output_type)
+        if spec.expected_output_type == SNAPSHOT_OUTPUT_TYPE:
             _require(parser is None, "Snapshot commands use only the fixed internal sentinel parser")
             effective_parser: Callable[[Path, Path], ParserResult] | None = lambda stdout, stderr: parse_snapshot_output(
                 stdout,
                 stderr,
                 expected_table=spec.snapshot_table,
             )
+        elif spec.expected_output_type == "SCALAR_RESULT":
+            _require(parser is None, "Scalar commands use only the fixed scalar parser")
+            effective_parser = parse_scalar_output
+        elif spec.expected_output_type == "AUTHENTICATION_SMOKE":
+            _require(parser is None, "Authentication commands use only the fixed smoke parser")
+            effective_parser = parse_authentication_smoke_output
         else:
             effective_parser = parser
         command_id, directory = self._new_command_directory()
@@ -1294,17 +1978,17 @@ class DurableCommandRunner:
         started_at = utc_now()
         monotonic_started = time.perf_counter_ns()
 
-        if spec.query_material is not None and spec.expected_output_type == "SNAPSHOT_SENTINEL_JSON":
+        if spec.query_material is not None and spec.expected_output_type == SNAPSHOT_OUTPUT_TYPE:
             self.json_store.atomic_write_bytes(directory / "query.sql", spec.query_material)
 
         sanitized_argv = [redactor.redact_text(item) for item in spec.argv]
         credential_in_argv = any(redactor.contains_prohibited_credential_text(item) for item in spec.argv)
         command_record = {
-            "schema_version": "1.0",
+            "schema_version": "1.1",
             "artifact_type": "COMMAND",
             "record_state": "READY_TO_LAUNCH",
-            "evidence_mode": "OFFLINE_TEST",
-            "live_execution_authorized": False,
+            "evidence_mode": self.evidence_mode,
+            "live_execution_authorized": self.live_authorization is not None,
             "command_id": command_id,
             "logical_operation": spec.logical_operation,
             "case_id": spec.case_id,
@@ -1353,6 +2037,7 @@ class DurableCommandRunner:
                 timed_out=False,
                 stdout_path=stdout_path,
                 stderr_path=stderr_path,
+                expected_output_type=spec.expected_output_type,
                 classification="EVIDENCE_WRITE_FAILED",
                 launch_exception={
                     "exception_type": type(exc).__name__,
@@ -1388,11 +2073,14 @@ class DurableCommandRunner:
                     "exception_type": "CredentialBoundaryError",
                     "sanitized_message": "A credential value was present in process argv; launch was refused.",
                 }
-            elif spec.executable_identity != "test-fake":
+            elif (
+                spec.executable_identity != "test-fake"
+                and self.live_authorization is None
+            ):
                 process_classification = "OFFLINE_EXECUTABLE_REFUSED"
                 launch_exception = {
                     "exception_type": "OfflineExecutionRefused",
-                    "sanitized_message": "R4A refuses Docker and sqlcmd process launch.",
+                    "sanitized_message": "The offline runtime entry point refuses Docker and sqlcmd process launch.",
                 }
             elif spec.argv[0] == "<OFFLINE_TEST_FAKE>" and isinstance(self.launcher, SubprocessLauncher):
                 process_classification = "OFFLINE_EXECUTABLE_REFUSED"
@@ -1504,7 +2192,7 @@ class DurableCommandRunner:
                 except Exception as exc:
                     output_finalize_errors.append(f"{name}:close:{type(exc).__name__}")
             if output_finalize_errors:
-                # Preserve a launch/wait exception: Phase R4A requires that its
+                # Preserve a launch/wait exception: the durable-capture contract requires that its
                 # original Python type and sanitized message survive even when
                 # output finalization also fails. A pure finalization failure
                 # still receives its own sanitized exception record.
@@ -1519,6 +2207,12 @@ class DurableCommandRunner:
         result_classification = (
             "EVIDENCE_WRITE_FAILED" if output_finalize_errors else process_classification
         )
+        if (
+            result_classification == "NONE"
+            and policy.stdout_requirement == "REQUIRED_NONEMPTY"
+            and stdout_path.stat().st_size == 0
+        ):
+            result_classification = "OUTPUT_CAPTURE_FAILED"
         if process is None:
             termination = "LAUNCH_FAILED"
         elif termination_action == "TERMINATE" and exit_code is not None:
@@ -1542,6 +2236,7 @@ class DurableCommandRunner:
             timed_out=timed_out,
             stdout_path=stdout_path,
             stderr_path=stderr_path,
+            expected_output_type=spec.expected_output_type,
             classification=result_classification,
             launch_exception=launch_exception,
             termination=termination,
@@ -1565,7 +2260,7 @@ class DurableCommandRunner:
                     raise ValueError("Successful parser result has a failure classification")
                 if (
                     parser_result.status == "FAIL"
-                    and parser_result.failure_classification not in SNAPSHOT_FAILURE_CLASSIFICATIONS
+                    and parser_result.failure_classification not in PARSER_FAILURE_CLASSIFICATIONS
                 ):
                     raise ValueError("Failed parser result has an unknown classification")
                 if not isinstance(parser_result.details, Mapping):
@@ -1630,13 +2325,109 @@ def _read_output(source: Path | bytes | str) -> bytes:
     raise SnapshotParseError("SNAPSHOT_OUTPUT_TYPE_INVALID", "Snapshot output source has an invalid type")
 
 
+def _decode_command_text(
+    source: Path | bytes | str,
+    description: str,
+    failure_classification: str,
+) -> str:
+    payload = _read_output(source)
+    try:
+        return payload.decode("utf-8-sig", errors="strict")
+    except UnicodeDecodeError as exc:
+        raise SnapshotParseError(
+            failure_classification,
+            f"{description} is not valid UTF-8",
+        ) from exc
+
+
+def parse_scalar_output(
+    stdout_source: Path | bytes | str,
+    stderr_source: Path | bytes | str = b"",
+) -> ParserResult:
+    """Parse one retained integer scalar for contract pre/postconditions."""
+
+    stdout_text = _decode_command_text(
+        stdout_source,
+        "Scalar stdout",
+        "SCALAR_STDOUT_ENCODING_INVALID",
+    )
+    stderr_text = _decode_command_text(
+        stderr_source,
+        "Scalar stderr",
+        "SCALAR_STDERR_ENCODING_INVALID",
+    )
+    if stderr_text.strip():
+        raise SnapshotParseError(
+            "SCALAR_STDERR_UNEXPECTED",
+            "Scalar precondition or postcondition command produced unexpected stderr",
+        )
+    rendered = stdout_text.strip()
+    if not rendered:
+        raise SnapshotParseError("SCALAR_OUTPUT_EMPTY", "Scalar command stdout is blank")
+    if not re.fullmatch(r"[+-]?[0-9]+", rendered):
+        raise SnapshotParseError(
+            "SCALAR_OUTPUT_INVALID",
+            "Scalar command stdout is not exactly one base-10 integer",
+        )
+    value = int(rendered, 10)
+    return ParserResult(
+        status="PASS",
+        failure_classification="NONE",
+        details={"scalar_value": value},
+        parsed_value=value,
+    )
+
+
+AUTHENTICATION_SMOKE_EXPECTED = "PRODGUARD_AUTHENTICATION_OK"
+
+
+def parse_authentication_smoke_output(
+    stdout_source: Path | bytes | str,
+    stderr_source: Path | bytes | str = b"",
+) -> ParserResult:
+    """Require the one fixed authentication-smoke response token."""
+
+    stdout_text = _decode_command_text(
+        stdout_source,
+        "Authentication stdout",
+        "AUTHENTICATION_STDOUT_ENCODING_INVALID",
+    )
+    stderr_text = _decode_command_text(
+        stderr_source,
+        "Authentication stderr",
+        "AUTHENTICATION_STDERR_ENCODING_INVALID",
+    )
+    if stderr_text.strip():
+        raise SnapshotParseError(
+            "AUTHENTICATION_STDERR_UNEXPECTED",
+            "Authentication smoke command produced unexpected stderr",
+        )
+    rendered = stdout_text.strip()
+    if not rendered:
+        raise SnapshotParseError(
+            "AUTHENTICATION_OUTPUT_EMPTY",
+            "Authentication smoke stdout is blank",
+        )
+    if rendered != AUTHENTICATION_SMOKE_EXPECTED:
+        raise SnapshotParseError(
+            "AUTHENTICATION_OUTPUT_MISMATCH",
+            "Authentication smoke stdout did not match the fixed result",
+        )
+    return ParserResult(
+        status="PASS",
+        failure_classification="NONE",
+        details={"authentication_identity_category": "SA_DISPOSABLE_SYNTHETIC_CONTAINER_ONLY"},
+        parsed_value=rendered,
+    )
+
+
 def parse_snapshot_output(
     stdout_source: Path | bytes | str,
     stderr_source: Path | bytes | str = b"",
     *,
     expected_table: str | None = None,
 ) -> ParserResult:
-    """Parse one fail-closed sentinel-wrapped JSON snapshot."""
+    """Parse one fail-closed hex envelope carrying UTF-16LE JSON bytes."""
 
     stdout_bytes = _read_output(stdout_source)
     stderr_bytes = _read_output(stderr_source)
@@ -1644,9 +2435,18 @@ def parse_snapshot_output(
         raise SnapshotParseError("SNAPSHOT_OUTPUT_EMPTY", "Snapshot stdout is blank")
     try:
         stdout_text = stdout_bytes.decode("utf-8-sig", errors="strict")
+    except UnicodeDecodeError as exc:
+        raise SnapshotParseError(
+            "SNAPSHOT_STDOUT_ENCODING_INVALID",
+            "Snapshot stdout transport is not valid UTF-8/ASCII",
+        ) from exc
+    try:
         stderr_text = stderr_bytes.decode("utf-8-sig", errors="strict")
     except UnicodeDecodeError as exc:
-        raise SnapshotParseError("SNAPSHOT_ENCODING_INVALID", "Snapshot output is not valid UTF-8") from exc
+        raise SnapshotParseError(
+            "SNAPSHOT_STDERR_ENCODING_INVALID",
+            "Snapshot stderr transport is not valid UTF-8/ASCII",
+        ) from exc
     if stderr_text.strip():
         raise SnapshotParseError("SNAPSHOT_STDERR_UNEXPECTED", "Snapshot command produced unexpected stderr")
 
@@ -1671,9 +2471,32 @@ def parse_snapshot_output(
         )
 
     wrapped = stdout_text[begin_position + len(SNAPSHOT_BEGIN) : end_position]
-    payload = "".join(wrapped.splitlines()).strip()
-    if not payload:
-        raise SnapshotParseError("SNAPSHOT_PAYLOAD_EMPTY", "Snapshot sentinel payload is blank")
+    if not wrapped.strip():
+        raise SnapshotParseError("SNAPSHOT_PAYLOAD_EMPTY", "Snapshot hexadecimal payload is blank")
+    if re.search(r"[^0-9A-Fa-f \t\r\n\f\v]", wrapped):
+        raise SnapshotParseError(
+            "SNAPSHOT_HEX_INVALID",
+            "Snapshot hexadecimal payload contains a non-whitespace, non-hexadecimal character",
+        )
+    normalized_hex = re.sub(r"[ \t\r\n\f\v]+", "", wrapped).upper()
+    if not normalized_hex:
+        raise SnapshotParseError("SNAPSHOT_PAYLOAD_EMPTY", "Snapshot hexadecimal payload is blank")
+    if len(normalized_hex) % 2:
+        raise SnapshotParseError(
+            "SNAPSHOT_HEX_ODD_LENGTH",
+            "Snapshot hexadecimal payload has an odd number of digits",
+        )
+    try:
+        payload_bytes = bytes.fromhex(normalized_hex)
+    except ValueError as exc:  # defensive; the explicit alphabet check owns this class
+        raise SnapshotParseError("SNAPSHOT_HEX_INVALID", "Snapshot hexadecimal payload is invalid") from exc
+    try:
+        payload = payload_bytes.decode("utf-16-le", errors="strict")
+    except UnicodeDecodeError as exc:
+        raise SnapshotParseError(
+            "SNAPSHOT_UTF16LE_INVALID",
+            "Snapshot hexadecimal payload is not valid UTF-16LE",
+        ) from exc
     try:
         rows = json.loads(
             payload,
@@ -1712,6 +2535,9 @@ def parse_snapshot_output(
             "canonical_sha256": sha256_bytes(canonical),
             "begin_sentinel_count": begin_count,
             "end_sentinel_count": end_count,
+            "transport_encoding": "HEX_UTF16LE",
+            "hex_case_normalization": "UPPERCASE",
+            "payload_byte_count": len(payload_bytes),
         },
         parsed_value=rows,
     )
@@ -1782,14 +2608,23 @@ def build_snapshot_state_record(
     issue = _snapshot_rows_issue(retained_rows, definition)
     _require(issue is None, issue[1] if issue is not None else "Snapshot state rows are valid")
 
-    _require(evidence_mode == "OFFLINE_TEST", "R4A cannot construct live snapshot evidence")
-    _require(sql_server_version is None, "Offline snapshot cannot claim a SQL Server version")
+    _require(
+        evidence_mode in {"OFFLINE_TEST", "LIVE_DISPOSABLE_SQLSERVER"},
+        "Snapshot evidence mode is invalid",
+    )
+    if evidence_mode == "OFFLINE_TEST":
+        _require(sql_server_version is None, "Offline snapshot cannot claim a SQL Server version")
+    else:
+        _require(
+            isinstance(sql_server_version, str) and bool(sql_server_version.strip()),
+            "Live snapshot evidence requires a retained SQL Server version",
+        )
 
     record = {
-        "schema_version": "1.0",
+        "schema_version": "1.1",
         "artifact_type": "SNAPSHOT_STATE",
         "evidence_mode": evidence_mode,
-        "live_sql_server_observation": False,
+        "live_sql_server_observation": evidence_mode == "LIVE_DISPOSABLE_SQLSERVER",
         "case_id": case_id,
         "capture_phase": capture_phase,
         "table_name": table_name,
@@ -1799,7 +2634,7 @@ def build_snapshot_state_record(
         "rows": retained_rows,
         "canonicalization": {
             "encoding": "UTF-8",
-            "array_order": "DATABASE_STABLE_KEY_ORDER",
+            "array_order": "SQL_SERVER_ORDER_BY_PRESERVED",
             "object_key_order": "LEXICOGRAPHIC",
             "separators": [",", ":"],
             "preserve_json_types": True,
@@ -1864,7 +2699,11 @@ def build_sqlcmd_identity_record(
         probe_output_path == f"commands/{probe_command_id}/stdout.txt",
         "sqlcmd probe output path is not bound to its command ID",
     )
-    _require(evidence_mode == "OFFLINE_TEST", "R4A cannot construct live sqlcmd identity evidence")
+    _require(
+        evidence_mode in {"OFFLINE_TEST", "LIVE_DISPOSABLE_SQLSERVER"},
+        "sqlcmd identity evidence mode is invalid",
+    )
+    _require(bool(probe_output), "sqlcmd identity probe output is empty")
     help_text = _decode_probe_output(probe_output, "sqlcmd help/version output")
     combined = help_text.casefold()
     odbc_marker = (
@@ -1885,11 +2724,13 @@ def build_sqlcmd_identity_record(
         for name, option in SQLCMD_RELEVANT_OPTIONS.items()
     }
     record = {
-        "schema_version": "1.0",
+        "schema_version": "1.1",
         "artifact_type": "SQLCMD_IDENTITY",
         "evidence_mode": evidence_mode,
-        "live_probe_observation": False,
-        "probe_status": "SIMULATED",
+        "live_probe_observation": evidence_mode == "LIVE_DISPOSABLE_SQLSERVER",
+        "probe_status": (
+            "OBSERVED" if evidence_mode == "LIVE_DISPOSABLE_SQLSERVER" else "SIMULATED"
+        ),
         "executable_path": FUTURE_SQLCMD_PATH,
         "variant": variant,
         "probe_command_id": probe_command_id,
@@ -1988,7 +2829,7 @@ class FixedCorpusCatalog:
         )
         _require(
             _fixed_corpus_normalized_sha256() == FIXED_CORPUS_NORMALIZED_SHA256,
-            "Fixed corpus content differs from the R4A integrity digest",
+            "Fixed corpus content differs from the pinned integrity digest",
             CorpusBoundaryError,
         )
         fixed_manifest_path = cls.resolve_draft_path("evals/draft/manifest.yaml")
@@ -2053,6 +2894,884 @@ class FixedCorpusCatalog:
                 )
             )
         return tuple(cases)
+
+
+def _resolve_evidence_reference(evidence_root: Path, relative: str) -> Path:
+    _require(
+        isinstance(relative, str) and bool(relative),
+        "Runtime evidence reference is invalid",
+        EvidencePersistenceError,
+    )
+    candidate_relative = Path(relative)
+    _require(
+        not candidate_relative.is_absolute()
+        and not candidate_relative.drive
+        and not candidate_relative.anchor
+        and ".." not in candidate_relative.parts,
+        "Runtime evidence reference escapes its evidence root",
+        EvidencePersistenceError,
+    )
+    root = _reject_existing_link_components(
+        evidence_root,
+        error_type=EvidencePersistenceError,
+    )
+    candidate = _reject_existing_link_components(
+        root / candidate_relative,
+        error_type=EvidencePersistenceError,
+    )
+    try:
+        candidate.resolve().relative_to(root.resolve())
+    except ValueError as exc:
+        raise EvidencePersistenceError(
+            "Runtime evidence reference escaped its evidence root"
+        ) from exc
+    _require(
+        candidate.is_file(),
+        "Runtime evidence reference is missing",
+        EvidencePersistenceError,
+    )
+    return candidate
+
+
+def build_sql_error_observation(
+    stderr_source: Path | bytes,
+) -> dict[str, Any]:
+    """Extract deterministic SQL Server error identities from retained stderr."""
+
+    payload = stderr_source.read_bytes() if isinstance(stderr_source, Path) else stderr_source
+    _require(isinstance(payload, bytes), "SQL error stderr source is invalid", EvidencePersistenceError)
+    try:
+        text = payload.decode("utf-8-sig", errors="strict")
+    except UnicodeDecodeError as exc:
+        raise EvidencePersistenceError("SQL error stderr is not valid UTF-8") from exc
+    message_headers = re.findall(
+        r"(?im)^\s*Msg\s+([0-9]+)\s*,\s*Level\s+([0-9]+)\s*,",
+        text,
+    )
+    error_numbers = list(dict.fromkeys(int(value[0]) for value in message_headers))
+    error_levels = list(dict.fromkeys(int(value[1]) for value in message_headers))
+    constraint_names = list(
+        dict.fromkeys(
+            value
+            for value in re.findall(
+                r"(?i)\bconstraint\s+['\"]([A-Za-z0-9_.-]+)['\"]",
+                text,
+            )
+        )
+    )
+    return {
+        "error_numbers": error_numbers,
+        "error_levels": error_levels,
+        "constraint_names": constraint_names,
+        "stderr_sha256": sha256_bytes(payload),
+    }
+
+
+def build_expected_sql_error_comparison(
+    case_id: str,
+    stderr_source: Path | bytes,
+) -> dict[str, Any]:
+    """Replay one fixed, block-scoped SQL Server error signature."""
+
+    expected = EXPECTED_SQL_ERRORS.get(case_id)
+    _require(
+        expected is not None,
+        "Case has no fixed expected SQL error signature",
+        EvidencePersistenceError,
+    )
+    payload = stderr_source.read_bytes() if isinstance(stderr_source, Path) else stderr_source
+    _require(isinstance(payload, bytes), "SQL error stderr source is invalid", EvidencePersistenceError)
+    try:
+        text = payload.decode("utf-8-sig", errors="strict")
+    except UnicodeDecodeError as exc:
+        raise EvidencePersistenceError("SQL error stderr is not valid UTF-8") from exc
+    observation = build_sql_error_observation(payload)
+    blocks = re.finditer(
+        r"(?ims)^\s*Msg\s+([0-9]+)\s*,\s*Level\s+([0-9]+)\s*,.*?"
+        r"(?=^\s*Msg\s+[0-9]+\s*,\s*Level\s+[0-9]+\s*,|\Z)",
+        text,
+    )
+    expected_number = int(expected["number"])
+    expected_level = int(expected["level"])
+    required_fragments = tuple(str(value) for value in expected["fragments"])
+    matched = any(
+        int(block.group(1)) == expected_number
+        and int(block.group(2)) == expected_level
+        and all(fragment.casefold() in block.group(0).casefold() for fragment in required_fragments)
+        for block in blocks
+    )
+    return {
+        "expected_error_number": expected_number,
+        "expected_error_level": expected_level,
+        "expected_constraint_name": str(expected["constraint"]),
+        "required_message_fragments": list(required_fragments),
+        "observed_error_numbers": observation["error_numbers"],
+        "observed_error_levels": observation["error_levels"],
+        "observed_constraint_names": observation["constraint_names"],
+        "stderr_sha256": observation["stderr_sha256"],
+        "comparison_status": "MATCHED" if matched else "MISMATCHED",
+    }
+
+
+def _load_case_bound_support_record(
+    evidence_root: Path,
+    relative: str,
+    *,
+    case_id: str,
+) -> dict[str, Any]:
+    path = _resolve_evidence_reference(evidence_root, relative)
+    record = read_strict_json(path)
+    artifact_type = record.get("artifact_type")
+    if artifact_type in {
+        "COMMAND",
+        "RESULT",
+        "SNAPSHOT_STATE",
+        "SQLCMD_IDENTITY",
+        "AUTHENTICATION_RESULT",
+        "SQL_SERVER_IDENTITY",
+        "CONDITION_RESULT",
+        "STATE_DIFF",
+        "EXPECTED_SQL_ERROR_COMPARISON",
+        "SUBMITTED_SCRIPT_BINDING",
+        "CASE_RUNTIME_VALIDATION",
+    }:
+        if artifact_type in {"COMMAND", "RESULT"}:
+            record = AtomicJsonStore.load_complete(path)
+        else:
+            validate_runtime_record(record)
+    if artifact_type == "RESULT":
+        command = AtomicJsonStore.load_complete(path.parent / "command.json")
+        _require(
+            command.get("case_id") == case_id,
+            "Referenced command result belongs to another case",
+            EvidencePersistenceError,
+        )
+    elif artifact_type not in {
+        "SQLCMD_IDENTITY",
+        "AUTHENTICATION_RESULT",
+        "SQL_SERVER_IDENTITY",
+    }:
+        _require(
+            record.get("case_id") == case_id,
+            "Referenced runtime evidence belongs to another case",
+            EvidencePersistenceError,
+        )
+    return record
+
+
+def validate_case_runtime_evidence_bundle(
+    record: Mapping[str, Any],
+    evidence_root: Path,
+) -> None:
+    """Dereference and validate one complete per-case runtime evidence bundle.
+
+    JSON Schema validates the record shape.  This second layer proves that its
+    referenced records exist under one evidence root, belong to the same case,
+    are final/complete, and cover the fixed contract and snapshot phases.  It is
+    intentionally never called by the R4C offline entry point.
+    """
+
+    validate_runtime_record(record)
+    _require(
+        record.get("artifact_type") == "CASE_RUNTIME_VALIDATION",
+        "Evidence bundle root is not a case runtime validation record",
+        EvidencePersistenceError,
+    )
+    case_id = str(record["case_id"])
+    fixed_case = {
+        item.case_id: item for item in FixedCorpusCatalog.load_fixed()
+    }[case_id]
+    contract = read_strict_json(fixed_case.contract_path)
+    classification = record.get("runtime_classification")
+
+    supporting_records: dict[str, Mapping[str, Any]] = {}
+    for relative_value in record["supporting_artifact_paths"]:
+        relative = str(relative_value)
+        support_path = _resolve_evidence_reference(evidence_root, relative)
+        _require(
+            support_path.suffix.lower() in {".json", ".sql"},
+            "Supporting evidence has an unapproved file type",
+            EvidencePersistenceError,
+        )
+        if support_path.suffix.lower() == ".sql":
+            _require(
+                support_path.stat().st_size > 0,
+                "Supporting staged SQL evidence is empty",
+                EvidencePersistenceError,
+            )
+            continue
+        if support_path.name in {"command.json", "result.json"}:
+            support_record = AtomicJsonStore.load_complete(support_path)
+        else:
+            support_record = read_strict_json(support_path)
+            support_artifact_type = support_record.get("artifact_type")
+            if support_artifact_type in {
+                "SNAPSHOT_STATE",
+                "SQLCMD_IDENTITY",
+                "AUTHENTICATION_RESULT",
+                "SQL_SERVER_IDENTITY",
+                "CONDITION_RESULT",
+                "STATE_DIFF",
+                "EXPECTED_SQL_ERROR_COMPARISON",
+                "SUBMITTED_SCRIPT_BINDING",
+                "CASE_RUNTIME_VALIDATION",
+            }:
+                validate_runtime_record(support_record)
+            else:
+                _require(
+                    isinstance(support_record.get("record_type"), str)
+                    and support_record.get("record_state") == "FINAL",
+                    "Supporting JSON evidence is neither a runtime record nor final metadata",
+                    EvidencePersistenceError,
+                )
+        support_case_id = support_record.get("case_id")
+        _require(
+            support_case_id is None or support_case_id == case_id,
+            "Supporting evidence belongs to another case",
+            EvidencePersistenceError,
+        )
+        supporting_records[relative] = support_record
+
+    def load_declared_companion_pair(
+        custom_record: Mapping[str, Any],
+    ) -> tuple[Mapping[str, Any], Mapping[str, Any], Path, Path]:
+        command_path = _resolve_evidence_reference(
+            evidence_root, str(custom_record.get("command_record"))
+        )
+        result_path = _resolve_evidence_reference(
+            evidence_root, str(custom_record.get("result_record"))
+        )
+        command = AtomicJsonStore.load_complete(command_path)
+        result = AtomicJsonStore.load_complete(result_path)
+        _require(
+            command_path.name == "command.json"
+            and result_path.name == "result.json"
+            and command_path.parent == result_path.parent,
+            "Custom evidence does not reference one companion command/result pair",
+            EvidencePersistenceError,
+        )
+        return command, result, command_path, result_path
+
+    if classification == "BLOCKED_BY_INFRASTRUCTURE":
+        blocking_command_path = _resolve_evidence_reference(
+            evidence_root,
+            str(record["blocking_command_record"]),
+        )
+        blocking_result_path = _resolve_evidence_reference(
+            evidence_root,
+            str(record["blocking_evidence_record"]),
+        )
+        blocking_command = AtomicJsonStore.load_complete(blocking_command_path)
+        blocking_result = AtomicJsonStore.load_complete(blocking_result_path)
+        _require(
+            blocking_command_path.name == "command.json"
+            and blocking_result_path.name == "result.json"
+            and blocking_command_path.parent == blocking_result_path.parent
+            and blocking_command.get("case_id") in {None, case_id}
+            and blocking_result.get("record_state") == "FINAL"
+            and blocking_result.get("failure_classification") != "NONE",
+            "Infrastructure-blocking references are not one failed command/result pair",
+            EvidencePersistenceError,
+        )
+        return
+
+    identity_path = _resolve_evidence_reference(
+        evidence_root,
+        str(record["sqlcmd_identity_record"]),
+    )
+    identity = read_strict_json(identity_path)
+    validate_runtime_record(identity)
+    _require(
+        identity.get("artifact_type") == "SQLCMD_IDENTITY"
+        and identity.get("evidence_mode") == "LIVE_DISPOSABLE_SQLSERVER"
+        and identity.get("probe_status") == "OBSERVED"
+        and identity.get("variant") == "ODBC",
+        "Case runtime validation lacks an approved live sqlcmd identity record",
+        EvidencePersistenceError,
+    )
+    require_sqlcmd_identity_ready(identity)
+    probe_stdout = _resolve_evidence_reference(
+        evidence_root,
+        str(identity["probe_output_path"]),
+    )
+    probe_command = AtomicJsonStore.load_complete(
+        probe_stdout.parent / "command.json"
+    )
+    probe_result = AtomicJsonStore.load_complete(
+        probe_stdout.parent / "result.json"
+    )
+    probe_query = probe_command.get("query_identity")
+    _require(
+        sha256_file(probe_stdout) == identity.get("probe_output_sha256")
+        and probe_command.get("command_id") == identity.get("probe_command_id")
+        and probe_command.get("logical_operation") == "sqlcmd-identity"
+        and probe_command.get("case_id") is None
+        and probe_command.get("snapshot_table") is None
+        and probe_command.get("sanitized_argv")
+        == list(FutureCommandFactory.sqlcmd_help_argv())
+        and probe_command.get("environment_variable_names")
+        == sorted(FutureCommandFactory.BASE_DOCKER_ENVIRONMENT_NAMES)
+        and probe_command.get("working_directory") == REDACTED_REPO_ROOT
+        and probe_command.get("timeout_ms")
+        == FutureCommandFactory.CONTROL_TIMEOUT_SECONDS * 1000
+        and isinstance(probe_query, Mapping)
+        and probe_query.get("source_kind") == "NONE"
+        and probe_query.get("purpose") == "SQLCMD_IDENTITY"
+        and probe_result.get("record_state") == "FINAL"
+        and probe_result.get("evidence_mode") == "LIVE_DISPOSABLE_SQLSERVER"
+        and probe_result.get("live_execution_observed") is True
+        and probe_result.get("process_launched") is True
+        and probe_result.get("termination") == "EXITED"
+        and probe_result.get("exit_code") == 0
+        and probe_result.get("timed_out") is False
+        and probe_result.get("expected_output_type") == "SQLCMD_HELP"
+        and probe_result.get("failure_classification") == "NONE",
+        "sqlcmd identity is not bound to its complete fixed live command/result provenance",
+        EvidencePersistenceError,
+    )
+
+    authentication = _load_case_bound_support_record(
+        evidence_root,
+        str(record["authentication_record"]),
+        case_id=case_id,
+    )
+    auth_command, auth_result, _auth_command_path, _auth_result_path = (
+        load_declared_companion_pair(authentication)
+    )
+    auth_parser = auth_result.get("parser_result")
+    auth_details = (
+        auth_parser.get("details") if isinstance(auth_parser, Mapping) else None
+    )
+    try:
+        replayed_auth_parser = parse_authentication_smoke_output(
+            _resolve_evidence_reference(
+                evidence_root, str(auth_result.get("stdout_path"))
+            ),
+            _resolve_evidence_reference(
+                evidence_root, str(auth_result.get("stderr_path"))
+            ),
+        ).record()
+    except SnapshotParseError as exc:
+        raise EvidencePersistenceError(
+            "Authentication retained streams do not replay successfully"
+        ) from exc
+    _require(
+        authentication.get("artifact_type") == "AUTHENTICATION_RESULT"
+        and authentication.get("authentication_identity_category")
+        == record.get("authentication_identity_category")
+        and authentication.get("password_argument_used") is False
+        and auth_command.get("logical_operation") == "authentication-smoke"
+        and auth_command.get("case_id") is None
+        and auth_command.get("expected_output_type") == "AUTHENTICATION_SMOKE"
+        and auth_result.get("evidence_mode") == "LIVE_DISPOSABLE_SQLSERVER"
+        and auth_result.get("failure_classification") == "NONE"
+        and auth_result.get("parser_status") == "SUCCESS"
+        and isinstance(auth_parser, Mapping)
+        and auth_parser.get("status") == "PASS"
+        and dict(auth_parser) == replayed_auth_parser
+        and isinstance(auth_details, Mapping)
+        and auth_details.get("authentication_identity_category")
+        == record.get("authentication_identity_category"),
+        "Authentication record is not bound to the fixed successful live smoke evidence",
+        EvidencePersistenceError,
+    )
+
+    server_identity = _load_case_bound_support_record(
+        evidence_root,
+        str(record["sql_server_identity_record"]),
+        case_id=case_id,
+    )
+    server_command, server_result, _server_command_path, _server_result_path = (
+        load_declared_companion_pair(server_identity)
+    )
+    server_stdout = _resolve_evidence_reference(
+        evidence_root, str(server_result.get("stdout_path"))
+    )
+    try:
+        rendered_server_identity = server_stdout.read_bytes().decode(
+            "utf-8-sig", errors="strict"
+        ).strip()
+    except UnicodeDecodeError as exc:
+        raise EvidencePersistenceError(
+            "SQL Server identity stdout is not valid UTF-8"
+        ) from exc
+    expected_server_identity = (
+        SERVER_IDENTITY_BEGIN
+        + str(server_identity.get("sql_server_version"))
+        + "|"
+        + str(server_identity.get("database_collation"))
+        + SERVER_IDENTITY_END
+    )
+    _require(
+        server_identity.get("artifact_type") == "SQL_SERVER_IDENTITY"
+        and server_identity.get("sql_server_version")
+        == record.get("sql_server_version")
+        and server_identity.get("database_collation")
+        == record.get("database_collation")
+        and server_identity.get("stdout_sha256") == sha256_file(server_stdout)
+        and rendered_server_identity == expected_server_identity
+        and server_command.get("logical_operation") == "server-identity"
+        and server_command.get("case_id") is None
+        and server_command.get("expected_output_type") == "TEXT"
+        and server_result.get("evidence_mode") == "LIVE_DISPOSABLE_SQLSERVER"
+        and server_result.get("failure_classification") == "NONE",
+        "SQL Server version/collation record is not bound to retained live identity evidence",
+        EvidencePersistenceError,
+    )
+
+    expected_binding_checkpoints = ("PREEXECUTION", "FIRST_RUN", "SECOND_RUN")
+    observed_binding_checkpoints: list[str] = []
+    for binding_relative in record["submitted_script_binding_records"]:
+        binding = _load_case_bound_support_record(
+            evidence_root, str(binding_relative), case_id=case_id
+        )
+        binding_command, binding_result, _binding_command_path, _binding_result_path = (
+            load_declared_companion_pair(binding)
+        )
+        binding_stdout = _resolve_evidence_reference(
+            evidence_root, str(binding_result.get("stdout_path"))
+        )
+        try:
+            binding_output = binding_stdout.read_bytes().decode(
+                "utf-8-sig", errors="strict"
+            ).strip()
+        except UnicodeDecodeError as exc:
+            raise EvidencePersistenceError(
+                "Submitted-script binding stdout is not valid UTF-8"
+            ) from exc
+        expected_container_script = (
+            f"{FUTURE_CONTAINER_ROOT}/cases/{case_id}/submitted.sql"
+        )
+        output_match = re.fullmatch(r"([a-f0-9]{64})\s+(.+)", binding_output)
+        binding_query = binding_command.get("query_identity")
+        _require(
+            binding.get("artifact_type") == "SUBMITTED_SCRIPT_BINDING"
+            and binding.get("comparison_status") == "MATCHED"
+            and binding.get("expected_script_sha256") == record.get("script_sha256")
+            and binding.get("observed_container_sha256") == record.get("script_sha256")
+            and binding.get("stdout_sha256") == sha256_file(binding_stdout)
+            and output_match is not None
+            and output_match.group(1) == record.get("script_sha256")
+            and output_match.group(2) == expected_container_script
+            and binding_command.get("logical_operation") == "verify-submitted-hash"
+            and binding_command.get("case_id") == case_id
+            and binding_command.get("sanitized_argv")
+            == [
+                *FutureCommandFactory.docker_prefix(),
+                "exec",
+                FUTURE_CONTAINER_NAME,
+                "sha256sum",
+                "--",
+                expected_container_script,
+            ]
+            and isinstance(binding_query, Mapping)
+            and binding_query.get("source_kind") == "COMMITTED_FILE"
+            and binding_query.get("query_file_path")
+            == EXPECTED_CASE_ARTIFACTS[case_id]["script_path"]
+            and binding_query.get("query_sha256") == record.get("script_sha256")
+            and binding_result.get("evidence_mode") == "LIVE_DISPOSABLE_SQLSERVER"
+            and binding_result.get("failure_classification") == "NONE"
+            and binding_result.get("expected_output_type") == "TEXT",
+            "Submitted-script binding is not backed by the fixed retained sha256sum evidence",
+            EvidencePersistenceError,
+        )
+        observed_binding_checkpoints.append(str(binding.get("checkpoint")))
+    _require(
+        tuple(observed_binding_checkpoints) == expected_binding_checkpoints,
+        "Submitted-script binding checkpoints are incomplete or out of order",
+        EvidencePersistenceError,
+    )
+
+    expected_condition_ids = {
+        "precondition_record_paths": tuple(
+            item["id"] for item in contract.get("preconditions", [])
+        ),
+        "first_postcondition_record_paths": tuple(
+            item["id"] for item in contract.get("postconditions", [])
+        ),
+        "second_postcondition_record_paths": tuple(
+            item["id"] for item in contract.get("postconditions", [])
+        ),
+    }
+    condition_phases = {
+        "precondition_record_paths": "PRECONDITION",
+        "first_postcondition_record_paths": "FIRST_POSTCONDITION",
+        "second_postcondition_record_paths": "SECOND_POSTCONDITION",
+    }
+    for field_name, expected_ids in expected_condition_ids.items():
+        observed_ids: list[str] = []
+        for relative in record[field_name]:
+            condition = _load_case_bound_support_record(
+                evidence_root,
+                relative,
+                case_id=case_id,
+            )
+            _require(
+                condition.get("artifact_type") == "CONDITION_RESULT"
+                and condition.get("record_type") == "CONDITION_RESULT"
+                and condition.get("phase") == condition_phases[field_name]
+                and condition.get("record_state") == "FINAL"
+                and condition.get("evidence_complete") is True,
+                "Condition evidence is incomplete",
+                EvidencePersistenceError,
+            )
+            observed_ids.append(str(condition.get("condition_id")))
+            condition_command, condition_result, _condition_command_path, _condition_result_path = (
+                load_declared_companion_pair(condition)
+            )
+            condition_parser = condition_result.get("parser_result")
+            condition_details = (
+                condition_parser.get("details")
+                if isinstance(condition_parser, Mapping)
+                else None
+            )
+            try:
+                replayed_condition_parser = parse_scalar_output(
+                    _resolve_evidence_reference(
+                        evidence_root, str(condition_result.get("stdout_path"))
+                    ),
+                    _resolve_evidence_reference(
+                        evidence_root, str(condition_result.get("stderr_path"))
+                    ),
+                ).record()
+            except SnapshotParseError as exc:
+                raise EvidencePersistenceError(
+                    "Condition retained streams do not replay successfully"
+                ) from exc
+            _require(
+                condition_command.get("logical_operation") == "condition-query"
+                and condition_command.get("case_id") == case_id
+                and condition_command.get("expected_output_type") == "SCALAR_RESULT"
+                and condition_result.get("evidence_mode")
+                == "LIVE_DISPOSABLE_SQLSERVER"
+                and condition_result.get("failure_classification") == "NONE"
+                and condition_result.get("parser_status") == "SUCCESS"
+                and isinstance(condition_parser, Mapping)
+                and condition_parser.get("status") == "PASS"
+                and dict(condition_parser) == replayed_condition_parser
+                and isinstance(condition_details, Mapping)
+                and condition_details.get("scalar_value")
+                == condition.get("observed_value"),
+                "Condition result is not bound to its successful retained scalar command",
+                EvidencePersistenceError,
+            )
+            if field_name == "precondition_record_paths":
+                _require(
+                    condition.get("comparison_status") == "MATCHED",
+                    "A required precondition failed",
+                    EvidencePersistenceError,
+                )
+            elif classification == "MATCHED":
+                expected_status = EXPECTED_MATCHED_POSTCONDITION_STATUS[case_id][
+                    condition_phases[field_name]
+                ][str(condition.get("condition_id"))]
+                _require(
+                    condition.get("comparison_status") == expected_status,
+                    "A matched runtime classification has an unexpected postcondition result",
+                    EvidencePersistenceError,
+                )
+        _require(
+            tuple(observed_ids) == expected_ids,
+            "Condition evidence does not match the fixed contract order",
+            EvidencePersistenceError,
+        )
+
+    expected_tables = set(CASE_SNAPSHOT_TABLES[case_id])
+    snapshot_records_by_path: dict[str, Mapping[str, Any]] = {}
+    for field_name, capture_phase in (
+        ("pre_state_record_paths", "PRE_STATE"),
+        ("first_post_state_record_paths", "FIRST_POST_STATE"),
+        ("second_post_state_record_paths", "SECOND_POST_STATE"),
+    ):
+        observed_tables: set[str] = set()
+        for relative in record[field_name]:
+            snapshot = _load_case_bound_support_record(
+                evidence_root,
+                relative,
+                case_id=case_id,
+            )
+            _require(
+                snapshot.get("artifact_type") == "SNAPSHOT_STATE"
+                and snapshot.get("capture_phase") == capture_phase
+                and snapshot.get("evidence_mode") == "LIVE_DISPOSABLE_SQLSERVER"
+                and snapshot.get("live_sql_server_observation") is True,
+                "Snapshot evidence is incomplete or belongs to another capture phase",
+                EvidencePersistenceError,
+            )
+            source_stdout = _resolve_evidence_reference(
+                evidence_root,
+                str(snapshot.get("source_stdout_path")),
+            )
+            _require(
+                source_stdout.stat().st_size > 0,
+                "Snapshot source stdout is empty",
+                EvidencePersistenceError,
+            )
+            snapshot_command = AtomicJsonStore.load_complete(
+                source_stdout.parent / "command.json"
+            )
+            snapshot_result = AtomicJsonStore.load_complete(
+                source_stdout.parent / "result.json"
+            )
+            parser_result = snapshot_result.get("parser_result")
+            parser_details = (
+                parser_result.get("details")
+                if isinstance(parser_result, Mapping)
+                else None
+            )
+            _require(
+                snapshot_command.get("case_id") == case_id
+                and snapshot_command.get("snapshot_table")
+                == snapshot.get("table_name")
+                and snapshot_command.get("expected_output_type")
+                == SNAPSHOT_OUTPUT_TYPE
+                and snapshot_command.get("command_id")
+                == snapshot.get("command_id")
+                and snapshot_result.get("evidence_mode")
+                == "LIVE_DISPOSABLE_SQLSERVER"
+                and snapshot_result.get("live_execution_observed") is True
+                and snapshot_result.get("process_launched") is True
+                and snapshot_result.get("termination") == "EXITED"
+                and snapshot_result.get("exit_code") == 0
+                and snapshot_result.get("timed_out") is False
+                and snapshot_result.get("failure_classification") == "NONE"
+                and snapshot_result.get("parser_status") == "SUCCESS"
+                and isinstance(parser_result, Mapping)
+                and parser_result.get("status") == "PASS"
+                and isinstance(parser_details, Mapping)
+                and parser_details.get("row_count") == snapshot.get("row_count")
+                and parser_details.get("canonical_sha256")
+                == snapshot.get("canonical_json_sha256"),
+                "Snapshot capture command/result evidence is incomplete or inconsistent",
+                EvidencePersistenceError,
+            )
+            snapshot_records_by_path[str(relative)] = snapshot
+            observed_tables.add(str(snapshot.get("table_name")))
+        _require(
+            observed_tables == expected_tables,
+            "Snapshot evidence does not cover the fixed case tables exactly",
+            EvidencePersistenceError,
+        )
+
+    submitted_script_relative = fixed_case.script_path.relative_to(
+        REPO_ROOT
+    ).as_posix()
+    submitted_command_ids: list[str] = []
+    for field_name, run_name, error_field_name in (
+        ("first_run_command_record", "FIRST", "first_run_sql_error_record"),
+        ("second_run_command_record", "SECOND", "second_run_sql_error_record"),
+    ):
+        command_path = _resolve_evidence_reference(
+            evidence_root,
+            str(record[field_name]),
+        )
+        command = AtomicJsonStore.load_complete(command_path)
+        query_identity = command.get("query_identity")
+        _require(
+            command.get("artifact_type") == "COMMAND"
+            and command.get("case_id") == case_id
+            and command.get("sanitized_argv")
+            == list(FutureCommandFactory.sqlcmd_submitted_script_argv(case_id))
+            and "-Q" not in command.get("sanitized_argv", [])
+            and command.get("logical_operation")
+            == f"submitted-script-{run_name.lower()}"
+            and command.get("expected_output_type") == "SUBMITTED_SCRIPT"
+            and isinstance(query_identity, Mapping)
+            and query_identity.get("source_kind") == "COMMITTED_FILE"
+            and query_identity.get("query_file_path")
+            == submitted_script_relative
+            and query_identity.get("query_sha256")
+            == sha256_bytes(fixed_case.script_path.read_bytes()),
+            "Submitted-run command evidence is not bound to the fixed case",
+            EvidencePersistenceError,
+        )
+        submitted_command_ids.append(str(command.get("command_id")))
+        result = AtomicJsonStore.load_complete(command_path.parent / "result.json")
+        _require(
+            result.get("record_state") == "FINAL"
+            and result.get("evidence_mode") == "LIVE_DISPOSABLE_SQLSERVER"
+            and result.get("live_execution_observed") is True
+            and result.get("process_launched") is True
+            and result.get("termination") == "EXITED"
+            and result.get("timed_out") is False
+            and result.get("failure_classification")
+            in {"NONE", "PROCESS_EXIT_NONZERO"},
+            "Submitted-run result evidence is not a complete live SQL outcome",
+            EvidencePersistenceError,
+        )
+        expected_error = EXPECTED_SQL_ERRORS.get(case_id)
+        error_record_relative = record.get(error_field_name)
+        if expected_error is not None:
+            _require(
+                result.get("failure_classification") == "PROCESS_EXIT_NONZERO"
+                and isinstance(error_record_relative, str),
+                "Expected-error submitted run lacks a nonzero result and comparison record",
+                EvidencePersistenceError,
+            )
+            stderr_path = _resolve_evidence_reference(
+                evidence_root,
+                str(result["stderr_path"]),
+            )
+            error_comparison = _load_case_bound_support_record(
+                evidence_root,
+                str(error_record_relative),
+                case_id=case_id,
+            )
+            replayed_comparison = build_expected_sql_error_comparison(
+                case_id, stderr_path
+            )
+            declared_comparison = {
+                key: error_comparison.get(key) for key in replayed_comparison
+            }
+            expected_result_relative = (
+                command_path.parent / "result.json"
+            ).relative_to(evidence_root).as_posix()
+            _require(
+                error_comparison.get("artifact_type")
+                == "EXPECTED_SQL_ERROR_COMPARISON"
+                and error_comparison.get("run") == run_name
+                and error_comparison.get("command_record")
+                == str(record[field_name])
+                and error_comparison.get("result_record")
+                == expected_result_relative
+                and declared_comparison == replayed_comparison
+                and error_comparison.get("comparison_status") == "MATCHED",
+                "Submitted-run SQL error comparison differs from its retained block-scoped stderr signature",
+                EvidencePersistenceError,
+            )
+        else:
+            _require(
+                result.get("failure_classification") == "NONE"
+                and error_record_relative is None,
+                "Non-error submitted run retains contradictory failure evidence",
+                EvidencePersistenceError,
+            )
+
+    _require(
+        len(submitted_command_ids) == 2
+        and len(set(submitted_command_ids)) == 2,
+        "Submitted first and second runs do not have distinct command identities",
+        EvidencePersistenceError,
+    )
+
+    diff_records: dict[str, Mapping[str, Any]] = {}
+    for field_name, run_name in (
+        ("first_state_diff_record", "FIRST"),
+        ("second_state_diff_record", "SECOND"),
+    ):
+        state_diff = _load_case_bound_support_record(
+            evidence_root,
+            str(record[field_name]),
+            case_id=case_id,
+        )
+        _require(
+            state_diff.get("artifact_type") == "STATE_DIFF"
+            and state_diff.get("record_type") == "STATE_DIFF"
+            and state_diff.get("run") == run_name
+            and state_diff.get("record_state") == "FINAL"
+            and state_diff.get("evidence_complete") is True,
+            "State-diff evidence is incomplete",
+            EvidencePersistenceError,
+        )
+        expected_before_paths = list(
+            record[
+                "pre_state_record_paths"
+                if run_name == "FIRST"
+                else "first_post_state_record_paths"
+            ]
+        )
+        expected_after_paths = list(
+            record[
+                "first_post_state_record_paths"
+                if run_name == "FIRST"
+                else "second_post_state_record_paths"
+            ]
+        )
+        pairs = state_diff.get("snapshot_pairs")
+        table_diffs = state_diff.get("table_diffs")
+        _require(
+            isinstance(pairs, list)
+            and isinstance(table_diffs, list)
+            and state_diff.get("before_snapshot_paths") == expected_before_paths
+            and state_diff.get("after_snapshot_paths") == expected_after_paths
+            and [str(pair.get("before_snapshot_record")) for pair in pairs]
+            == expected_before_paths
+            and [str(pair.get("after_snapshot_record")) for pair in pairs]
+            == expected_after_paths,
+            "State-diff snapshot references differ from the case capture phases",
+            EvidencePersistenceError,
+        )
+        for pair, table_diff in zip(pairs, table_diffs, strict=True):
+            before_path = str(pair["before_snapshot_record"])
+            after_path = str(pair["after_snapshot_record"])
+            before_snapshot = snapshot_records_by_path[before_path]
+            after_snapshot = snapshot_records_by_path[after_path]
+            table_name = str(pair.get("table_name"))
+            definition = TABLE_CATALOG[table_name]
+            before_rows = before_snapshot.get("rows")
+            after_rows = after_snapshot.get("rows")
+            _require(
+                isinstance(before_rows, list) and isinstance(after_rows, list),
+                "State-diff referenced snapshot rows are invalid",
+                EvidencePersistenceError,
+            )
+
+            def row_key(row: Mapping[str, Any]) -> tuple[Any, ...]:
+                return tuple(row[column] for column in definition.key_columns)
+
+            before_by_key = {row_key(row): dict(row) for row in before_rows}
+            after_by_key = {row_key(row): dict(row) for row in after_rows}
+            expected_added = [
+                {"key": list(key), "after": after_by_key[key]}
+                for key in after_by_key
+                if key not in before_by_key
+            ]
+            expected_removed = [
+                {"key": list(key), "before": before_by_key[key]}
+                for key in before_by_key
+                if key not in after_by_key
+            ]
+            expected_updated = [
+                {
+                    "key": list(key),
+                    "before": before_by_key[key],
+                    "after": after_by_key[key],
+                }
+                for key in before_by_key
+                if key in after_by_key
+                and before_by_key[key] != after_by_key[key]
+            ]
+            _require(
+                table_name == before_snapshot.get("table_name")
+                == after_snapshot.get("table_name")
+                and pair.get("before_snapshot_sha256")
+                == before_snapshot.get("canonical_json_sha256")
+                and pair.get("after_snapshot_sha256")
+                == after_snapshot.get("canonical_json_sha256")
+                and table_diff.get("table_name") == table_name
+                and table_diff.get("stable_key_columns")
+                == list(definition.key_columns)
+                and table_diff.get("before_sha256")
+                == before_snapshot.get("canonical_json_sha256")
+                and table_diff.get("after_sha256")
+                == after_snapshot.get("canonical_json_sha256")
+                and table_diff.get("added") == expected_added
+                and table_diff.get("removed") == expected_removed
+                and table_diff.get("updated") == expected_updated
+                and table_diff.get("changed_row_count")
+                == len(expected_added) + len(expected_removed) + len(expected_updated),
+                "State-diff evidence differs from its referenced snapshot rows",
+                EvidencePersistenceError,
+            )
+        diff_records[run_name] = state_diff
+
+    second_state_changed = diff_records["SECOND"].get("state_changed") is True
+    _require(
+        record.get("idempotency_result")
+        == ("MISMATCHED" if second_state_changed else "MATCHED"),
+        "Case idempotency result contradicts the second-run state diff",
+        EvidencePersistenceError,
+    )
 
 
 class FutureCommandFactory:
@@ -2204,6 +3923,23 @@ class FutureCommandFactory:
         )
 
     @classmethod
+    def sqlcmd_submitted_script_argv(cls, case_id: str) -> tuple[str, ...]:
+        _require(case_id in PENDING_CASE_IDS, "Submitted-script case is outside the fixed pending set")
+        return (
+            *cls.docker_prefix(),
+            "exec",
+            FUTURE_CONTAINER_NAME,
+            "bash",
+            "-c",
+            cls._PASSWORD_WRAPPER,
+            "prodguard-sqlcmd",
+            FUTURE_SQLCMD_PATH,
+            *cls.SQLCMD_SNAPSHOT_OPTIONS,
+            "-i",
+            f"{FUTURE_CONTAINER_ROOT}/cases/{case_id}/submitted.sql",
+        )
+
+    @classmethod
     def container_start_spec(
         cls,
         environment_names: Sequence[str] | None = None,
@@ -2325,7 +4061,7 @@ class FutureCommandFactory:
                 text=query_text,
                 path="query.sql",
             ),
-            expected_output_type="SNAPSHOT_SENTINEL_JSON",
+            expected_output_type=SNAPSHOT_OUTPUT_TYPE,
             timeout_seconds=cls.SNAPSHOT_TIMEOUT_SECONDS,
             case_id=case_id,
             snapshot_table=table_name,
@@ -2419,7 +4155,7 @@ class FutureCommandFactory:
             return argv == expected_argv
         if spec.logical_operation == "snapshot-state":
             return (
-                spec.expected_output_type == "SNAPSHOT_SENTINEL_JSON"
+                spec.expected_output_type == SNAPSHOT_OUTPUT_TYPE
                 and spec.timeout_seconds == cls.SNAPSHOT_TIMEOUT_SECONDS
                 and spec.case_id in PENDING_CASE_IDS
                 and spec.snapshot_table in CASE_SNAPSHOT_TABLES[str(spec.case_id)]
@@ -2436,14 +4172,22 @@ class FutureCommandFactory:
 def offline_self_check() -> None:
     """Exercise pure fixed-corpus/query/parser invariants without a subprocess."""
 
-    _require(OFFLINE_ONLY is True, "R4A offline guard is not active")
+    _require(OFFLINE_ONLY is True, "Offline runtime guard is not active")
     cases = FixedCorpusCatalog.load_fixed()
     _require(tuple(case.case_id for case in cases) == PENDING_CASE_IDS, "Fixed pending-case self-check failed")
     for table_name in TABLE_CATALOG:
         query = generate_snapshot_query(table_name)
         _require("SELECT *" not in query.upper(), "Snapshot generator emitted SELECT *")
         _require(query.count(SNAPSHOT_BEGIN) == 1 and query.count(SNAPSHOT_END) == 1, "Snapshot generator sentinel count failed")
-        parsed = parse_snapshot_output(f"{SNAPSHOT_BEGIN}[]{SNAPSHOT_END}", expected_table=table_name)
+        _require(
+            "CONVERT(varchar(max), @payload, 2)" in query,
+            "Snapshot generator did not emit the fixed hexadecimal transport",
+        )
+        empty_payload = b"[\x00]\x00".hex().upper()
+        parsed = parse_snapshot_output(
+            f"{SNAPSHOT_BEGIN}{empty_payload}{SNAPSHOT_END}",
+            expected_table=table_name,
+        )
         _require(parsed.status == "PASS" and parsed.details["row_count"] == 0, "Snapshot parser self-check failed")
 
     self_check_command_id = "cmd-000001-00000000000000000000000000000000"
@@ -2485,7 +4229,7 @@ def main() -> int:
         print("RUNTIME_HARNESS: BLOCKED")
         print("SANITIZED_FAILURE: validate_runtime.py accepts no arguments")
         return 2
-    print("RUNTIME_HARNESS_MODE: R4A_OFFLINE_ONLY")
+    print("RUNTIME_HARNESS_MODE: R4C_OFFLINE_ONLY")
     print("LIVE_SQL_EXECUTION: REFUSED_REQUIRES_SEPARATE_HUMAN_AUTHORIZATION")
     print("FUTURE_SQL_IDENTITY: SA_DISPOSABLE_SYNTHETIC_CONTAINER_ONLY_NOT_PRODUCTION_GUIDANCE")
     try:

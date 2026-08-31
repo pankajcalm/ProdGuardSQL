@@ -15,7 +15,7 @@ if ($PSBoundParameters.Count -ne 0 -or $UnexpectedArguments.Count -ne 0) {
 
 Write-Output ("POWERSHELL_EDITION: {0}" -f $PSVersionTable.PSEdition)
 Write-Output ("POWERSHELL_VERSION: {0}" -f $PSVersionTable.PSVersion.ToString())
-Write-Output 'RUNTIME_HARNESS_MODE: R4A_OFFLINE_ONLY'
+Write-Output 'RUNTIME_HARNESS_MODE: R4C_OFFLINE_ONLY'
 Write-Output 'LIVE_SQL_EXECUTION: REFUSED_REQUIRES_SEPARATE_HUMAN_AUTHORIZATION'
 
 $repoRoot = [IO.Path]::GetFullPath((Join-Path $PSScriptRoot '..\..\..'))
@@ -42,7 +42,8 @@ if (-not (Test-Path -LiteralPath $testsPath -PathType Container)) {
 }
 
 # This invocation is internally fixed.  The Python entry point performs only
-# pure offline self-checks in R4A and exposes no live-execution toggle.
+# pure offline self-checks and exposes no live-execution toggle.  The separate
+# R4D entry point is never invoked by this wrapper.
 & $pythonPath -B $validatorPath
 $validatorExitCode = $LASTEXITCODE
 Write-Output ("PYTHON_RUNTIME_HARNESS_EXIT_CODE: {0}" -f $validatorExitCode)
@@ -50,7 +51,7 @@ if ($validatorExitCode -ne 0) {
     exit $validatorExitCode
 }
 
-& $pythonPath -B -m unittest discover -s $testsPath -p 'test_runtime_harness.py' -v
+& $pythonPath -B -m unittest discover -s $testsPath -p 'test_*.py' -v
 $testExitCode = $LASTEXITCODE
 Write-Output ("OFFLINE_RUNTIME_UNIT_TEST_EXIT_CODE: {0}" -f $testExitCode)
 Write-Output 'LIVE_SQL_EXECUTION_AFTER_TESTS: NOT_INVOKED'
