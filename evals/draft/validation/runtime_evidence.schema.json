@@ -11,6 +11,12 @@
       "$ref": "#/definitions/result_record"
     },
     {
+      "$ref": "#/definitions/readiness_attempt_record"
+    },
+    {
+      "$ref": "#/definitions/readiness_result_record"
+    },
+    {
       "$ref": "#/definitions/snapshot_state_record"
     },
     {
@@ -1104,6 +1110,181 @@
           }
         }
       ]
+    },
+    "readiness_attempt_record": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "schema_version",
+        "artifact_type",
+        "record_type",
+        "evidence_mode",
+        "record_state",
+        "evidence_complete",
+        "attempt_number",
+        "command_record",
+        "result_record",
+        "started_at",
+        "finished_at",
+        "exit_code",
+        "stdout_byte_count",
+        "stderr_byte_count",
+        "process_failure_classification",
+        "interpretation",
+        "credential_redaction_applied",
+        "sensitive_values_retained"
+      ],
+      "properties": {
+        "schema_version": {
+          "$ref": "#/definitions/schema_version"
+        },
+        "artifact_type": {
+          "const": "READINESS_ATTEMPT"
+        },
+        "record_type": {
+          "const": "READINESS_ATTEMPT"
+        },
+        "evidence_mode": {
+          "const": "LIVE_DISPOSABLE_SQLSERVER"
+        },
+        "record_state": {
+          "const": "FINAL"
+        },
+        "evidence_complete": {
+          "const": true
+        },
+        "attempt_number": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 60
+        },
+        "command_record": {
+          "$ref": "#/definitions/json_record_path"
+        },
+        "result_record": {
+          "$ref": "#/definitions/json_record_path"
+        },
+        "started_at": {
+          "$ref": "#/definitions/timestamp"
+        },
+        "finished_at": {
+          "$ref": "#/definitions/timestamp"
+        },
+        "exit_code": {
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "stdout_byte_count": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "stderr_byte_count": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "process_failure_classification": {
+          "$ref": "#/definitions/result_record/properties/failure_classification"
+        },
+        "interpretation": {
+          "enum": [
+            "NOT_READY",
+            "READY",
+            "FAILURE"
+          ]
+        },
+        "credential_redaction_applied": {
+          "const": true
+        },
+        "sensitive_values_retained": {
+          "const": false
+        }
+      }
+    },
+    "readiness_result_record": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "schema_version",
+        "artifact_type",
+        "record_type",
+        "evidence_mode",
+        "record_state",
+        "evidence_complete",
+        "status",
+        "failure_classification",
+        "attempt_count",
+        "attempt_record_paths",
+        "ready_attempt_record",
+        "blocking_attempt_record",
+        "created_at_utc",
+        "credential_redaction_applied",
+        "sensitive_values_retained"
+      ],
+      "properties": {
+        "schema_version": {
+          "$ref": "#/definitions/schema_version"
+        },
+        "artifact_type": {
+          "const": "READINESS_RESULT"
+        },
+        "record_type": {
+          "const": "READINESS_RESULT"
+        },
+        "evidence_mode": {
+          "const": "LIVE_DISPOSABLE_SQLSERVER"
+        },
+        "record_state": {
+          "const": "FINAL"
+        },
+        "evidence_complete": {
+          "const": true
+        },
+        "status": {
+          "enum": [
+            "READY",
+            "READINESS_TIMEOUT",
+            "FAILURE"
+          ]
+        },
+        "failure_classification": {
+          "enum": [
+            "NONE",
+            "READINESS_TIMEOUT",
+            "INFRASTRUCTURE_FAILURE"
+          ]
+        },
+        "attempt_count": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 60
+        },
+        "attempt_record_paths": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 60,
+          "uniqueItems": true,
+          "items": {
+            "$ref": "#/definitions/json_record_path"
+          }
+        },
+        "ready_attempt_record": {
+          "$ref": "#/definitions/nullable_json_record_path"
+        },
+        "blocking_attempt_record": {
+          "$ref": "#/definitions/nullable_json_record_path"
+        },
+        "created_at_utc": {
+          "$ref": "#/definitions/timestamp"
+        },
+        "credential_redaction_applied": {
+          "const": true
+        },
+        "sensitive_values_retained": {
+          "const": false
+        }
+      }
     },
     "canonicalization": {
       "type": "object",

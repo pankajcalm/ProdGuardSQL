@@ -14,6 +14,7 @@ from pathlib import Path
 import subprocess
 import sys
 import tempfile
+from typing import Callable
 import unittest
 from unittest import mock
 
@@ -241,6 +242,68 @@ class LiveOrchestrationTests(unittest.TestCase):
         self.addCleanup(self.no_run.stop)
 
     @staticmethod
+    def _process(
+        exit_code: int,
+        *,
+        stdout: bytes = b"",
+        stderr: bytes = b"",
+    ) -> mock.Mock:
+        process = mock.Mock()
+        process.stdout = io.BytesIO(stdout)
+        process.stderr = io.BytesIO(stderr)
+        process.wait.return_value = exit_code
+        return process
+
+    def _exercise_readiness(
+        self,
+        process_effects: list[object],
+        *,
+        launch_observer: Callable[[Path], None] | None = None,
+    ) -> tuple[
+        live.ConcreteProductionAdapter,
+        Path,
+        bool | None,
+        live.AdapterOperationError | None,
+        mock.Mock,
+    ]:
+        temporary = tempfile.TemporaryDirectory()
+        self.addCleanup(temporary.cleanup)
+        evidence_root = Path(temporary.name) / "evidence"
+        evidence_root.mkdir()
+        adapter = object.__new__(live.ConcreteProductionAdapter)
+        adapter.evidence_root = evidence_root
+        adapter.store = live.AtomicJsonStore()
+        adapter._control_environment = {
+            "PATH": "<TEST_PATH>",
+            "SYSTEMROOT": "<TEST_SYSTEMROOT>",
+            "USERPROFILE": "<TEST_USERPROFILE>",
+        }
+        adapter.executor = live.FixedDockerCommandExecutor(
+            evidence_root,
+            "S" * live.LIVE_SQL_CREDENTIAL_MINIMUM_LENGTH,
+        )
+        result: bool | None = None
+        failure: live.AdapterOperationError | None = None
+        effects = iter(process_effects)
+
+        def launch(*_args: object, **_kwargs: object) -> object:
+            if launch_observer is not None:
+                launch_observer(evidence_root)
+            effect = next(effects)
+            if isinstance(effect, BaseException):
+                raise effect
+            return effect
+
+        launcher = mock.Mock(side_effect=launch)
+        with mock.patch.object(live.subprocess, "Popen", launcher):
+            with mock.patch.object(live.time, "sleep"):
+                try:
+                    result = adapter.wait_for_readiness()
+                except live.AdapterOperationError as exc:
+                    failure = exc
+        return adapter, evidence_root, result, failure, launcher
+
+    @staticmethod
     def _run_fake(
         *,
         fail_at: str | None = None,
@@ -299,6 +362,179 @@ class LiveOrchestrationTests(unittest.TestCase):
                 self.assertNotIn(live.AUTHORIZATION_TOKEN, serialized)
                 self.assertFalse(report.authorization.is_security_credential)
                 self.assertFalse(report.authorization.identity_verified)
+                self.assertIsNone(report.failure_diagnostic)
+
+    def test_adapter_factory_exception_retains_safe_fail_closed_diagnostic(self) -> None:
+        credential = "sk-proj-" + ("A" * 24)
+
+        def failing_factory(
+            _configuration: live.FixedLiveConfiguration,
+        ) -> FakeLiveAdapter:
+            raise PermissionError(f"factory denied for {credential}")
+
+        report = live.run_live_orchestration(
+            failing_factory,
+            environ={live.AUTHORIZATION_VARIABLE: live.AUTHORIZATION_TOKEN},
+        )
+        self.assertEqual("BLOCKED", report.status)
+        self.assertEqual("UNEXPECTED_FAILURE", report.failure_classification)
+        self.assertEqual("adapter_construction", report.blocked_step)
+        self.assertFalse(report.adapter_constructed)
+        diagnostic = report.failure_diagnostic
+        self.assertIsNotNone(diagnostic)
+        self.assertEqual("adapter_construction", diagnostic.originating_gate)
+        self.assertEqual("PermissionError", diagnostic.exception_type)
+        self.assertIn("factory denied", diagnostic.sanitized_message)
+        self.assertIn("<REDACTED_CREDENTIAL>", diagnostic.sanitized_message)
+        self.assertNotIn(credential, str(report.as_dict()))
+
+    def test_defensive_outer_exception_retains_gate_and_redacts_exact_secret(self) -> None:
+        credential = "UnitSecret" + ("B" * 32)
+        holder: dict[str, FakeLiveAdapter] = {}
+
+        class DiagnosticAdapter(FakeLiveAdapter):
+            def sanitize_failure_message(self, message: str) -> str:
+                return live.SecretRedactor((credential,)).redact_text(message)
+
+        def factory(
+            configuration: live.FixedLiveConfiguration,
+        ) -> DiagnosticAdapter:
+            adapter = DiagnosticAdapter(configuration)
+            holder["adapter"] = adapter
+            return adapter
+
+        with mock.patch.object(
+            live,
+            "_run_one_case",
+            side_effect=RuntimeError(f"case-loop defect exposed {credential}"),
+        ):
+            report = live.run_live_orchestration(
+                factory,
+                environ={live.AUTHORIZATION_VARIABLE: live.AUTHORIZATION_TOKEN},
+            )
+        diagnostic = report.failure_diagnostic
+        self.assertEqual("BLOCKED", report.status)
+        self.assertEqual("UNEXPECTED_FAILURE", report.failure_classification)
+        self.assertEqual("12_execute_exact_pending_cases", report.blocked_step)
+        self.assertEqual("12_execute_exact_pending_cases", diagnostic.originating_gate)
+        self.assertEqual("RuntimeError", diagnostic.exception_type)
+        self.assertIn("case-loop defect exposed", diagnostic.sanitized_message)
+        self.assertNotIn(credential, str(report.as_dict()))
+        self.assertEqual(1, holder["adapter"].cleanup_count)
+        self.assertEqual(1, holder["adapter"].residue_check_count)
+
+    def test_wrapped_adapter_callback_exception_uses_exact_value_redactor(self) -> None:
+        credential = "UnitSecret" + ("C" * 32)
+
+        class CallbackFailureAdapter(FakeLiveAdapter):
+            def verify_repository_and_corpus_hashes(self) -> bool:
+                raise RuntimeError(f"callback retained {credential}")
+
+            def sanitize_failure_message(self, message: str) -> str:
+                return live.SecretRedactor((credential,)).redact_text(message)
+
+        report = live.run_live_orchestration(
+            CallbackFailureAdapter,
+            environ={live.AUTHORIZATION_VARIABLE: live.AUTHORIZATION_TOKEN},
+        )
+        self.assertEqual("BLOCKED", report.status)
+        self.assertEqual("CORPUS_INTEGRITY_FAILURE", report.failure_classification)
+        self.assertEqual("01_verify_repository_and_corpus_hashes", report.blocked_step)
+        self.assertEqual("RuntimeError", report.failure_diagnostic.exception_type)
+        self.assertIn("callback retained", report.failure_diagnostic.sanitized_message)
+        self.assertNotIn(credential, str(report.as_dict()))
+        self.assertIn(
+            "<REDACTED_CREDENTIAL>",
+            report.failure_diagnostic.sanitized_message,
+        )
+
+    def test_outer_diagnostic_sanitizer_failure_uses_fixed_safe_fallback(self) -> None:
+        class FailingSanitizerAdapter(FakeLiveAdapter):
+            def sanitize_failure_message(self, _message: str) -> str:
+                raise RuntimeError("sanitizer unavailable")
+
+        def factory(
+            configuration: live.FixedLiveConfiguration,
+        ) -> FailingSanitizerAdapter:
+            return FailingSanitizerAdapter(configuration)
+
+        with mock.patch.object(
+            live,
+            "_run_one_case",
+            side_effect=RuntimeError("unsafe detail"),
+        ):
+            report = live.run_live_orchestration(
+                factory,
+                environ={live.AUTHORIZATION_VARIABLE: live.AUTHORIZATION_TOKEN},
+            )
+        self.assertEqual("BLOCKED", report.status)
+        self.assertEqual("UNEXPECTED_FAILURE", report.failure_classification)
+        self.assertEqual(
+            live._DIAGNOSTIC_SANITIZATION_FAILED,
+            report.failure_diagnostic.sanitized_message,
+        )
+
+    def test_outer_diagnostic_sanitizer_lookup_failure_stays_fail_closed(self) -> None:
+        class FailingLookupAdapter(FakeLiveAdapter):
+            @property
+            def sanitize_failure_message(self) -> object:
+                raise RuntimeError("sanitizer lookup unavailable")
+
+        with mock.patch.object(
+            live,
+            "_run_one_case",
+            side_effect=RuntimeError("unsafe detail"),
+        ):
+            report = live.run_live_orchestration(
+                FailingLookupAdapter,
+                environ={live.AUTHORIZATION_VARIABLE: live.AUTHORIZATION_TOKEN},
+            )
+        self.assertEqual("BLOCKED", report.status)
+        self.assertEqual("UNEXPECTED_FAILURE", report.failure_classification)
+        self.assertEqual(
+            live._DIAGNOSTIC_SANITIZATION_FAILED,
+            report.failure_diagnostic.sanitized_message,
+        )
+
+    def test_empty_outer_exception_message_uses_nonempty_fallback(self) -> None:
+        def failing_factory(
+            _configuration: live.FixedLiveConfiguration,
+        ) -> FakeLiveAdapter:
+            raise ValueError()
+
+        report = live.run_live_orchestration(
+            failing_factory,
+            environ={live.AUTHORIZATION_VARIABLE: live.AUTHORIZATION_TOKEN},
+        )
+        self.assertEqual("ValueError", report.failure_diagnostic.exception_type)
+        self.assertEqual(
+            live._DIAGNOSTIC_MESSAGE_EMPTY,
+            report.failure_diagnostic.sanitized_message,
+        )
+
+    def test_pathological_exception_type_and_string_remain_fail_closed(self) -> None:
+        class BrokenDiagnosticError(Exception):
+            def __str__(self) -> str:
+                raise RuntimeError("string conversion failed")
+
+        BrokenDiagnosticError.__name__ = "bad type name"
+
+        def failing_factory(
+            _configuration: live.FixedLiveConfiguration,
+        ) -> FakeLiveAdapter:
+            raise BrokenDiagnosticError()
+
+        report = live.run_live_orchestration(
+            failing_factory,
+            environ={live.AUTHORIZATION_VARIABLE: live.AUTHORIZATION_TOKEN},
+        )
+        self.assertEqual("BLOCKED", report.status)
+        self.assertEqual("UNEXPECTED_FAILURE", report.failure_classification)
+        self.assertEqual("UnexpectedException", report.failure_diagnostic.exception_type)
+        self.assertEqual(
+            live._DIAGNOSTIC_SANITIZATION_FAILED,
+            report.failure_diagnostic.sanitized_message,
+        )
 
     def test_cli_rejects_every_argument_before_adapter_construction(self) -> None:
         factory = mock.Mock(side_effect=AssertionError("adapter constructed"))
@@ -412,6 +648,266 @@ class LiveOrchestrationTests(unittest.TestCase):
             )
             self.assertEqual(outcome.result["stdout_sha256"], complete["stdout_sha256"])
             self.assertEqual(outcome.result["stderr_sha256"], complete["stderr_sha256"])
+
+    def test_readiness_missing_errorlog_is_clean_not_ready(self) -> None:
+        _adapter, root, result, failure, launcher = self._exercise_readiness(
+            [self._process(1), self._process(0)]
+        )
+        self.assertTrue(result)
+        self.assertIsNone(failure)
+        attempt = live.read_strict_json(
+            root / "run/readiness/attempt-001.json"
+        )
+        self.assertEqual("NOT_READY", attempt["interpretation"])
+        self.assertEqual(1, attempt["exit_code"])
+        self.assertEqual(0, attempt["stderr_byte_count"])
+        command = live.AtomicJsonStore.load_complete(
+            root / str(attempt["command_record"])
+        )
+        script = str(command["sanitized_argv"][-1])
+        self.assertIn("test -f /var/opt/mssql/log/errorlog &&", script)
+        self.assertNotIn("while", script)
+        self.assertEqual(2, launcher.call_count)
+
+    def test_readiness_marker_absent_is_clean_not_ready(self) -> None:
+        _adapter, root, result, failure, _launcher = self._exercise_readiness(
+            [self._process(1), self._process(0)]
+        )
+        self.assertTrue(result)
+        self.assertIsNone(failure)
+        attempt = live.read_strict_json(
+            root / "run/readiness/attempt-001.json"
+        )
+        self.assertEqual("PROCESS_EXIT_NONZERO", attempt["process_failure_classification"])
+        self.assertEqual("NOT_READY", attempt["interpretation"])
+        command = live.AtomicJsonStore.load_complete(
+            root / str(attempt["command_record"])
+        )
+        self.assertIn(
+            "grep -Fq 'SQL Server is now ready for client connections'",
+            str(command["sanitized_argv"][-1]),
+        )
+
+    def test_readiness_exit_zero_empty_stderr_is_ready(self) -> None:
+        _adapter, root, result, failure, launcher = self._exercise_readiness(
+            [self._process(0)]
+        )
+        self.assertTrue(result)
+        self.assertIsNone(failure)
+        self.assertEqual(1, launcher.call_count)
+        attempt = live.read_strict_json(
+            root / "run/readiness/attempt-001.json"
+        )
+        self.assertEqual("READY", attempt["interpretation"])
+
+    def test_readiness_exit_one_with_stdout_and_empty_stderr_is_not_ready(self) -> None:
+        _adapter, root, result, failure, launcher = self._exercise_readiness(
+            [self._process(1, stdout=b"retained poll output\n"), self._process(0)]
+        )
+        self.assertTrue(result)
+        self.assertIsNone(failure)
+        self.assertEqual(2, launcher.call_count)
+        attempt = live.read_strict_json(
+            root / "run/readiness/attempt-001.json"
+        )
+        self.assertEqual("NOT_READY", attempt["interpretation"])
+        self.assertGreater(attempt["stdout_byte_count"], 0)
+        self.assertEqual(0, attempt["stderr_byte_count"])
+
+    def test_readiness_exit_zero_with_stdout_and_empty_stderr_is_ready(self) -> None:
+        _adapter, root, result, failure, launcher = self._exercise_readiness(
+            [self._process(0, stdout=b"retained poll output\n")]
+        )
+        self.assertTrue(result)
+        self.assertIsNone(failure)
+        self.assertEqual(1, launcher.call_count)
+        attempt = live.read_strict_json(
+            root / "run/readiness/attempt-001.json"
+        )
+        self.assertEqual("READY", attempt["interpretation"])
+        self.assertGreater(attempt["stdout_byte_count"], 0)
+        self.assertEqual(0, attempt["stderr_byte_count"])
+
+    def test_readiness_exit_one_with_stderr_is_infrastructure_failure(self) -> None:
+        _adapter, root, result, failure, launcher = self._exercise_readiness(
+            [self._process(1, stderr=b"unexpected diagnostic\n")]
+        )
+        self.assertIsNone(result)
+        self.assertIsNotNone(failure)
+        self.assertEqual("INFRASTRUCTURE_FAILURE", failure.classification)
+        self.assertEqual(1, launcher.call_count)
+        attempt = live.read_strict_json(
+            root / "run/readiness/attempt-001.json"
+        )
+        self.assertEqual("FAILURE", attempt["interpretation"])
+        self.assertGreater(attempt["stderr_byte_count"], 0)
+
+    def test_readiness_exit_zero_with_stderr_is_infrastructure_failure(self) -> None:
+        _adapter, root, result, failure, launcher = self._exercise_readiness(
+            [self._process(0, stderr=b"unexpected warning\n")]
+        )
+        self.assertIsNone(result)
+        self.assertEqual("INFRASTRUCTURE_FAILURE", failure.classification)
+        self.assertEqual(1, launcher.call_count)
+        summary = live.read_strict_json(root / "run/readiness/result.json")
+        self.assertEqual("FAILURE", summary["status"])
+
+    def test_readiness_unexpected_exit_is_infrastructure_failure(self) -> None:
+        _adapter, root, result, failure, launcher = self._exercise_readiness(
+            [self._process(2)]
+        )
+        self.assertIsNone(result)
+        self.assertEqual("INFRASTRUCTURE_FAILURE", failure.classification)
+        self.assertEqual(1, launcher.call_count)
+        attempt = live.read_strict_json(
+            root / "run/readiness/attempt-001.json"
+        )
+        self.assertEqual("FAILURE", attempt["interpretation"])
+
+    def test_readiness_timeout_retains_every_clean_not_ready_attempt(self) -> None:
+        _adapter, root, result, failure, launcher = self._exercise_readiness(
+            [
+                self._process(1)
+                for _ in range(live.FutureCommandFactory.READINESS_MAX_ATTEMPTS)
+            ],
+        )
+        self.assertIsNone(result)
+        self.assertEqual("READINESS_TIMEOUT", failure.classification)
+        self.assertEqual(
+            live.FutureCommandFactory.READINESS_MAX_ATTEMPTS,
+            launcher.call_count,
+        )
+        summary = live.read_strict_json(root / "run/readiness/result.json")
+        self.assertEqual("READINESS_TIMEOUT", summary["status"])
+        self.assertEqual(
+            live.FutureCommandFactory.READINESS_MAX_ATTEMPTS,
+            summary["attempt_count"],
+        )
+        self.assertEqual(
+            live.FutureCommandFactory.READINESS_MAX_ATTEMPTS,
+            len(summary["attempt_record_paths"]),
+        )
+        for relative in summary["attempt_record_paths"]:
+            self.assertTrue((root / relative).is_file())
+        live.validate_readiness_evidence_bundle(summary, root)
+
+    def test_readiness_not_ready_then_ready_keeps_attempts_distinct(self) -> None:
+        _adapter, root, result, failure, launcher = self._exercise_readiness(
+            [self._process(1), self._process(1), self._process(0)]
+        )
+        self.assertTrue(result)
+        self.assertIsNone(failure)
+        self.assertEqual(3, launcher.call_count)
+        summary = live.read_strict_json(root / "run/readiness/result.json")
+        interpretations = [
+            live.read_strict_json(root / relative)["interpretation"]
+            for relative in summary["attempt_record_paths"]
+        ]
+        self.assertEqual(["NOT_READY", "NOT_READY", "READY"], interpretations)
+        self.assertEqual(
+            summary["attempt_record_paths"][-1], summary["ready_attempt_record"]
+        )
+
+    def test_readiness_launch_failure_retains_write_first_evidence(self) -> None:
+        observed_command_paths: list[Path] = []
+
+        def assert_command_precedes_launch(evidence_root: Path) -> None:
+            command_paths = list((evidence_root / "commands").glob("*/command.json"))
+            self.assertEqual(1, len(command_paths))
+            command = live.AtomicJsonStore.load_complete(command_paths[0])
+            self.assertEqual(
+                live.FutureCommandFactory.READINESS_LOGICAL_OPERATION,
+                command["logical_operation"],
+            )
+            observed_command_paths.extend(command_paths)
+
+        _adapter, root, result, failure, launcher = self._exercise_readiness(
+            [FileNotFoundError("offline fake launch failure")],
+            launch_observer=assert_command_precedes_launch,
+        )
+        self.assertIsNone(result)
+        self.assertEqual("INFRASTRUCTURE_FAILURE", failure.classification)
+        self.assertEqual(1, launcher.call_count)
+        self.assertEqual(1, len(observed_command_paths))
+        summary = live.read_strict_json(root / "run/readiness/result.json")
+        attempt = live.read_strict_json(
+            root / summary["blocking_attempt_record"]
+        )
+        command_path = root / attempt["command_record"]
+        result_path = root / attempt["result_record"]
+        self.assertTrue(command_path.is_file())
+        self.assertTrue(result_path.is_file())
+        process_result = live.AtomicJsonStore.load_complete(result_path)
+        self.assertFalse(process_result["process_launched"])
+        self.assertEqual("PROCESS_LAUNCH_EXCEPTION", process_result["failure_classification"])
+
+    def test_ready_summary_references_and_validates_every_poll(self) -> None:
+        _adapter, root, result, failure, _launcher = self._exercise_readiness(
+            [self._process(1), self._process(0)]
+        )
+        self.assertTrue(result)
+        self.assertIsNone(failure)
+        summary = live.read_strict_json(root / "run/readiness/result.json")
+        self.assertEqual(2, summary["attempt_count"])
+        live.validate_readiness_evidence_bundle(summary, root)
+
+    def test_readiness_bundle_rejects_tampered_attempt_interpretation(self) -> None:
+        _adapter, root, result, failure, _launcher = self._exercise_readiness(
+            [self._process(0)]
+        )
+        self.assertTrue(result)
+        self.assertIsNone(failure)
+        summary = live.read_strict_json(root / "run/readiness/result.json")
+        attempt_path = root / summary["attempt_record_paths"][0]
+        attempt = live.read_strict_json(attempt_path)
+        attempt["interpretation"] = "FAILURE"
+        live.AtomicJsonStore().atomic_write_json(attempt_path, attempt)
+        with self.assertRaises(live.EvidencePersistenceError):
+            live.validate_readiness_evidence_bundle(summary, root)
+
+    def test_concrete_sqlcmd_identity_uses_exact_underscore_purpose(self) -> None:
+        help_output = (
+            b"Microsoft (R) SQL Server Command Line Tool\n"
+            b"Version 18.0\n"
+            b"-S -U -d -C -b -r[0|1] -l -t -h -w -y -i\n"
+        )
+        temporary = tempfile.TemporaryDirectory()
+        self.addCleanup(temporary.cleanup)
+        evidence_root = Path(temporary.name) / "evidence"
+        evidence_root.mkdir()
+        adapter = object.__new__(live.ConcreteProductionAdapter)
+        adapter.evidence_root = evidence_root
+        adapter.store = live.AtomicJsonStore()
+        adapter._control_environment = {
+            "PATH": "<TEST_PATH>",
+            "PATHEXT": "<TEST_PATHEXT>",
+            "SYSTEMROOT": "<TEST_SYSTEMROOT>",
+            "TEMP": "<TEST_TEMP>",
+            "TMP": "<TEST_TMP>",
+            "USERPROFILE": "<TEST_USERPROFILE>",
+            "WINDIR": "<TEST_WINDIR>",
+        }
+        adapter.executor = live.FixedDockerCommandExecutor(
+            evidence_root,
+            "S" * live.LIVE_SQL_CREDENTIAL_MINIMUM_LENGTH,
+        )
+        process = self._process(0, stdout=help_output)
+        with mock.patch.object(live.subprocess, "Popen", return_value=process):
+            record = adapter.capture_sqlcmd_identity()
+        command = live.AtomicJsonStore.load_complete(
+            evidence_root
+            / "commands"
+            / str(record["probe_command_id"])
+            / "command.json"
+        )
+        self.assertEqual("SQLCMD_IDENTITY", command["query_identity"]["purpose"])
+        self.assertEqual(
+            sorted(live.FutureCommandFactory._fixed_environment_names(
+                tuple(adapter._control_environment),
+                require_sql_server_values=False,
+            )),
+            command["environment_variable_names"],
+        )
 
     def test_live_scalar_parser_keeps_stream_encoding_failures_distinct(self) -> None:
         outcomes = (
@@ -827,6 +1323,7 @@ class LiveOrchestrationTests(unittest.TestCase):
     def test_success_uses_exact_global_and_nine_case_order(self) -> None:
         report, adapter = self._run_fake()
         self.assertEqual("PASS", report.status)
+        self.assertIsNone(report.failure_diagnostic)
         self.assertEqual(live.PENDING_CASE_IDS, tuple(case.case_id for case in report.cases))
         self.assertTrue(all(case.runtime_classification == "MATCHED" for case in report.cases))
         self.assertEqual(2 * len(live.PENDING_CASE_IDS), adapter.submitted_callback_count)

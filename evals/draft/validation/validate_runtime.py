@@ -614,6 +614,51 @@ def _validate_runtime_record_semantics(record: Mapping[str, Any]) -> None:
         query = record.get("query_identity")
         evidence_require(isinstance(query, Mapping), "Command query identity is invalid")
         source_kind = query.get("source_kind")
+        readiness_purpose = query.get("purpose") == FutureCommandFactory.READINESS_QUERY_PURPOSE
+        readiness_operation = (
+            logical_operation == FutureCommandFactory.READINESS_LOGICAL_OPERATION
+        )
+        if readiness_purpose or readiness_operation:
+            evidence_require(
+                readiness_purpose and readiness_operation,
+                "Readiness purpose and logical operation are not bound together",
+            )
+            evidence_require(
+                record.get("evidence_mode") == "LIVE_DISPOSABLE_SQLSERVER"
+                and record.get("live_execution_authorized") is True,
+                "Readiness command is not authorized live evidence",
+            )
+            evidence_require(
+                isinstance(executable, Mapping)
+                and executable.get("identity") == "DOCKER",
+                "Readiness command does not use the fixed Docker executable",
+            )
+            evidence_require(
+                case_id is None
+                and snapshot_table is None
+                and expected_output_type == "NONE",
+                "Readiness command declares an incompatible case or output type",
+            )
+            evidence_require(
+                source_kind == "NONE"
+                and query.get("applicability") == "NOT_APPLICABLE"
+                and query.get("query_text") is None
+                and query.get("query_file_path") is None
+                and query.get("query_sha256") is None,
+                "Readiness command query identity is not the fixed NONE form",
+            )
+            evidence_require(
+                argv == list(FutureCommandFactory.readiness_argv()),
+                "Readiness command argv differs from the fixed poll",
+            )
+            evidence_require(
+                record.get("timeout_ms")
+                == FutureCommandFactory.CONTROL_TIMEOUT_SECONDS * 1000,
+                "Readiness command timeout is not fixed",
+            )
+            canonical_docker_control_environment_names(
+                record.get("environment_variable_names")
+            )
         if source_kind == "COMMITTED_FILE":
             relative = query.get("query_file_path")
             evidence_require(relative in ALLOWED_COMMITTED_SQL_PATHS, "Committed query is outside the fixed SQL allowlist")
@@ -710,6 +755,76 @@ def _validate_runtime_record_semantics(record: Mapping[str, Any]) -> None:
             evidence_require(
                 parser_status == "SUCCESS",
                 "Successful parsed-output command is missing successful parser evidence",
+            )
+    elif artifact_type == "READINESS_ATTEMPT":
+        evidence_require(
+            companion_references_are_consistent(
+                record.get("command_record"), record.get("result_record")
+            ),
+            "Readiness attempt does not reference one companion command/result pair",
+        )
+        interpretation = record.get("interpretation")
+        exit_code = record.get("exit_code")
+        stderr_bytes = record.get("stderr_byte_count")
+        process_classification = record.get("process_failure_classification")
+        if interpretation == "NOT_READY":
+            evidence_require(
+                exit_code == 1
+                and stderr_bytes == 0
+                and process_classification == "PROCESS_EXIT_NONZERO",
+                "NOT_READY evidence contradicts its retained process outcome",
+            )
+        elif interpretation == "READY":
+            evidence_require(
+                exit_code == 0
+                and stderr_bytes == 0
+                and process_classification == "NONE",
+                "READY evidence contradicts its retained process outcome",
+            )
+        else:
+            evidence_require(
+                not (
+                    exit_code == 1
+                    and stderr_bytes == 0
+                    and process_classification == "PROCESS_EXIT_NONZERO"
+                )
+                and not (
+                    exit_code == 0
+                    and stderr_bytes == 0
+                    and process_classification == "NONE"
+                ),
+                "FAILURE readiness evidence is actually a clean polling outcome",
+            )
+    elif artifact_type == "READINESS_RESULT":
+        attempt_paths = record.get("attempt_record_paths")
+        evidence_require(
+            isinstance(attempt_paths, list)
+            and record.get("attempt_count") == len(attempt_paths),
+            "Readiness result attempt count is inconsistent",
+        )
+        status = record.get("status")
+        if status == "READY":
+            evidence_require(
+                record.get("failure_classification") == "NONE"
+                and record.get("ready_attempt_record") == attempt_paths[-1]
+                and record.get("blocking_attempt_record") is None,
+                "READY summary has contradictory terminal references",
+            )
+        elif status == "READINESS_TIMEOUT":
+            evidence_require(
+                record.get("failure_classification") == "READINESS_TIMEOUT"
+                and record.get("attempt_count")
+                == FutureCommandFactory.READINESS_MAX_ATTEMPTS
+                and record.get("ready_attempt_record") is None
+                and record.get("blocking_attempt_record") is None,
+                "READINESS_TIMEOUT summary is incomplete or contradictory",
+            )
+        else:
+            evidence_require(
+                record.get("failure_classification") == "INFRASTRUCTURE_FAILURE"
+                and record.get("ready_attempt_record") is None
+                and record.get("blocking_attempt_record") == attempt_paths[-1],
+                "FAILURE readiness summary has contradictory terminal references",
             )
     elif artifact_type == "SNAPSHOT_STATE":
         case_id = record.get("case_id")
@@ -1554,6 +1669,7 @@ class SecretRedactor:
                     re.fullmatch(r"sk-(?:proj-)?[A-Za-z0-9_-]{12,}", secret)
                     or re.fullmatch(r"(?i:(?:Bearer|Basic)\s+\S{8,})", secret)
                     or re.fullmatch(r"PG(?:XQZ|YQZ)A7a[A-Za-z0-9]+", secret)
+                    or re.fullmatch(r"Pg!9aA[A-Za-z0-9_-]{20,}", secret)
                 ),
                 "High-confidence secret value does not match an approved credential format",
             )
@@ -1590,6 +1706,7 @@ class SecretRedactor:
             or bool(re.search(r"\bsk-(?:proj-)?[A-Za-z0-9_-]{12,}\b", value))
             or bool(re.search(r"(?i)\bAuthorization\s*:\s*(?:Bearer|Basic)\s+\S+", value))
             or bool(re.search(r"PG(?:XQZ|YQZ)A7a[A-Za-z0-9]+", value))
+            or bool(re.search(r"Pg!9aA[A-Za-z0-9_-]{20,}", value))
         )
 
     def redact_bytes(self, value: bytes) -> bytes:
@@ -1603,6 +1720,7 @@ class SecretRedactor:
         clean = re.sub(r"\bsk-(?:proj-)?[A-Za-z0-9_-]{12,}\b", REDACTED_CREDENTIAL, clean)
         clean = re.sub(r"(?i)\bAuthorization\s*:\s*(?:Bearer|Basic)\s+\S+", "Authorization: <REDACTED>", clean)
         clean = re.sub(r"PG(?:XQZ|YQZ)A7a[A-Za-z0-9]+", REDACTED_CREDENTIAL, clean)
+        clean = re.sub(r"Pg!9aA[A-Za-z0-9_-]{20,}", REDACTED_CREDENTIAL, clean)
         return clean
 
     def redact_json_value(self, value: Any) -> Any:
@@ -3059,6 +3177,205 @@ def _load_case_bound_support_record(
     return record
 
 
+def canonical_docker_control_environment_names(
+    environment_names: object,
+) -> tuple[str, ...]:
+    """Validate truthful Docker control-environment provenance against policy.
+
+    The recorded list is intentionally not compared with the replay host.  It
+    must be the canonical, sorted set actually used by the command; required
+    base names are always present, optional names come only from the fixed host
+    allowlist, and SQL Server environment names are forbidden for control
+    commands.
+    """
+
+    _require(
+        isinstance(environment_names, list)
+        and all(isinstance(name, str) for name in environment_names),
+        "Docker control environment provenance is not a string array",
+        EvidencePersistenceError,
+    )
+    try:
+        canonical = FutureCommandFactory._fixed_environment_names(
+            tuple(environment_names),
+            require_sql_server_values=False,
+        )
+    except RuntimeHarnessError as exc:
+        raise EvidencePersistenceError(
+            "Docker control environment provenance violates the fixed allowlist"
+        ) from exc
+    _require(
+        tuple(environment_names) == canonical,
+        "Docker control environment provenance is not sorted and unique",
+        EvidencePersistenceError,
+    )
+    return canonical
+
+
+def validate_readiness_evidence_bundle(
+    record: Mapping[str, Any],
+    evidence_root: Path,
+) -> None:
+    """Validate a final readiness summary and every retained polling attempt."""
+
+    validate_runtime_record(record)
+    _require(
+        record.get("artifact_type") == "READINESS_RESULT",
+        "Readiness evidence root is not a readiness result",
+        EvidencePersistenceError,
+    )
+    attempt_paths = tuple(str(value) for value in record["attempt_record_paths"])
+    interpretations: list[str] = []
+
+    for attempt_number, relative in enumerate(attempt_paths, start=1):
+        _require(
+            relative == f"run/readiness/attempt-{attempt_number:03d}.json",
+            "Readiness attempt path is not in fixed sequential order",
+            EvidencePersistenceError,
+        )
+        attempt_path = _resolve_evidence_reference(evidence_root, relative)
+        attempt = read_strict_json(attempt_path)
+        validate_runtime_record(attempt)
+        _require(
+            attempt.get("artifact_type") == "READINESS_ATTEMPT"
+            and attempt.get("attempt_number") == attempt_number,
+            "Readiness attempt identity is inconsistent",
+            EvidencePersistenceError,
+        )
+
+        command_path = _resolve_evidence_reference(
+            evidence_root, str(attempt["command_record"])
+        )
+        result_path = _resolve_evidence_reference(
+            evidence_root, str(attempt["result_record"])
+        )
+        command = AtomicJsonStore.load_complete(command_path)
+        result = AtomicJsonStore.load_complete(result_path)
+        _require(
+            command_path.name == "command.json"
+            and result_path.name == "result.json"
+            and command_path.parent == result_path.parent,
+            "Readiness attempt companions are not one command/result pair",
+            EvidencePersistenceError,
+        )
+        _require(
+            command.get("command_id") == result.get("command_id")
+            and command.get("logical_operation")
+            == FutureCommandFactory.READINESS_LOGICAL_OPERATION
+            and command.get("sanitized_argv")
+            == list(FutureCommandFactory.readiness_argv())
+            and command.get("case_id") is None
+            and command.get("snapshot_table") is None
+            and command.get("expected_output_type") == "NONE"
+            and command.get("timeout_ms")
+            == FutureCommandFactory.CONTROL_TIMEOUT_SECONDS * 1000,
+            "Readiness attempt is not bound to the fixed polling command",
+            EvidencePersistenceError,
+        )
+        query = command.get("query_identity")
+        _require(
+            isinstance(query, Mapping)
+            and query.get("purpose")
+            == FutureCommandFactory.READINESS_QUERY_PURPOSE
+            and query.get("source_kind") == "NONE",
+            "Readiness attempt has the wrong fixed command purpose",
+            EvidencePersistenceError,
+        )
+        canonical_docker_control_environment_names(
+            command.get("environment_variable_names")
+        )
+
+        stdout_path = _resolve_evidence_reference(
+            evidence_root, str(result["stdout_path"])
+        )
+        stderr_path = _resolve_evidence_reference(
+            evidence_root, str(result["stderr_path"])
+        )
+        stdout_bytes = stdout_path.stat().st_size
+        stderr_bytes = stderr_path.stat().st_size
+        _require(
+            result.get("record_state") == "FINAL"
+            and result.get("evidence_mode") == "LIVE_DISPOSABLE_SQLSERVER"
+            and result.get("expected_output_type") == "NONE"
+            and result.get("stdout_byte_count") == stdout_bytes
+            and result.get("stderr_byte_count") == stderr_bytes
+            and result.get("stdout_sha256") == sha256_file(stdout_path)
+            and result.get("stderr_sha256") == sha256_file(stderr_path),
+            "Readiness attempt retained-stream provenance is inconsistent",
+            EvidencePersistenceError,
+        )
+        _require(
+            attempt.get("started_at") == command.get("started_at")
+            and attempt.get("finished_at") == result.get("finished_at")
+            and attempt.get("exit_code") == result.get("exit_code")
+            and attempt.get("stdout_byte_count") == stdout_bytes
+            and attempt.get("stderr_byte_count") == stderr_bytes
+            and attempt.get("process_failure_classification")
+            == result.get("failure_classification"),
+            "Readiness attempt does not faithfully copy its process evidence",
+            EvidencePersistenceError,
+        )
+
+        clean_process = (
+            result.get("process_launched") is True
+            and result.get("live_execution_observed") is True
+            and result.get("termination") == "EXITED"
+            and result.get("timed_out") is False
+            and result.get("parser_status") == "NOT_APPLICABLE"
+            and result.get("parser_result") is None
+            and result.get("launch_exception") is None
+            and stderr_bytes == 0
+        )
+        valid_not_ready = (
+            clean_process
+            and result.get("exit_code") == 1
+            and result.get("failure_classification") == "PROCESS_EXIT_NONZERO"
+        )
+        valid_ready = (
+            clean_process
+            and result.get("exit_code") == 0
+            and result.get("failure_classification") == "NONE"
+        )
+        interpretation = str(attempt["interpretation"])
+        _require(
+            (interpretation == "NOT_READY" and valid_not_ready)
+            or (interpretation == "READY" and valid_ready)
+            or (
+                interpretation == "FAILURE"
+                and not valid_not_ready
+                and not valid_ready
+            ),
+            "Readiness interpretation contradicts the complete process evidence",
+            EvidencePersistenceError,
+        )
+        interpretations.append(interpretation)
+
+    status = record.get("status")
+    if status == "READY":
+        _require(
+            interpretations[-1] == "READY"
+            and all(value == "NOT_READY" for value in interpretations[:-1])
+            and record.get("ready_attempt_record") == attempt_paths[-1],
+            "READY summary does not terminate one clean polling sequence",
+            EvidencePersistenceError,
+        )
+    elif status == "READINESS_TIMEOUT":
+        _require(
+            len(interpretations) == FutureCommandFactory.READINESS_MAX_ATTEMPTS
+            and all(value == "NOT_READY" for value in interpretations),
+            "READINESS_TIMEOUT summary does not retain every clean attempt",
+            EvidencePersistenceError,
+        )
+    else:
+        _require(
+            interpretations[-1] == "FAILURE"
+            and all(value == "NOT_READY" for value in interpretations[:-1])
+            and record.get("blocking_attempt_record") == attempt_paths[-1],
+            "FAILURE summary does not terminate at its blocking attempt",
+            EvidencePersistenceError,
+        )
+
+
 def validate_case_runtime_evidence_bundle(
     record: Mapping[str, Any],
     evidence_root: Path,
@@ -3201,6 +3518,9 @@ def validate_case_runtime_evidence_bundle(
         probe_stdout.parent / "result.json"
     )
     probe_query = probe_command.get("query_identity")
+    canonical_docker_control_environment_names(
+        probe_command.get("environment_variable_names")
+    )
     _require(
         sha256_file(probe_stdout) == identity.get("probe_output_sha256")
         and probe_command.get("command_id") == identity.get("probe_command_id")
@@ -3209,8 +3529,6 @@ def validate_case_runtime_evidence_bundle(
         and probe_command.get("snapshot_table") is None
         and probe_command.get("sanitized_argv")
         == list(FutureCommandFactory.sqlcmd_help_argv())
-        and probe_command.get("environment_variable_names")
-        == sorted(FutureCommandFactory.BASE_DOCKER_ENVIRONMENT_NAMES)
         and probe_command.get("working_directory") == REDACTED_REPO_ROOT
         and probe_command.get("timeout_ms")
         == FutureCommandFactory.CONTROL_TIMEOUT_SECONDS * 1000
@@ -3808,6 +4126,15 @@ class FutureCommandFactory:
     CONTAINER_START_TIMEOUT_SECONDS = 120
     CONTROL_TIMEOUT_SECONDS = 30
     SNAPSHOT_TIMEOUT_SECONDS = 45
+    READINESS_LOGICAL_OPERATION = "container-readiness-poll"
+    READINESS_QUERY_PURPOSE = "CONTAINER_READINESS_POLL"
+    READINESS_SCRIPT = (
+        "test -f /var/opt/mssql/log/errorlog && "
+        "grep -Fq 'SQL Server is now ready for client connections' "
+        "/var/opt/mssql/log/errorlog"
+    )
+    READINESS_MAX_ATTEMPTS = 60
+    READINESS_INTERVAL_SECONDS = 2.0
 
     @classmethod
     def _fixed_environment_names(
@@ -3837,6 +4164,17 @@ class FutureCommandFactory:
     @staticmethod
     def docker_prefix() -> tuple[str, ...]:
         return ("docker", "--context", FUTURE_DOCKER_CONTEXT)
+
+    @staticmethod
+    def readiness_argv() -> tuple[str, ...]:
+        return (
+            *FutureCommandFactory.docker_prefix(),
+            "exec",
+            FUTURE_CONTAINER_NAME,
+            "bash",
+            "-c",
+            FutureCommandFactory.READINESS_SCRIPT,
+        )
 
     @staticmethod
     def docker_run_argv() -> tuple[str, ...]:

@@ -30,6 +30,7 @@ from validate_runtime import (
     AtomicJsonStore,
     CASE_SNAPSHOT_TABLES,
     EXPECTED_SQL_ERRORS,
+    EvidencePersistenceError,
     FIXED_CORPUS_COMMIT,
     FIXED_CORPUS_NORMALIZED_SHA256,
     FUTURE_CONTAINER_NAME,
@@ -49,6 +50,7 @@ from validate_runtime import (
     TABLE_CATALOG,
     FixedCorpusCase,
     FixedCorpusCatalog,
+    FutureCommandFactory,
     ParserResult,
     SecretRedactor,
     SnapshotParseError,
@@ -68,6 +70,7 @@ from validate_runtime import (
     snapshot_query_filename,
     utc_now,
     validate_case_runtime_evidence_bundle,
+    validate_readiness_evidence_bundle,
     validate_runtime_record,
 )
 
@@ -86,6 +89,7 @@ SAFE_FAILURE_CLASSIFICATIONS = frozenset(
         "AUTHORIZATION_REQUIRED",
         "CORPUS_INTEGRITY_FAILURE",
         "INFRASTRUCTURE_FAILURE",
+        "READINESS_TIMEOUT",
         "ISOLATION_FAILURE",
         "SQLCMD_IDENTITY_FAILURE",
         "AUTHENTICATION_FAILURE",
@@ -203,6 +207,40 @@ class CaseOutcome:
 
 
 @dataclass(frozen=True)
+class SafeFailureDiagnostic:
+    """Narrow, credential-free diagnostic retained for outer exceptions."""
+
+    originating_gate: str
+    exception_type: str
+    sanitized_message: str
+    record_type: str = field(default="OUTER_FAILURE_DIAGNOSTIC", init=False)
+    credential_redaction_applied: bool = field(default=True, init=False)
+    sensitive_values_retained: bool = field(default=False, init=False)
+
+    def __post_init__(self) -> None:
+        if not re.fullmatch(r"[A-Za-z0-9_.-]{1,200}", self.originating_gate):
+            raise ValueError("failure diagnostic has an invalid originating gate")
+        if not re.fullmatch(r"[A-Za-z_][A-Za-z0-9_.]{0,199}", self.exception_type):
+            raise ValueError("failure diagnostic has an invalid exception type")
+        if not self.sanitized_message.strip():
+            raise ValueError("failure diagnostic has an empty sanitized message")
+        if SecretRedactor().contains_prohibited_credential_text(
+            self.sanitized_message
+        ):
+            raise ValueError("failure diagnostic retains credential-shaped text")
+
+    def as_dict(self) -> dict[str, object]:
+        return {
+            "record_type": self.record_type,
+            "originating_gate": self.originating_gate,
+            "exception_type": self.exception_type,
+            "sanitized_message": self.sanitized_message,
+            "credential_redaction_applied": self.credential_redaction_applied,
+            "sensitive_values_retained": self.sensitive_values_retained,
+        }
+
+
+@dataclass(frozen=True)
 class LiveRunReport:
     authorization: AuthorizationRecord
     status: str
@@ -213,6 +251,7 @@ class LiveRunReport:
     cleanup_status: str
     residue_status: str
     adapter_constructed: bool
+    failure_diagnostic: SafeFailureDiagnostic | None = None
 
     def as_dict(self) -> dict[str, object]:
         """Return a deliberately narrow, credential-free report."""
@@ -233,6 +272,11 @@ class LiveRunReport:
             "cleanup_status": self.cleanup_status,
             "residue_status": self.residue_status,
             "adapter_constructed": self.adapter_constructed,
+            "failure_diagnostic": (
+                self.failure_diagnostic.as_dict()
+                if self.failure_diagnostic is not None
+                else None
+            ),
         }
 
 
@@ -347,6 +391,8 @@ class LiveRuntimeAdapter(Protocol):
 
     def verify_zero_residue(self) -> bool: ...
 
+    def sanitize_failure_message(self, message: str) -> str: ...
+
 
 @dataclass(frozen=True)
 class FixedProcessOutcome:
@@ -368,6 +414,124 @@ def _query_none(purpose: str) -> dict[str, object]:
         "query_file_path": None,
         "query_sha256": None,
     }
+
+
+_DIAGNOSTIC_SANITIZATION_FAILED = (
+    "Exception detail omitted because safe sanitization failed."
+)
+_DIAGNOSTIC_MESSAGE_EMPTY = "Exception provided no message."
+
+
+def _exception_type_name(exc: BaseException) -> str:
+    try:
+        name = type(exc).__name__
+    except Exception:
+        return "UnexpectedException"
+    return (
+        name
+        if isinstance(name, str)
+        and re.fullmatch(r"[A-Za-z_][A-Za-z0-9_.]{0,199}", name)
+        else "UnexpectedException"
+    )
+
+
+def _exception_message(exc: BaseException) -> str:
+    try:
+        return str(exc)
+    except Exception:
+        return _DIAGNOSTIC_SANITIZATION_FAILED
+
+
+def _sanitize_failure_message(
+    message: str,
+    sanitizer: Callable[[str], str] | None = None,
+) -> str:
+    """Return bounded diagnostic text with fixed and exact-value redaction."""
+
+    generic = SecretRedactor()
+    try:
+        candidate = sanitizer(message) if sanitizer is not None else message
+        if not isinstance(candidate, str):
+            raise TypeError("diagnostic sanitizer returned a non-string")
+        candidate = generic.redact_text(candidate).strip()
+    except Exception:
+        return _DIAGNOSTIC_SANITIZATION_FAILED
+    if not candidate:
+        return _DIAGNOSTIC_MESSAGE_EMPTY
+    if generic.contains_prohibited_credential_text(candidate):
+        return _DIAGNOSTIC_SANITIZATION_FAILED
+    return candidate[:2000]
+
+
+def _failure_diagnostic(
+    gate: str,
+    exception_type: str,
+    message: str,
+    *,
+    sanitizer: Callable[[str], str] | None = None,
+) -> SafeFailureDiagnostic:
+    normalized_gate = (
+        gate
+        if isinstance(gate, str)
+        and re.fullmatch(r"[A-Za-z0-9_.-]{1,200}", gate)
+        else "unclassified_orchestration_failure"
+    )
+    normalized_type = (
+        exception_type
+        if isinstance(exception_type, str)
+        and re.fullmatch(r"[A-Za-z_][A-Za-z0-9_.]{0,199}", exception_type)
+        else "UnexpectedException"
+    )
+    return SafeFailureDiagnostic(
+        originating_gate=normalized_gate,
+        exception_type=normalized_type,
+        sanitized_message=_sanitize_failure_message(message, sanitizer),
+    )
+
+
+def _adapter_failure_diagnostic(
+    gate: str,
+    exc: BaseException,
+    adapter: object,
+) -> SafeFailureDiagnostic:
+    """Sanitize an adapter-era exception with its exact-value redactor."""
+
+    try:
+        sanitizer = getattr(adapter, "sanitize_failure_message")
+    except Exception:
+        return _failure_diagnostic(
+            gate,
+            _exception_type_name(exc),
+            _DIAGNOSTIC_SANITIZATION_FAILED,
+        )
+    if not callable(sanitizer):
+        return _failure_diagnostic(
+            gate,
+            _exception_type_name(exc),
+            _DIAGNOSTIC_SANITIZATION_FAILED,
+        )
+    return _failure_diagnostic(
+        gate,
+        _exception_type_name(exc),
+        _exception_message(exc),
+        sanitizer=sanitizer,
+    )
+
+
+def _blocked_failure_diagnostic(
+    exc: LiveOrchestrationBlocked,
+    adapter: object,
+) -> SafeFailureDiagnostic | None:
+    cause = exc.__cause__
+    if cause is None:
+        if exc.cause_type is None:
+            return None
+        return _failure_diagnostic(
+            exc.step,
+            exc.cause_type,
+            _DIAGNOSTIC_SANITIZATION_FAILED,
+        )
+    return _adapter_failure_diagnostic(exc.step, cause, adapter)
 
 
 def _repository_relative(path: Path) -> str:
@@ -1153,6 +1317,11 @@ class ConcreteProductionAdapter:
                 operation, "EVIDENCE_INCOMPLETE"
             ) from exc
 
+    def sanitize_failure_message(self, message: str) -> str:
+        """Redact the exact transient SQL credential and fixed private paths."""
+
+        return self.executor.redactor.redact_text(message)
+
     def verify_repository_and_corpus_hashes(self) -> bool:
         cases = FixedCorpusCatalog.load_fixed()
         if tuple(case.case_id for case in cases) != PENDING_CASE_IDS:
@@ -1290,32 +1459,148 @@ class ConcreteProductionAdapter:
         return True
 
     def wait_for_readiness(self) -> bool:
-        readiness_script = (
-            "i=0; while [ $i -lt 60 ]; do "
-            "grep -Fq 'SQL Server is now ready for client connections' "
-            "/var/opt/mssql/log/errorlog && exit 0; "
-            "i=$((i+1)); sleep 2; done; exit 98"
+        attempt_paths: list[str] = []
+        for attempt_number in range(
+            1, FutureCommandFactory.READINESS_MAX_ATTEMPTS + 1
+        ):
+            outcome = self.executor.execute(
+                logical_operation=FutureCommandFactory.READINESS_LOGICAL_OPERATION,
+                argv=FutureCommandFactory.readiness_argv(),
+                process_environment=self._control_environment,
+                expected_output_type="NONE",
+                timeout_seconds=FutureCommandFactory.CONTROL_TIMEOUT_SECONDS,
+                query_identity=_query_none(
+                    FutureCommandFactory.READINESS_QUERY_PURPOSE
+                ),
+            )
+            command = AtomicJsonStore.load_complete(
+                self.evidence_root / outcome.command_record_path
+            )
+            result = AtomicJsonStore.load_complete(
+                self.evidence_root / outcome.result_record_path
+            )
+            interpretation = self._readiness_interpretation(outcome)
+            attempt_record = {
+                "schema_version": "1.1",
+                "artifact_type": "READINESS_ATTEMPT",
+                "record_type": "READINESS_ATTEMPT",
+                "evidence_mode": "LIVE_DISPOSABLE_SQLSERVER",
+                "record_state": "FINAL",
+                "evidence_complete": True,
+                "attempt_number": attempt_number,
+                "command_record": outcome.command_record_path,
+                "result_record": outcome.result_record_path,
+                "started_at": command["started_at"],
+                "finished_at": result["finished_at"],
+                "exit_code": result["exit_code"],
+                "stdout_byte_count": result["stdout_byte_count"],
+                "stderr_byte_count": result["stderr_byte_count"],
+                "process_failure_classification": result[
+                    "failure_classification"
+                ],
+                "interpretation": interpretation,
+                "credential_redaction_applied": True,
+                "sensitive_values_retained": False,
+            }
+            relative = self._write_record(
+                f"run/readiness/attempt-{attempt_number:03d}.json",
+                attempt_record,
+                runtime_schema=True,
+            )
+            attempt_paths.append(relative)
+
+            if interpretation == "READY":
+                self._write_readiness_result(
+                    "READY",
+                    attempt_paths,
+                    ready_attempt_record=relative,
+                )
+                return True
+            if interpretation == "FAILURE":
+                self._write_readiness_result(
+                    "FAILURE",
+                    attempt_paths,
+                    blocking_attempt_record=relative,
+                )
+                raise AdapterOperationError(
+                    "wait_for_readiness", "INFRASTRUCTURE_FAILURE"
+                )
+            if attempt_number == FutureCommandFactory.READINESS_MAX_ATTEMPTS:
+                self._write_readiness_result("READINESS_TIMEOUT", attempt_paths)
+                raise AdapterOperationError(
+                    "wait_for_readiness", "READINESS_TIMEOUT"
+                )
+            time.sleep(FutureCommandFactory.READINESS_INTERVAL_SECONDS)
+
+        raise AdapterOperationError("wait_for_readiness", "UNEXPECTED_FAILURE")
+
+    @staticmethod
+    def _readiness_interpretation(outcome: FixedProcessOutcome) -> str:
+        result = outcome.result
+        stderr_bytes = outcome.stderr_path.stat().st_size
+        clean_process = (
+            result.get("record_state") == "FINAL"
+            and result.get("process_launched") is True
+            and result.get("live_execution_observed") is True
+            and result.get("termination") == "EXITED"
+            and result.get("timed_out") is False
+            and result.get("parser_status") == "NOT_APPLICABLE"
+            and result.get("parser_result") is None
+            and result.get("launch_exception") is None
+            and stderr_bytes == 0
         )
-        outcome = self.executor.execute(
-            logical_operation="container-readiness",
-            argv=(
-                *self._docker_prefix(),
-                "exec",
-                FUTURE_CONTAINER_NAME,
-                "bash",
-                "-c",
-                readiness_script,
-            ),
-            process_environment=self._control_environment,
-            expected_output_type="NONE",
-            timeout_seconds=130,
+        if (
+            clean_process
+            and result.get("exit_code") == 1
+            and result.get("failure_classification") == "PROCESS_EXIT_NONZERO"
+        ):
+            return "NOT_READY"
+        if (
+            clean_process
+            and result.get("exit_code") == 0
+            and result.get("failure_classification") == "NONE"
+        ):
+            return "READY"
+        return "FAILURE"
+
+    def _write_readiness_result(
+        self,
+        status: str,
+        attempt_paths: Sequence[str],
+        *,
+        ready_attempt_record: str | None = None,
+        blocking_attempt_record: str | None = None,
+    ) -> None:
+        classification = {
+            "READY": "NONE",
+            "READINESS_TIMEOUT": "READINESS_TIMEOUT",
+            "FAILURE": "INFRASTRUCTURE_FAILURE",
+        }.get(status)
+        if classification is None:
+            raise AdapterOperationError(
+                "readiness_result_status", "EVIDENCE_INCOMPLETE"
+            )
+        record = {
+            "schema_version": "1.1",
+            "artifact_type": "READINESS_RESULT",
+            "record_type": "READINESS_RESULT",
+            "evidence_mode": "LIVE_DISPOSABLE_SQLSERVER",
+            "record_state": "FINAL",
+            "evidence_complete": True,
+            "status": status,
+            "failure_classification": classification,
+            "attempt_count": len(attempt_paths),
+            "attempt_record_paths": list(attempt_paths),
+            "ready_attempt_record": ready_attempt_record,
+            "blocking_attempt_record": blocking_attempt_record,
+            "created_at_utc": utc_now(),
+            "credential_redaction_applied": True,
+            "sensitive_values_retained": False,
+        }
+        self._write_record(
+            "run/readiness/result.json", record, runtime_schema=True
         )
-        self._require_success(
-            outcome,
-            "wait_for_readiness",
-            "INFRASTRUCTURE_FAILURE",
-        )
-        return True
+        validate_readiness_evidence_bundle(record, self.evidence_root)
 
     def _safe_isolation_fields(self) -> tuple[FixedProcessOutcome, list[str]]:
         format_string = (
@@ -1432,6 +1717,7 @@ class ConcreteProductionAdapter:
             ),
             process_environment=self._control_environment,
             expected_output_type="SQLCMD_HELP",
+            query_identity=_query_none("SQLCMD_IDENTITY"),
         )
         self._require_success(
             outcome,
@@ -3163,11 +3449,15 @@ def _invoke(
         raise
     except AdapterOperationError as exc:
         raise LiveOrchestrationBlocked(
-            step, exc.classification, type(exc).__name__
+            step,
+            exc.classification,
+            _exception_type_name(exc),
         ) from exc
     except Exception as exc:
         raise LiveOrchestrationBlocked(
-            step, classification, type(exc).__name__
+            step,
+            classification,
+            _exception_type_name(exc),
         ) from exc
 
 
@@ -3437,6 +3727,11 @@ def run_live_orchestration(
     try:
         adapter = adapter_factory(FIXED_LIVE_CONFIGURATION)
     except Exception as exc:
+        diagnostic = _failure_diagnostic(
+            "adapter_construction",
+            _exception_type_name(exc),
+            _exception_message(exc),
+        )
         return LiveRunReport(
             authorization=authorization,
             status="BLOCKED",
@@ -3447,6 +3742,7 @@ def run_live_orchestration(
             cleanup_status="NOT_REQUIRED",
             residue_status="NOT_CHECKED",
             adapter_constructed=False,
+            failure_diagnostic=diagnostic,
         )
 
     steps: list[str] = []
@@ -3458,9 +3754,12 @@ def run_live_orchestration(
     blocked_step: str | None = None
     cleanup_status = "NOT_REQUIRED"
     residue_status = "NOT_CHECKED"
+    failure_diagnostic: SafeFailureDiagnostic | None = None
+    active_gate = GLOBAL_SUCCESS_SEQUENCE[0]
 
     try:
         step = GLOBAL_SUCCESS_SEQUENCE[0]
+        active_gate = step
         _require_true(
             _invoke(
                 step,
@@ -3473,6 +3772,7 @@ def run_live_orchestration(
         steps.append(step)
 
         step = GLOBAL_SUCCESS_SEQUENCE[1]
+        active_gate = step
         _require_true(
             _invoke(step, "INFRASTRUCTURE_FAILURE", adapter.verify_docker_context),
             step,
@@ -3481,6 +3781,7 @@ def run_live_orchestration(
         steps.append(step)
 
         step = GLOBAL_SUCCESS_SEQUENCE[2]
+        active_gate = step
         _require_true(
             _invoke(
                 step,
@@ -3493,6 +3794,7 @@ def run_live_orchestration(
         steps.append(step)
 
         step = GLOBAL_SUCCESS_SEQUENCE[3]
+        active_gate = step
         _require_true(
             _invoke(
                 step,
@@ -3505,6 +3807,7 @@ def run_live_orchestration(
         steps.append(step)
 
         step = GLOBAL_SUCCESS_SEQUENCE[4]
+        active_gate = step
         start_attempted = True
         _require_true(
             _invoke(
@@ -3518,6 +3821,7 @@ def run_live_orchestration(
         steps.append(step)
 
         step = GLOBAL_SUCCESS_SEQUENCE[5]
+        active_gate = step
         _require_true(
             _invoke(step, "INFRASTRUCTURE_FAILURE", adapter.wait_for_readiness),
             step,
@@ -3526,6 +3830,7 @@ def run_live_orchestration(
         steps.append(step)
 
         step = GLOBAL_SUCCESS_SEQUENCE[6]
+        active_gate = step
         _require_true(
             _invoke(step, "ISOLATION_FAILURE", adapter.record_isolation_metadata),
             step,
@@ -3534,6 +3839,7 @@ def run_live_orchestration(
         steps.append(step)
 
         step = GLOBAL_SUCCESS_SEQUENCE[7]
+        active_gate = step
         _require_true(
             _invoke(
                 step,
@@ -3554,6 +3860,7 @@ def run_live_orchestration(
         steps.append(step)
 
         step = GLOBAL_SUCCESS_SEQUENCE[8]
+        active_gate = step
         _invoke(
             step,
             "SQLCMD_IDENTITY_FAILURE",
@@ -3563,6 +3870,7 @@ def run_live_orchestration(
         steps.append(step)
 
         step = GLOBAL_SUCCESS_SEQUENCE[9]
+        active_gate = step
         _require_true(
             _invoke(step, "AUTHENTICATION_FAILURE", adapter.authenticate),
             step,
@@ -3571,6 +3879,7 @@ def run_live_orchestration(
         steps.append(step)
 
         step = GLOBAL_SUCCESS_SEQUENCE[10]
+        active_gate = step
         _require_true(
             _invoke(
                 step,
@@ -3582,13 +3891,15 @@ def run_live_orchestration(
         )
         steps.append(step)
 
-        steps.append(GLOBAL_SUCCESS_SEQUENCE[11])
+        active_gate = GLOBAL_SUCCESS_SEQUENCE[11]
+        steps.append(active_gate)
         for case_id in PENDING_CASE_IDS:
             record, outcome = _run_one_case(adapter, case_id, steps)
             records.append(record)
             outcomes.append(outcome)
 
         step = GLOBAL_SUCCESS_SEQUENCE[12]
+        active_gate = step
         _require_true(
             _invoke(
                 step,
@@ -3603,6 +3914,7 @@ def run_live_orchestration(
 
         if all(outcome.runtime_classification == "MATCHED" for outcome in outcomes):
             step = GLOBAL_SUCCESS_SEQUENCE[13]
+            active_gate = step
             _require_true(
                 _invoke(
                     step,
@@ -3618,13 +3930,17 @@ def run_live_orchestration(
             steps.append("14_metadata_update_skipped_nonmatched")
             status = "MISMATCHED"
     except LiveOrchestrationBlocked as exc:
+        failure_diagnostic = _blocked_failure_diagnostic(exc, adapter)
         status = "BLOCKED"
         failure_classification = exc.classification
         blocked_step = exc.step
     except Exception as exc:  # defensive containment for adapter bugs
+        failure_diagnostic = _adapter_failure_diagnostic(
+            active_gate, exc, adapter
+        )
         status = "BLOCKED"
         failure_classification = "UNEXPECTED_FAILURE"
-        blocked_step = "unclassified_orchestration_failure"
+        blocked_step = active_gate
     finally:
         if start_attempted:
             cleanup_step = GLOBAL_SUCCESS_SEQUENCE[14]
@@ -3641,6 +3957,7 @@ def run_live_orchestration(
                 cleanup_status = "FAILED"
                 status = "BLOCKED"
                 if failure_classification is None:
+                    failure_diagnostic = _blocked_failure_diagnostic(exc, adapter)
                     failure_classification = exc.classification
                     blocked_step = exc.step
 
@@ -3658,6 +3975,7 @@ def run_live_orchestration(
                 residue_status = "FAILED"
                 status = "BLOCKED"
                 if failure_classification is None:
+                    failure_diagnostic = _blocked_failure_diagnostic(exc, adapter)
                     failure_classification = exc.classification
                     blocked_step = exc.step
 
@@ -3671,6 +3989,7 @@ def run_live_orchestration(
         cleanup_status=cleanup_status,
         residue_status=residue_status,
         adapter_constructed=True,
+        failure_diagnostic=failure_diagnostic,
     )
 
 

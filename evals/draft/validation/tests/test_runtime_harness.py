@@ -968,6 +968,15 @@ class RedactionAndAtomicityTests(unittest.TestCase):
                 sa_password="x" * (runtime.LIVE_SQL_CREDENTIAL_MINIMUM_LENGTH - 1),
             )
 
+    def test_generated_live_sql_credential_shape_is_redacted_without_registration(self) -> None:
+        credential = "Pg!9aA" + ("A" * 32)
+        redactor = runtime.SecretRedactor()
+        message = f"adapter failure included {credential} in diagnostic"
+        self.assertTrue(redactor.contains_prohibited_credential_text(message))
+        sanitized = redactor.redact_text(message)
+        self.assertNotIn(credential, sanitized)
+        self.assertIn(runtime.REDACTED_CREDENTIAL, sanitized)
+
     def test_overlapping_secret_values_redact_longest_first_across_chunks(self) -> None:
         shorter = "abcdefgh"
         longer = "abcdefgh-overlap-value"
@@ -1475,6 +1484,41 @@ class FutureCommandFactoryTests(unittest.TestCase):
         with self.assertRaises(runtime.RuntimeHarnessError):
             runtime.FutureCommandFactory.sqlcmd_snapshot_argv("dbo.NotApproved")
 
+    def test_readiness_poll_is_one_fixed_quiet_predicate_without_internal_loop(self) -> None:
+        argv = runtime.FutureCommandFactory.readiness_argv()
+        self.assertEqual(
+            (
+                "docker",
+                "--context",
+                runtime.FUTURE_DOCKER_CONTEXT,
+                "exec",
+                runtime.FUTURE_CONTAINER_NAME,
+                "bash",
+                "-c",
+            ),
+            argv[:-1],
+        )
+        self.assertEqual(
+            "test -f /var/opt/mssql/log/errorlog && "
+            "grep -Fq 'SQL Server is now ready for client connections' "
+            "/var/opt/mssql/log/errorlog",
+            argv[-1],
+        )
+        self.assertNotIn("while", argv[-1])
+        self.assertNotIn("sleep", argv[-1])
+        self.assertEqual(60, runtime.FutureCommandFactory.READINESS_MAX_ATTEMPTS)
+        self.assertEqual(2.0, runtime.FutureCommandFactory.READINESS_INTERVAL_SECONDS)
+
+    def test_runtime_evidence_gitattributes_policy_is_narrow_and_root_anchored(self) -> None:
+        repository_root = VALIDATION_ROOT.parents[2]
+        attributes = (repository_root / ".gitattributes").read_text(
+            encoding="utf-8"
+        ).splitlines()
+        self.assertEqual(
+            ["/artifacts/results/r4d-runtime-validation/** -text"],
+            attributes,
+        )
+
     def test_snapshot_command_spec_binds_query_table_context_container_and_input(self) -> None:
         spec = runtime.FutureCommandFactory.snapshot_command_spec("case_01", "dbo.FeatureFlags")
         self.assertEqual(spec.argv, runtime.FutureCommandFactory.sqlcmd_snapshot_argv("dbo.FeatureFlags"))
@@ -1870,6 +1914,49 @@ class RuntimeEvidenceSchemaTests(unittest.TestCase):
             "parser_result": None,
             "failure_classification": "NONE",
             "launch_exception": None,
+            "credential_redaction_applied": True,
+            "sensitive_values_retained": False,
+        }
+
+    def readiness_attempt_record(self) -> dict[str, object]:
+        command_id = self.command_id()
+        return {
+            "schema_version": "1.1",
+            "artifact_type": "READINESS_ATTEMPT",
+            "record_type": "READINESS_ATTEMPT",
+            "evidence_mode": "LIVE_DISPOSABLE_SQLSERVER",
+            "record_state": "FINAL",
+            "evidence_complete": True,
+            "attempt_number": 1,
+            "command_record": f"commands/{command_id}/command.json",
+            "result_record": f"commands/{command_id}/result.json",
+            "started_at": self.timestamp(),
+            "finished_at": self.timestamp(),
+            "exit_code": 0,
+            "stdout_byte_count": 0,
+            "stderr_byte_count": 0,
+            "process_failure_classification": "NONE",
+            "interpretation": "READY",
+            "credential_redaction_applied": True,
+            "sensitive_values_retained": False,
+        }
+
+    def readiness_result_record(self) -> dict[str, object]:
+        attempt_path = "run/readiness/attempt-001.json"
+        return {
+            "schema_version": "1.1",
+            "artifact_type": "READINESS_RESULT",
+            "record_type": "READINESS_RESULT",
+            "evidence_mode": "LIVE_DISPOSABLE_SQLSERVER",
+            "record_state": "FINAL",
+            "evidence_complete": True,
+            "status": "READY",
+            "failure_classification": "NONE",
+            "attempt_count": 1,
+            "attempt_record_paths": [attempt_path],
+            "ready_attempt_record": attempt_path,
+            "blocking_attempt_record": None,
+            "created_at_utc": self.timestamp(),
             "credential_redaction_applied": True,
             "sensitive_values_retained": False,
         }
@@ -2284,9 +2371,7 @@ class RuntimeEvidenceSchemaTests(unittest.TestCase):
             stdout=identity_output,
             case_id=None,
             argv=list(runtime.FutureCommandFactory.sqlcmd_help_argv()),
-            environment_names=sorted(
-                runtime.FutureCommandFactory.BASE_DOCKER_ENVIRONMENT_NAMES
-            ),
+            environment_names=sorted(runtime.FUTURE_DOCKER_HOST_ENV_ALLOWLIST),
             timeout_ms=runtime.FutureCommandFactory.CONTROL_TIMEOUT_SECONDS * 1000,
         )
         identity = runtime.build_sqlcmd_identity_record(
@@ -2645,6 +2730,39 @@ class RuntimeEvidenceSchemaTests(unittest.TestCase):
             self.assert_valid(record)
             runtime.validate_case_runtime_evidence_bundle(record, Path(temporary))
 
+    def test_sqlcmd_identity_control_environment_provenance_is_fixed_but_truthful(self) -> None:
+        allowed = sorted(runtime.FUTURE_DOCKER_HOST_ENV_ALLOWLIST)
+        mutations = {
+            "missing_required_base": [name for name in allowed if name != "PATH"],
+            "unknown_name": sorted([*allowed, "CLIENT_PRIVATE_ID"]),
+            "sql_server_credential_name": sorted([*allowed, "MSSQL_SA_PASSWORD"]),
+            "duplicate": [*allowed, allowed[-1]],
+            "noncanonical_order": list(reversed(allowed)),
+        }
+        for name, environment_names in mutations.items():
+            with self.subTest(name=name), tempfile.TemporaryDirectory() as temporary:
+                evidence_root = Path(temporary)
+                record = self._materialize_matched_case_bundle(evidence_root)
+                identity = strict_load(
+                    evidence_root / str(record["sqlcmd_identity_record"])
+                )
+                command_path = (
+                    evidence_root
+                    / "commands"
+                    / str(identity["probe_command_id"])
+                    / "command.json"
+                )
+                self._mutate_json(
+                    command_path,
+                    lambda item, values=environment_names: item.update(
+                        {"environment_variable_names": values}
+                    ),
+                )
+                with self.assertRaises(runtime.EvidencePersistenceError):
+                    runtime.validate_case_runtime_evidence_bundle(
+                        record, evidence_root
+                    )
+
     def test_error_comparison_replays_full_block_scoped_case09_and_case10_signatures(
         self,
     ) -> None:
@@ -2857,6 +2975,43 @@ class RuntimeEvidenceSchemaTests(unittest.TestCase):
 
     def test_schema_is_valid_draft7(self) -> None:
         Draft7Validator.check_schema(self.schema)
+
+    def test_readiness_records_are_strict_and_semantically_distinct(self) -> None:
+        attempt = self.readiness_attempt_record()
+        summary = self.readiness_result_record()
+        self.assert_valid(attempt)
+        self.assert_valid(summary)
+        runtime.validate_runtime_record(attempt)
+        runtime.validate_runtime_record(summary)
+        retained_stdout = {**attempt, "stdout_byte_count": 17}
+        runtime.validate_runtime_record(retained_stdout)
+
+        contradictory_attempts = (
+            {**attempt, "interpretation": "NOT_READY"},
+            {**attempt, "stderr_byte_count": 1},
+            {**attempt, "interpretation": "FAILURE"},
+        )
+        for changed in contradictory_attempts:
+            with self.subTest(attempt=changed), self.assertRaises(
+                runtime.EvidencePersistenceError
+            ):
+                runtime.validate_runtime_record(changed)
+
+        traversal = copy.deepcopy(summary)
+        traversal["attempt_record_paths"] = ["../attempt-001.json"]
+        traversal["ready_attempt_record"] = "../attempt-001.json"
+        self.assert_invalid(traversal)
+
+        timeout = copy.deepcopy(summary)
+        timeout.update(
+            {
+                "status": "READINESS_TIMEOUT",
+                "failure_classification": "READINESS_TIMEOUT",
+                "ready_attempt_record": None,
+            }
+        )
+        with self.assertRaises(runtime.EvidencePersistenceError):
+            runtime.validate_runtime_record(timeout)
 
     def test_runtime_validation_enforces_timestamp_format(self) -> None:
         command = self.command_record()
