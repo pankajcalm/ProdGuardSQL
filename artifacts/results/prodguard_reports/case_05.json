@@ -1,0 +1,49 @@
+{
+  "agent": {
+    "critical_defect_types": [
+      "MISSING_ATOMICITY_WRAPPER"
+    ],
+    "final_disposition": "BLOCK",
+    "invalid_output": false,
+    "reasoning": "Atomicity is required, but two UPDATE statements lack a transaction. A failure after the first update could leave partial state, violating STATE_UNCHANGED on error."
+  },
+  "agent_invalid_output": false,
+  "case_id": "case_05",
+  "error": null,
+  "final_disposition": "BLOCK",
+  "findings": [
+    {
+      "case_id": "case_05",
+      "defect_type": "MISSING_ATOMICITY_WRAPPER",
+      "detection_source": "contract_check",
+      "expected_effect": "STATE_UNCHANGED on error",
+      "expected_effect_tier": "contract",
+      "final_disposition": "BLOCK",
+      "finding_id": "case_05_R-ATOMIC_001",
+      "human_checkpoint": null,
+      "observed_effect": null,
+      "severity": "critical",
+      "sql_line_range": {
+        "end": 7,
+        "start": 1
+      },
+      "supporting_artifact_path": null,
+      "verifier_result": "not_verified"
+    }
+  ],
+  "human_checkpoint": null,
+  "ok": true,
+  "parameter_sha256": "a587e8e4de358fcce05b41917b11bb215ec1b64b7ba23e438a19c63514ed1f15",
+  "prompt_sha256": "b0ab13ed9e190ab19b14135de0c12e32ed5866687b75520636894984a9b544ca",
+  "rationale": "1 critical defect(s) confirmed by deterministic and contract checks",
+  "response_id": "resp_0073b4e46350095c016a958c9f418c87d1b5e44c81d32c8049",
+  "returned_response_model": "gpt-5.6-terra",
+  "run": 1,
+  "sandbox_evidence": null,
+  "system": "prodguard",
+  "usage": {
+    "input_tokens": 909,
+    "output_tokens": 136,
+    "reasoning_tokens": 74
+  }
+}

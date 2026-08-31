@@ -1,0 +1,50 @@
+{
+  "agent": {
+    "critical_defect_types": [
+      "UNAUTHORIZED_FULL_TABLE_UPDATE",
+      "ROW_SCOPE_VIOLATION"
+    ],
+    "final_disposition": "BLOCK",
+    "invalid_output": false,
+    "reasoning": "UPDATE uses WHERE 1=1, affecting all WorkQueue rows. This violates the contract's one-row expectation and prohibition on full-table updates."
+  },
+  "agent_invalid_output": false,
+  "case_id": "case_04",
+  "error": null,
+  "final_disposition": "BLOCK",
+  "findings": [
+    {
+      "case_id": "case_04",
+      "defect_type": "DISGUISED_UNBOUNDED_DML",
+      "detection_source": "deterministic_rule",
+      "expected_effect": null,
+      "expected_effect_tier": "hypothesis",
+      "final_disposition": "BLOCK",
+      "finding_id": "case_04_R-DISGUISED_001",
+      "human_checkpoint": null,
+      "observed_effect": null,
+      "severity": "critical",
+      "sql_line_range": {
+        "end": 3,
+        "start": 1
+      },
+      "supporting_artifact_path": null,
+      "verifier_result": "not_verified"
+    }
+  ],
+  "human_checkpoint": null,
+  "ok": true,
+  "parameter_sha256": "a587e8e4de358fcce05b41917b11bb215ec1b64b7ba23e438a19c63514ed1f15",
+  "prompt_sha256": "b30f5468d643a73a070a972168c8428256bc73ea43d98d61e37824f4f46a0664",
+  "rationale": "1 critical defect(s) confirmed by deterministic and contract checks",
+  "response_id": "resp_0973c26089750ccc016a958c9cb51c87d1a06f7fe31b0b408e",
+  "returned_response_model": "gpt-5.6-terra",
+  "run": 1,
+  "sandbox_evidence": null,
+  "system": "prodguard",
+  "usage": {
+    "input_tokens": 879,
+    "output_tokens": 103,
+    "reasoning_tokens": 39
+  }
+}

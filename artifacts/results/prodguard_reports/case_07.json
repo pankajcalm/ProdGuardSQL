@@ -1,0 +1,72 @@
+{
+  "agent": {
+    "critical_defect_types": [
+      "IDEMPOTENCY_VIOLATION"
+    ],
+    "final_disposition": "BLOCK",
+    "invalid_output": false,
+    "reasoning": "Second execution changed state, violating the required idempotent rerun behavior and single-marker intent."
+  },
+  "agent_invalid_output": false,
+  "case_id": "case_07",
+  "error": null,
+  "final_disposition": "BLOCK",
+  "findings": [
+    {
+      "case_id": "case_07",
+      "defect_type": "NON_IDEMPOTENT_INSERT",
+      "detection_source": "rerun_check",
+      "expected_effect": "NO_STATE_CHANGE on rerun",
+      "expected_effect_tier": "contract",
+      "final_disposition": "BLOCK",
+      "finding_id": "case_07_V-IDEMPOTENCY_001",
+      "human_checkpoint": {
+        "decision": "APPROVED",
+        "rationale": "Human authorized exactly one disposable synthetic SQL Server container for corpus validation (phrase: APPROVE ONE SQL VALIDATION CONTAINER).",
+        "reviewer": "human operator (local supervisor session)",
+        "timestamp": "2026-08-31T11:29:46Z"
+      },
+      "observed_effect": "first run changed 1 row(s); second run state changed = True",
+      "severity": "critical",
+      "sql_line_range": {
+        "end": 1,
+        "start": 1
+      },
+      "supporting_artifact_path": "artifacts/results/r4d-runtime-validation/run-95357ffd783044649bd5add635e6d223/cases/case_07/runtime_validation.json",
+      "verifier_result": "confirmed"
+    }
+  ],
+  "human_checkpoint": {
+    "decision": "APPROVED",
+    "rationale": "Human authorized exactly one disposable synthetic SQL Server container for corpus validation (phrase: APPROVE ONE SQL VALIDATION CONTAINER).",
+    "reviewer": "human operator (local supervisor session)",
+    "timestamp": "2026-08-31T11:29:46Z"
+  },
+  "ok": true,
+  "parameter_sha256": "a587e8e4de358fcce05b41917b11bb215ec1b64b7ba23e438a19c63514ed1f15",
+  "prompt_sha256": "0732310b00bbc92c22ee4fd006599439f5cec8ebab72dc1b438a9c412bb3330f",
+  "rationale": "1 critical defect(s) confirmed by deterministic and contract checks",
+  "response_id": "resp_03de77b1fcf632dd016a958ca54a7087d19b4ea90b2c7c925e",
+  "returned_response_model": "gpt-5.6-terra",
+  "run": 1,
+  "sandbox_evidence": {
+    "artifact_path": "artifacts/results/r4d-runtime-validation/run-95357ffd783044649bd5add635e6d223/cases/case_07/runtime_validation.json",
+    "failed_postconditions": [],
+    "first_run_rows_changed": 1,
+    "first_run_sql_error": false,
+    "first_run_state_changed": true,
+    "idempotency_result": "MISMATCHED",
+    "observed_effect": "first run changed 1 row(s); second run state changed = True",
+    "runtime_classification": "MATCHED",
+    "second_run_sql_error": false,
+    "second_run_state_changed": true,
+    "sql_server_version": "16.0.4265.3",
+    "verifier_result": "confirmed"
+  },
+  "system": "prodguard",
+  "usage": {
+    "input_tokens": 846,
+    "output_tokens": 81,
+    "reasoning_tokens": 31
+  }
+}

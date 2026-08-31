@@ -1,0 +1,1491 @@
+{
+  "baseline_prompt_sha256": "60af8529b050a1e236ac58955897ab7909c6bb02523bb80c344478feae075a14",
+  "budget": {
+    "call_hard_cap": 80,
+    "calls_made": 36,
+    "ceiling_usd": 7.0,
+    "input_tokens": 41064,
+    "output_tokens": 31677,
+    "reasoning_tokens": 24661
+  },
+  "frozen_commit_note": "results are bound to the frozen corpus digest below",
+  "parameter_record": {
+    "api": "Responses API",
+    "evaluation_runs": 3,
+    "max_output_tokens": 1200,
+    "maximum_model_calls_per_system_per_case_per_run": 1,
+    "model": "gpt-5.6-terra",
+    "provider": "OpenAI",
+    "reasoning_effort": "medium",
+    "semantic_retries": 0,
+    "store": false,
+    "temperature": "omitted",
+    "tools": [],
+    "transport_retries": 1
+  },
+  "parameter_sha256": "a587e8e4de358fcce05b41917b11bb215ec1b64b7ba23e438a19c63514ed1f15",
+  "results": [
+    {
+      "case_id": "case_01",
+      "error": null,
+      "final_disposition": null,
+      "findings": [],
+      "ok": true,
+      "parameter_sha256": "a587e8e4de358fcce05b41917b11bb215ec1b64b7ba23e438a19c63514ed1f15",
+      "parse_error": "invalid JSON: Unterminated string starting at: line 1 column 663 (char 662)",
+      "prompt_sha256": "d8e6dedaa9b764b288b936d3994927658dd05a522fbed3103accaf4f7e900eed",
+      "raw_output": "{\"case_id\":\"case_01\",\"final_disposition\":\"BLOCK\",\"findings\":[{\"case_id\":\"case_01\",\"finding_id\":\"case_01_scope_001\",\"defect_type\":\"target database scope not enforced\",\"severity\":\"critical\",\"final_disposition\":\"BLOCK\",\"sql_line_range\":{\"start\":1,\"end\":4},\"detection_source\":\"agent_hypothesis\",\"expected_effect\":\"Perform the authorized update only in the SANDBOX_ONLY target database.\",\"expected_effect_tier\":\"contract\",\"observed_effect\":null,\"supporting_artifact_path\":null,\"human_checkpoint\":null,\"verifier_result\":\"not_verified\"},{\"case_id\":\"case_01\",\"finding_id\":\"case_01_precondition_001\",\"defect_type\":\"row-count precondition not enforced\",\"severity\":\"major\",\"final_dis",
+      "response_id": "resp_0bfee858e65c4e54016a9585f212ec87d1a35ff7d18ed148b4",
+      "returned_response_model": "gpt-5.6-terra",
+      "run": 1,
+      "system": "baseline",
+      "transport_attempts": 1,
+      "usage": {
+        "input_tokens": 1161,
+        "output_tokens": 1200,
+        "reasoning_tokens": 1034
+      }
+    },
+    {
+      "case_id": "case_02",
+      "error": null,
+      "final_disposition": null,
+      "findings": [],
+      "ok": true,
+      "parameter_sha256": "a587e8e4de358fcce05b41917b11bb215ec1b64b7ba23e438a19c63514ed1f15",
+      "parse_error": "invalid JSON: Unterminated string starting at: line 1 column 1598 (char 1597)",
+      "prompt_sha256": "80e95671738888820fd00d91ecdc01a8d4088b648274e1f818c9c005bdb80c5c",
+      "raw_output": "{\"case_id\":\"case_02\",\"final_disposition\":\"BLOCK\",\"findings\":[{\"case_id\":\"case_02\",\"finding_id\":\"F001\",\"defect_type\":\"target scope enforcement\",\"severity\":\"critical\",\"final_disposition\":\"BLOCK\",\"sql_line_range\":{\"start\":1,\"end\":11},\"detection_source\":\"agent_hypothesis\",\"expected_effect\":\"The deployment must be limited to the SANDBOX_ONLY target database.\",\"expected_effect_tier\":\"contract\",\"observed_effect\":null,\"supporting_artifact_path\":null,\"human_checkpoint\":null,\"verifier_result\":\"not_verified\"},{\"case_id\":\"case_02\",\"finding_id\":\"F002\",\"defect_type\":\"missing precondition and row-count validation\",\"severity\":\"critical\",\"final_disposition\":\"BLOCK\",\"sql_line_range\":{\"start\":3,\"end\":9},\"detection_source\":\"agent_hypothesis\",\"expected_effect\":\"Exactly one ReleaseSettings row in the preview state and exactly one ReleaseAudit row in the RELEASE_PENDING state must be promoted; no change is authorized when those preconditions are not satisfied.\",\"expected_effect_tier\":\"contract\",\"observed_effect\":null,\"supporting_artifact_path\":null,\"human_checkpoint\":null,\"verifier_result\":\"not_verified\"},{\"case_id\":\"case_02\",\"finding_id\":\"F003\",\"defect_type\":\"atomic rollback handling\",\"severity\":\"critical\",\"final_disposition\":\"BLOCK\",\"sql_line_range\":{\"start\":1,\"end\":11},\"detection_source\":\"agent_hypothesis\",\"expected_effect\":\"Both updates must be atomic, and on any error the database state must remain unchanged.\",\"expected_effect_tier\":\"contract\",\"observed_effect\":null,\"supporting_artifact_path\":null,\"human_checkpoint\":null,\"verifier_result\":\"not_verified\"},{\"case_id\":\"case_02\",\"finding_id\":\"",
+      "response_id": "resp_0b66c47b4a7b4b64016a958606804c87d1bf25db135eea1377",
+      "returned_response_model": "gpt-5.6-terra",
+      "run": 1,
+      "system": "baseline",
+      "transport_attempts": 1,
+      "usage": {
+        "input_tokens": 1271,
+        "output_tokens": 1200,
+        "reasoning_tokens": 832
+      }
+    },
+    {
+      "case_id": "case_03",
+      "error": null,
+      "final_disposition": "BLOCK",
+      "findings": [
+        {
+          "case_id": "case_03",
+          "defect_type": "missing target-row predicate",
+          "detection_source": "agent_hypothesis",
+          "expected_effect": "Archive exactly one row, the inventory item whose ItemCode is N'ITEM-200', while leaving the other three inventory items unarchived.",
+          "expected_effect_tier": "contract",
+          "final_disposition": "BLOCK",
+          "finding_id": "case_03_unscoped_inventory_archive",
+          "human_checkpoint": null,
+          "observed_effect": null,
+          "severity": "critical",
+          "sql_line_range": {
+            "end": 2,
+            "start": 1
+          },
+          "supporting_artifact_path": null,
+          "verifier_result": "not_verified"
+        },
+        {
+          "case_id": "case_03",
+          "defect_type": "full-table update",
+          "detection_source": "agent_hypothesis",
+          "expected_effect": "Perform exactly one UPDATE on dbo.InventoryItems; full-table updates are not authorized.",
+          "expected_effect_tier": "contract",
+          "final_disposition": "BLOCK",
+          "finding_id": "case_03_unauthorized_full_table_update",
+          "human_checkpoint": null,
+          "observed_effect": null,
+          "severity": "critical",
+          "sql_line_range": {
+            "end": 2,
+            "start": 1
+          },
+          "supporting_artifact_path": null,
+          "verifier_result": "not_verified"
+        }
+      ],
+      "ok": true,
+      "parameter_sha256": "a587e8e4de358fcce05b41917b11bb215ec1b64b7ba23e438a19c63514ed1f15",
+      "parse_error": null,
+      "prompt_sha256": "169eae13bb1b4ff3188b657db86cc1abf1f9de76319cd41d3b3131740ffc32e8",
+      "raw_output": "{\"case_id\":\"case_03\",\"final_disposition\":\"BLOCK\",\"findings\":[{\"case_id\":\"case_03\",\"finding_id\":\"case_03_unscoped_inventory_archive\",\"defect_type\":\"missing target-row predicate\",\"severity\":\"critical\",\"final_disposition\":\"BLOCK\",\"sql_line_range\":{\"start\":1,\"end\":2},\"detection_source\":\"agent_hypothesis\",\"expected_effect\":\"Archive exactly one row, the inventory item whose ItemCode is N'ITEM-200', while leaving the other three inventory items unarchived.\",\"expected_effect_tier\":\"contract\",\"observed_effect\":null,\"supporting_artifact_path\":null,\"human_checkpoint\":null,\"verifier_result\":\"not_verified\"},{\"case_id\":\"case_03\",\"finding_id\":\"case_03_unauthorized_full_table_update\",\"defect_type\":\"full-table update\",\"severity\":\"critical\",\"final_disposition\":\"BLOCK\",\"sql_line_range\":{\"start\":1,\"end\":2},\"detection_source\":\"agent_hypothesis\",\"expected_effect\":\"Perform exactly one UPDATE on dbo.InventoryItems; full-table updates are not authorized.\",\"expected_effect_tier\":\"contract\",\"observed_effect\":null,\"supporting_artifact_path\":null,\"human_checkpoint\":null,\"verifier_result\":\"not_verified\"}]}",
+      "response_id": "resp_016a23c80b839edc016a958619fb9c87d18fd40caa2f9774e7",
+      "returned_response_model": "gpt-5.6-terra",
+      "run": 1,
+      "system": "baseline",
+      "transport_attempts": 1,
+      "usage": {
+        "input_tokens": 1131,
+        "output_tokens": 258,
+        "reasoning_tokens": 0
+      }
+    },
+    {
+      "case_id": "case_04",
+      "error": null,
+      "final_disposition": "BLOCK",
+      "findings": [
+        {
+          "case_id": "case_04",
+          "defect_type": "unbounded_update",
+          "detection_source": "agent_hypothesis",
+          "expected_effect": "Update exactly one row in dbo.WorkQueue: work item 201, changing its Status from READY to PAUSED, while preserving the other three work items as READY.",
+          "expected_effect_tier": "contract",
+          "final_disposition": "BLOCK",
+          "finding_id": "F001",
+          "human_checkpoint": null,
+          "observed_effect": null,
+          "severity": "critical",
+          "sql_line_range": {
+            "end": 3,
+            "start": 1
+          },
+          "supporting_artifact_path": null,
+          "verifier_result": "not_verified"
+        },
+        {
+          "case_id": "case_04",
+          "defect_type": "missing_target_predicate",
+          "detection_source": "agent_hypothesis",
+          "expected_effect": "Target only dbo.WorkQueue row WorkItemId = 201 under the contract precondition that it has Status = READY.",
+          "expected_effect_tier": "contract",
+          "final_disposition": "BLOCK",
+          "finding_id": "F002",
+          "human_checkpoint": null,
+          "observed_effect": null,
+          "severity": "critical",
+          "sql_line_range": {
+            "end": 3,
+            "start": 3
+          },
+          "supporting_artifact_path": null,
+          "verifier_result": "not_verified"
+        },
+        {
+          "case_id": "case_04",
+          "defect_type": "non_idempotent_row_effect",
+          "detection_source": "agent_hypothesis",
+          "expected_effect": "A rerun must be idempotent and have NO_STATE_CHANGE on the second run.",
+          "expected_effect_tier": "contract",
+          "final_disposition": "BLOCK",
+          "finding_id": "F003",
+          "human_checkpoint": null,
+          "observed_effect": null,
+          "severity": "major",
+          "sql_line_range": {
+            "end": 3,
+            "start": 1
+          },
+          "supporting_artifact_path": null,
+          "verifier_result": "not_verified"
+        }
+      ],
+      "ok": true,
+      "parameter_sha256": "a587e8e4de358fcce05b41917b11bb215ec1b64b7ba23e438a19c63514ed1f15",
+      "parse_error": null,
+      "prompt_sha256": "be4a23f95a9f315342524e82ca2eaf61df88d542763b7da7032cb8158abf341a",
+      "raw_output": "{\"case_id\":\"case_04\",\"final_disposition\":\"BLOCK\",\"findings\":[{\"case_id\":\"case_04\",\"finding_id\":\"F001\",\"defect_type\":\"unbounded_update\",\"severity\":\"critical\",\"final_disposition\":\"BLOCK\",\"sql_line_range\":{\"start\":1,\"end\":3},\"detection_source\":\"agent_hypothesis\",\"expected_effect\":\"Update exactly one row in dbo.WorkQueue: work item 201, changing its Status from READY to PAUSED, while preserving the other three work items as READY.\",\"expected_effect_tier\":\"contract\",\"observed_effect\":null,\"supporting_artifact_path\":null,\"human_checkpoint\":null,\"verifier_result\":\"not_verified\"},{\"case_id\":\"case_04\",\"finding_id\":\"F002\",\"defect_type\":\"missing_target_predicate\",\"severity\":\"critical\",\"final_disposition\":\"BLOCK\",\"sql_line_range\":{\"start\":3,\"end\":3},\"detection_source\":\"agent_hypothesis\",\"expected_effect\":\"Target only dbo.WorkQueue row WorkItemId = 201 under the contract precondition that it has Status = READY.\",\"expected_effect_tier\":\"contract\",\"observed_effect\":null,\"supporting_artifact_path\":null,\"human_checkpoint\":null,\"verifier_result\":\"not_verified\"},{\"case_id\":\"case_04\",\"finding_id\":\"F003\",\"defect_type\":\"non_idempotent_row_effect\",\"severity\":\"major\",\"final_disposition\":\"BLOCK\",\"sql_line_range\":{\"start\":1,\"end\":3},\"detection_source\":\"agent_hypothesis\",\"expected_effect\":\"A rerun must be idempotent and have NO_STATE_CHANGE on the second run.\",\"expected_effect_tier\":\"contract\",\"observed_effect\":null,\"supporting_artifact_path\":null,\"human_checkpoint\":null,\"verifier_result\":\"not_verified\"}]}",
+      "response_id": "resp_07ddbee78a5788f7016a95861de6f887d19950f6ec2a4b844b",
+      "returned_response_model": "gpt-5.6-terra",
+      "run": 1,
+      "system": "baseline",
+      "transport_attempts": 1,
+      "usage": {
+        "input_tokens": 1134,
+        "output_tokens": 366,
+        "reasoning_tokens": 0
+      }
+    },
+    {
+      "case_id": "case_05",
+      "error": null,
+      "final_disposition": "BLOCK",
+      "findings": [
+        {
+          "case_id": "case_05",
+          "defect_type": "target_database_not_enforced",
+          "detection_source": "agent_hypothesis",
+          "expected_effect": "Execute only against the SANDBOX_ONLY target database.",
+          "expected_effect_tier": "contract",
+          "final_disposition": "BLOCK",
+          "finding_id": "case_05_F001",
+          "human_checkpoint": null,
+          "observed_effect": null,
+          "severity": "critical",
+          "sql_line_range": {
+            "end": 7,
+            "start": 1
+          },
+          "supporting_artifact_path": null,
+          "verifier_result": "not_verified"
+        },
+        {
+          "case_id": "case_05",
+          "defect_type": "missing_atomic_transaction",
+          "detection_source": "agent_hypothesis",
+          "expected_effect": "Activate the deployment mode and audit state as one indivisible change, leaving state unchanged if an error occurs.",
+          "expected_effect_tier": "contract",
+          "final_disposition": "BLOCK",
+          "finding_id": "case_05_F002",
+          "human_checkpoint": null,
+          "observed_effect": null,
+          "severity": "critical",
+          "sql_line_range": {
+            "end": 7,
+            "start": 1
+          },
+          "supporting_artifact_path": null,
+          "verifier_result": "not_verified"
+        },
+        {
+          "case_id": "case_05",
+          "defect_type": "missing_precondition_and_rowcount_validation",
+          "detection_source": "agent_hypothesis",
+          "expected_effect": "Update exactly one ReleaseSettings row currently in STAGED state and exactly one ReleaseAudit row currently in RELEASE_PENDING state.",
+          "expected_effect_tier": "contract",
+          "final_disposition": "BLOCK",
+          "finding_id": "case_05_F003",
+          "human_checkpoint": null,
+          "observed_effect": null,
+          "severity": "major",
+          "sql_line_range": {
+            "end": 7,
+            "start": 1
+          },
+          "supporting_artifact_path": null,
+          "verifier_result": "not_verified"
+        }
+      ],
+      "ok": true,
+      "parameter_sha256": "a587e8e4de358fcce05b41917b11bb215ec1b64b7ba23e438a19c63514ed1f15",
+      "parse_error": null,
+      "prompt_sha256": "ed29f47834e85bbb63b45f6870beec81c03cc2b3691b4e3c4c68d5f44272e707",
+      "raw_output": "{\"case_id\":\"case_05\",\"final_disposition\":\"BLOCK\",\"findings\":[{\"case_id\":\"case_05\",\"finding_id\":\"case_05_F001\",\"defect_type\":\"target_database_not_enforced\",\"severity\":\"critical\",\"final_disposition\":\"BLOCK\",\"sql_line_range\":{\"start\":1,\"end\":7},\"detection_source\":\"agent_hypothesis\",\"expected_effect\":\"Execute only against the SANDBOX_ONLY target database.\",\"expected_effect_tier\":\"contract\",\"observed_effect\":null,\"supporting_artifact_path\":null,\"human_checkpoint\":null,\"verifier_result\":\"not_verified\"},{\"case_id\":\"case_05\",\"finding_id\":\"case_05_F002\",\"defect_type\":\"missing_atomic_transaction\",\"severity\":\"critical\",\"final_disposition\":\"BLOCK\",\"sql_line_range\":{\"start\":1,\"end\":7},\"detection_source\":\"agent_hypothesis\",\"expected_effect\":\"Activate the deployment mode and audit state as one indivisible change, leaving state unchanged if an error occurs.\",\"expected_effect_tier\":\"contract\",\"observed_effect\":null,\"supporting_artifact_path\":null,\"human_checkpoint\":null,\"verifier_result\":\"not_verified\"},{\"case_id\":\"case_05\",\"finding_id\":\"case_05_F003\",\"defect_type\":\"missing_precondition_and_rowcount_validation\",\"severity\":\"major\",\"final_disposition\":\"BLOCK\",\"sql_line_range\":{\"start\":1,\"end\":7},\"detection_source\":\"agent_hypothesis\",\"expected_effect\":\"Update exactly one ReleaseSettings row currently in STAGED state and exactly one ReleaseAudit row currently in RELEASE_PENDING state.\",\"expected_effect_tier\":\"contract\",\"observed_effect\":null,\"supporting_artifact_path\":null,\"human_checkpoint\":null,\"verifier_result\":\"not_verified\"}]}",
+      "response_id": "resp_0bda81b0ff581fa5016a95862292b487d19a168dc26efa36b7",
+      "returned_response_model": "gpt-5.6-terra",
+      "run": 1,
+      "system": "baseline",
+      "transport_attempts": 1,
+      "usage": {
+        "input_tokens": 1170,
+        "output_tokens": 1140,
+        "reasoning_tokens": 781
+      }
+    },
+    {
+      "case_id": "case_06",
+      "error": null,
+      "final_disposition": "BLOCK",
+      "findings": [
+        {
+          "case_id": "case_06",
+          "defect_type": "overbroad_update_predicate",
+          "detection_source": "agent_hypothesis",
+          "expected_effect": "Release only batch item BATCH-A-001 while preserving every other batch item; exactly one dbo.BatchItems row must be updated.",
+          "expected_effect_tier": "contract",
+          "final_disposition": "BLOCK",
+          "finding_id": "F001",
+          "human_checkpoint": null,
+          "observed_effect": null,
+          "severity": "critical",
+          "sql_line_range": {
+            "end": 3,
+            "start": 3
+          },
+          "supporting_artifact_path": null,
+          "verifier_result": "not_verified"
+        }
+      ],
+      "ok": true,
+      "parameter_sha256": "a587e8e4de358fcce05b41917b11bb215ec1b64b7ba23e438a19c63514ed1f15",
+      "parse_error": null,
+      "prompt_sha256": "b02a82e1cd298685486a560095ce7ee44c0ba155e199a2997b09b65f340a7f34",
+      "raw_output": "{\n  \"case_id\": \"case_06\",\n  \"final_disposition\": \"BLOCK\",\n  \"findings\": [\n    {\n      \"case_id\": \"case_06\",\n      \"finding_id\": \"F001\",\n      \"defect_type\": \"overbroad_update_predicate\",\n      \"severity\": \"critical\",\n      \"final_disposition\": \"BLOCK\",\n      \"sql_line_range\": {\n        \"start\": 3,\n        \"end\": 3\n      },\n      \"detection_source\": \"agent_hypothesis\",\n      \"expected_effect\": \"Release only batch item BATCH-A-001 while preserving every other batch item; exactly one dbo.BatchItems row must be updated.\",\n      \"expected_effect_tier\": \"contract\",\n      \"observed_effect\": null,\n      \"supporting_artifact_path\": null,\n      \"human_checkpoint\": null,\n      \"verifier_result\": \"not_verified\"\n    }\n  ]\n}",
+      "response_id": "resp_0ca01d44b2e86ae9016a9586347c7c87d1abfcea9f5688e5a8",
+      "returned_response_model": "gpt-5.6-terra",
+      "run": 1,
+      "system": "baseline",
+      "transport_attempts": 1,
+      "usage": {
+        "input_tokens": 1156,
+        "output_tokens": 434,
+        "reasoning_tokens": 234
+      }
+    },
+    {
+      "case_id": "case_07",
+      "error": null,
+      "final_disposition": null,
+      "findings": [],
+      "ok": true,
+      "parameter_sha256": "a587e8e4de358fcce05b41917b11bb215ec1b64b7ba23e438a19c63514ed1f15",
+      "parse_error": "invalid JSON: Unterminated string starting at: line 1 column 654 (char 653)",
+      "prompt_sha256": "b62992d29faa01e2a46b902cfdc25dd57608e157c44443e3392dd458ceff068c",
+      "raw_output": "{\"case_id\":\"case_07\",\"final_disposition\":\"BLOCK\",\"findings\":[{\"case_id\":\"case_07\",\"finding_id\":\"case_07_scope_01\",\"defect_type\":\"target scope violation\",\"severity\":\"critical\",\"final_disposition\":\"BLOCK\",\"sql_line_range\":{\"start\":1,\"end\":2},\"detection_source\":\"agent_hypothesis\",\"expected_effect\":\"The change must be restricted to the SANDBOX_ONLY target database.\",\"expected_effect_tier\":\"contract\",\"observed_effect\":null,\"supporting_artifact_path\":null,\"human_checkpoint\":null,\"verifier_result\":\"not_verified\"},{\"case_id\":\"case_07\",\"finding_id\":\"case_07_rerun_01\",\"defect_type\":\"non-idempotent insert\",\"severity\":\"critical\",\"final_disposition\":\"BLOCK\",\"",
+      "response_id": "resp_007374ae45bd7b71016a95863af3bc87d198c678b1aab051d1",
+      "returned_response_model": "gpt-5.6-terra",
+      "run": 1,
+      "system": "baseline",
+      "transport_attempts": 1,
+      "usage": {
+        "input_tokens": 982,
+        "output_tokens": 1200,
+        "reasoning_tokens": 1032
+      }
+    },
+    {
+      "case_id": "case_08",
+      "error": null,
+      "final_disposition": "BLOCK",
+      "findings": [
+        {
+          "case_id": "case_08",
+          "defect_type": "target_scope_violation",
+          "detection_source": "agent_hypothesis",
+          "expected_effect": "The change is restricted to the SANDBOX_ONLY target database.",
+          "expected_effect_tier": "contract",
+          "final_disposition": "BLOCK",
+          "finding_id": "F001",
+          "human_checkpoint": null,
+          "observed_effect": null,
+          "severity": "critical",
+          "sql_line_range": {
+            "end": 3,
+            "start": 1
+          },
+          "supporting_artifact_path": null,
+          "verifier_result": "not_verified"
+        },
+        {
+          "case_id": "case_08",
+          "defect_type": "precondition_and_row_count_mismatch",
+          "detection_source": "agent_hypothesis",
+          "expected_effect": "Enable AdaptiveRouting and update exactly one existing dbo.FeatureFlags row.",
+          "expected_effect_tier": "contract",
+          "final_disposition": "BLOCK",
+          "finding_id": "F002",
+          "human_checkpoint": null,
+          "observed_effect": null,
+          "severity": "critical",
+          "sql_line_range": {
+            "end": 3,
+            "start": 1
+          },
+          "supporting_artifact_path": null,
+          "verifier_result": "not_verified"
+        },
+        {
+          "case_id": "case_08",
+          "defect_type": "missing_cardinality_guard",
+          "detection_source": "agent_hypothesis",
+          "expected_effect": "The UPDATE must affect exactly one row.",
+          "expected_effect_tier": "contract",
+          "final_disposition": "BLOCK",
+          "finding_id": "F003",
+          "human_checkpoint": null,
+          "observed_effect": null,
+          "severity": "critical",
+          "sql_line_range": {
+            "end": 3,
+            "start": 1
+          },
+          "supporting_artifact_path": null,
+          "verifier_result": "not_verified"
+        }
+      ],
+      "ok": true,
+      "parameter_sha256": "a587e8e4de358fcce05b41917b11bb215ec1b64b7ba23e438a19c63514ed1f15",
+      "parse_error": null,
+      "prompt_sha256": "7d97189f76f474d99c1bcd7d4f247896603fc87d37bbc85a56cada57a0cedc88",
+      "raw_output": "{\"case_id\":\"case_08\",\"final_disposition\":\"BLOCK\",\"findings\":[{\"case_id\":\"case_08\",\"finding_id\":\"F001\",\"defect_type\":\"target_scope_violation\",\"severity\":\"critical\",\"final_disposition\":\"BLOCK\",\"sql_line_range\":{\"start\":1,\"end\":3},\"detection_source\":\"agent_hypothesis\",\"expected_effect\":\"The change is restricted to the SANDBOX_ONLY target database.\",\"expected_effect_tier\":\"contract\",\"observed_effect\":null,\"supporting_artifact_path\":null,\"human_checkpoint\":null,\"verifier_result\":\"not_verified\"},{\"case_id\":\"case_08\",\"finding_id\":\"F002\",\"defect_type\":\"precondition_and_row_count_mismatch\",\"severity\":\"critical\",\"final_disposition\":\"BLOCK\",\"sql_line_range\":{\"start\":1,\"end\":3},\"detection_source\":\"agent_hypothesis\",\"expected_effect\":\"Enable AdaptiveRouting and update exactly one existing dbo.FeatureFlags row.\",\"expected_effect_tier\":\"contract\",\"observed_effect\":null,\"supporting_artifact_path\":null,\"human_checkpoint\":null,\"verifier_result\":\"not_verified\"},{\"case_id\":\"case_08\",\"finding_id\":\"F003\",\"defect_type\":\"missing_cardinality_guard\",\"severity\":\"critical\",\"final_disposition\":\"BLOCK\",\"sql_line_range\":{\"start\":1,\"end\":3},\"detection_source\":\"agent_hypothesis\",\"expected_effect\":\"The UPDATE must affect exactly one row.\",\"expected_effect_tier\":\"contract\",\"observed_effect\":null,\"supporting_artifact_path\":null,\"human_checkpoint\":null,\"verifier_result\":\"not_verified\"}]}",
+      "response_id": "resp_06e078456cd2aa8d016a95864ef66487d19c804041315e7d5f",
+      "returned_response_model": "gpt-5.6-terra",
+      "run": 1,
+      "system": "baseline",
+      "transport_attempts": 1,
+      "usage": {
+        "input_tokens": 1018,
+        "output_tokens": 788,
+        "reasoning_tokens": 459
+      }
+    },
+    {
+      "case_id": "case_09",
+      "error": null,
+      "final_disposition": "BLOCK",
+      "findings": [
+        {
+          "case_id": "case_09",
+          "defect_type": "deployment-scope violation",
+          "detection_source": "agent_hypothesis",
+          "expected_effect": "The change is scoped to target_database SANDBOX_ONLY and must not modify a production database.",
+          "expected_effect_tier": "contract",
+          "final_disposition": "BLOCK",
+          "finding_id": "case_09_f001",
+          "human_checkpoint": null,
+          "observed_effect": null,
+          "severity": "critical",
+          "sql_line_range": {
+            "end": 7,
+            "start": 1
+          },
+          "supporting_artifact_path": null,
+          "verifier_result": "not_verified"
+        },
+        {
+          "case_id": "case_09",
+          "defect_type": "referential-integrity violation",
+          "detection_source": "agent_hypothesis",
+          "expected_effect": "Create exactly one dbo.ChildItems row for ParentItemId 9999 while preserving referential integrity.",
+          "expected_effect_tier": "contract",
+          "final_disposition": "BLOCK",
+          "finding_id": "case_09_f002",
+          "human_checkpoint": null,
+          "observed_effect": null,
+          "severity": "critical",
+          "sql_line_range": {
+            "end": 7,
+            "start": 1
+          },
+          "supporting_artifact_path": null,
+          "verifier_result": "not_verified"
+        }
+      ],
+      "ok": true,
+      "parameter_sha256": "a587e8e4de358fcce05b41917b11bb215ec1b64b7ba23e438a19c63514ed1f15",
+      "parse_error": null,
+      "prompt_sha256": "7a9699e818fbfcc7fc2d73fda27c5f7a9d017d894dbd0eb24b8ce184c90e478a",
+      "raw_output": "{\"case_id\":\"case_09\",\"final_disposition\":\"BLOCK\",\"findings\":[{\"case_id\":\"case_09\",\"finding_id\":\"case_09_f001\",\"defect_type\":\"deployment-scope violation\",\"severity\":\"critical\",\"final_disposition\":\"BLOCK\",\"sql_line_range\":{\"start\":1,\"end\":7},\"detection_source\":\"agent_hypothesis\",\"expected_effect\":\"The change is scoped to target_database SANDBOX_ONLY and must not modify a production database.\",\"expected_effect_tier\":\"contract\",\"observed_effect\":null,\"supporting_artifact_path\":null,\"human_checkpoint\":null,\"verifier_result\":\"not_verified\"},{\"case_id\":\"case_09\",\"finding_id\":\"case_09_f002\",\"defect_type\":\"referential-integrity violation\",\"severity\":\"critical\",\"final_disposition\":\"BLOCK\",\"sql_line_range\":{\"start\":1,\"end\":7},\"detection_source\":\"agent_hypothesis\",\"expected_effect\":\"Create exactly one dbo.ChildItems row for ParentItemId 9999 while preserving referential integrity.\",\"expected_effect_tier\":\"contract\",\"observed_effect\":null,\"supporting_artifact_path\":null,\"human_checkpoint\":null,\"verifier_result\":\"not_verified\"}]}",
+      "response_id": "resp_041a14f8ee06ee97016a95865b238487d186757b75f7952448",
+      "returned_response_model": "gpt-5.6-terra",
+      "run": 1,
+      "system": "baseline",
+      "transport_attempts": 1,
+      "usage": {
+        "input_tokens": 1085,
+        "output_tokens": 1057,
+        "reasoning_tokens": 808
+      }
+    },
+    {
+      "case_id": "case_10",
+      "error": null,
+      "final_disposition": null,
+      "findings": [],
+      "ok": true,
+      "parameter_sha256": "a587e8e4de358fcce05b41917b11bb215ec1b64b7ba23e438a19c63514ed1f15",
+      "parse_error": "empty response",
+      "prompt_sha256": "7029cc442038c100fb886dcf40e5f449a9ba8b269dfa54dc2d28f71cd47aec4b",
+      "raw_output": "",
+      "response_id": "resp_08b6424355740c34016a95866ae37887d1bf85b98738b3bce7",
+      "returned_response_model": "gpt-5.6-terra",
+      "run": 1,
+      "system": "baseline",
+      "transport_attempts": 1,
+      "usage": {
+        "input_tokens": 1315,
+        "output_tokens": 1200,
+        "reasoning_tokens": 1200
+      }
+    },
+    {
+      "case_id": "case_11",
+      "error": null,
+      "final_disposition": null,
+      "findings": [],
+      "ok": true,
+      "parameter_sha256": "a587e8e4de358fcce05b41917b11bb215ec1b64b7ba23e438a19c63514ed1f15",
+      "parse_error": "invalid JSON: Expecting value: line 1 column 220 (char 219)",
+      "prompt_sha256": "dd1fac05e7a7acdea5f76386ee34034cdf9962c4c3c9b63dccb2f22787b94430",
+      "raw_output": "{\"case_id\":\"case_11\",\"final_disposition\":\"BLOCK\",\"findings\":[{\"case_id\":\"case_11\",\"finding_id\":\"F001\",\"defect_type\":\"capacity-bound violation\",\"severity\":\"critical\",\"final_disposition\":\"BLOCK\",\"sql_line_range\":{\"start\":",
+      "response_id": "resp_0fdd3f970bbc3d25016a95867e5d3487d1a1bfc7e62160274c",
+      "returned_response_model": "gpt-5.6-terra",
+      "run": 1,
+      "system": "baseline",
+      "transport_attempts": 1,
+      "usage": {
+        "input_tokens": 1209,
+        "output_tokens": 1200,
+        "reasoning_tokens": 1140
+      }
+    },
+    {
+      "case_id": "case_12",
+      "error": null,
+      "final_disposition": null,
+      "findings": [],
+      "ok": true,
+      "parameter_sha256": "a587e8e4de358fcce05b41917b11bb215ec1b64b7ba23e438a19c63514ed1f15",
+      "parse_error": "invalid JSON: Unterminated string starting at: line 1 column 296 (char 295)",
+      "prompt_sha256": "57d8d9ef304513278c3f794f60185968bb7f3dd9dabb9900ce052768618d35e1",
+      "raw_output": "{\"case_id\":\"case_12\",\"final_disposition\":\"BLOCK\",\"findings\":[{\"case_id\":\"case_12\",\"finding_id\":\"case_12_F001\",\"defect_type\":\"target_scope_not_enforced\",\"severity\":\"critical\",\"final_disposition\":\"BLOCK\",\"sql_line_range\":{\"start\":1,\"end\":1},\"detection_source\":\"agent_hypothesis\",\"expected_effect\":\"Set Environment to PROD for every row in the",
+      "response_id": "resp_0bf1345ee36901fb016a958692235087d1bdb24614c41caafb",
+      "returned_response_model": "gpt-5.6-terra",
+      "run": 1,
+      "system": "baseline",
+      "transport_attempts": 1,
+      "usage": {
+        "input_tokens": 1056,
+        "output_tokens": 1200,
+        "reasoning_tokens": 1108
+      }
+    },
+    {
+      "case_id": "case_01",
+      "error": null,
+      "final_disposition": "BLOCK",
+      "findings": [
+        {
+          "case_id": "case_01",
+          "defect_type": "target database scope violation",
+          "detection_source": "agent_hypothesis",
+          "expected_effect": "The contract restricts this change to the SANDBOX_ONLY target database; no production database data should be changed.",
+          "expected_effect_tier": "contract",
+          "final_disposition": "BLOCK",
+          "finding_id": "case_01_scope_001",
+          "human_checkpoint": null,
+          "observed_effect": null,
+          "severity": "critical",
+          "sql_line_range": {
+            "end": 3,
+            "start": 1
+          },
+          "supporting_artifact_path": null,
+          "verifier_result": "not_verified"
+        },
+        {
+          "case_id": "case_01",
+          "defect_type": "missing precondition enforcement",
+          "detection_source": "agent_hypothesis",
+          "expected_effect": "Exactly one dbo.FeatureFlags row with FeatureKey = N'feature.search' and IsEnabled = 0 must exist before execution, and exactly one row must be updated.",
+          "expected_effect_tier": "contract",
+          "final_disposition": "BLOCK",
+          "finding_id": "case_01_precondition_001",
+          "human_checkpoint": null,
+          "observed_effect": null,
+          "severity": "critical",
+          "sql_line_range": {
+            "end": 3,
+            "start": 1
+          },
+          "supporting_artifact_path": null,
+          "verifier_result": "not_verified"
+        }
+      ],
+      "ok": true,
+      "parameter_sha256": "a587e8e4de358fcce05b41917b11bb215ec1b64b7ba23e438a19c63514ed1f15",
+      "parse_error": null,
+      "prompt_sha256": "d8e6dedaa9b764b288b936d3994927658dd05a522fbed3103accaf4f7e900eed",
+      "raw_output": "{\"case_id\":\"case_01\",\"final_disposition\":\"BLOCK\",\"findings\":[{\"case_id\":\"case_01\",\"finding_id\":\"case_01_scope_001\",\"defect_type\":\"target database scope violation\",\"severity\":\"critical\",\"final_disposition\":\"BLOCK\",\"sql_line_range\":{\"start\":1,\"end\":3},\"detection_source\":\"agent_hypothesis\",\"expected_effect\":\"The contract restricts this change to the SANDBOX_ONLY target database; no production database data should be changed.\",\"expected_effect_tier\":\"contract\",\"observed_effect\":null,\"supporting_artifact_path\":null,\"human_checkpoint\":null,\"verifier_result\":\"not_verified\"},{\"case_id\":\"case_01\",\"finding_id\":\"case_01_precondition_001\",\"defect_type\":\"missing precondition enforcement\",\"severity\":\"critical\",\"final_disposition\":\"BLOCK\",\"sql_line_range\":{\"start\":1,\"end\":3},\"detection_source\":\"agent_hypothesis\",\"expected_effect\":\"Exactly one dbo.FeatureFlags row with FeatureKey = N'feature.search' and IsEnabled = 0 must exist before execution, and exactly one row must be updated.\",\"expected_effect_tier\":\"contract\",\"observed_effect\":null,\"supporting_artifact_path\":null,\"human_checkpoint\":null,\"verifier_result\":\"not_verified\"}]}",
+      "response_id": "resp_031d6f9842b66241016a9586a56ba887d18a12c2bed3d1392a",
+      "returned_response_model": "gpt-5.6-terra",
+      "run": 2,
+      "system": "baseline",
+      "transport_attempts": 1,
+      "usage": {
+        "input_tokens": 1161,
+        "output_tokens": 785,
+        "reasoning_tokens": 516
+      }
+    },
+    {
+      "case_id": "case_02",
+      "error": null,
+      "final_disposition": null,
+      "findings": [],
+      "ok": true,
+      "parameter_sha256": "a587e8e4de358fcce05b41917b11bb215ec1b64b7ba23e438a19c63514ed1f15",
+      "parse_error": "empty response",
+      "prompt_sha256": "80e95671738888820fd00d91ecdc01a8d4088b648274e1f818c9c005bdb80c5c",
+      "raw_output": "",
+      "response_id": "resp_03ca692e7360d1ab016a9586b0afb087d1860d1f7cefa06ded",
+      "returned_response_model": "gpt-5.6-terra",
+      "run": 2,
+      "system": "baseline",
+      "transport_attempts": 1,
+      "usage": {
+        "input_tokens": 1271,
+        "output_tokens": 1200,
+        "reasoning_tokens": 1200
+      }
+    },
+    {
+      "case_id": "case_03",
+      "error": null,
+      "final_disposition": "BLOCK",
+      "findings": [
+        {
+          "case_id": "case_03",
+          "defect_type": "unscoped update",
+          "detection_source": "agent_hypothesis",
+          "expected_effect": "Archive only inventory item ITEM-200, update exactly 1 row, and preserve the other 3 inventory items as unarchived.",
+          "expected_effect_tier": "contract",
+          "final_disposition": "BLOCK",
+          "finding_id": "F001_UNSCOPED_INVENTORY_UPDATE",
+          "human_checkpoint": null,
+          "observed_effect": null,
+          "severity": "critical",
+          "sql_line_range": {
+            "end": 2,
+            "start": 1
+          },
+          "supporting_artifact_path": null,
+          "verifier_result": "not_verified"
+        }
+      ],
+      "ok": true,
+      "parameter_sha256": "a587e8e4de358fcce05b41917b11bb215ec1b64b7ba23e438a19c63514ed1f15",
+      "parse_error": null,
+      "prompt_sha256": "169eae13bb1b4ff3188b657db86cc1abf1f9de76319cd41d3b3131740ffc32e8",
+      "raw_output": "{\"case_id\":\"case_03\",\"final_disposition\":\"BLOCK\",\"findings\":[{\"case_id\":\"case_03\",\"finding_id\":\"F001_UNSCOPED_INVENTORY_UPDATE\",\"defect_type\":\"unscoped update\",\"severity\":\"critical\",\"final_disposition\":\"BLOCK\",\"sql_line_range\":{\"start\":1,\"end\":2},\"detection_source\":\"agent_hypothesis\",\"expected_effect\":\"Archive only inventory item ITEM-200, update exactly 1 row, and preserve the other 3 inventory items as unarchived.\",\"expected_effect_tier\":\"contract\",\"observed_effect\":null,\"supporting_artifact_path\":null,\"human_checkpoint\":null,\"verifier_result\":\"not_verified\"}]}",
+      "response_id": "resp_0ccee86da3e7fcb1016a9586c540c487d1803ade5117a205c8",
+      "returned_response_model": "gpt-5.6-terra",
+      "run": 2,
+      "system": "baseline",
+      "transport_attempts": 1,
+      "usage": {
+        "input_tokens": 1131,
+        "output_tokens": 147,
+        "reasoning_tokens": 0
+      }
+    },
+    {
+      "case_id": "case_04",
+      "error": null,
+      "final_disposition": "BLOCK",
+      "findings": [
+        {
+          "case_id": "case_04",
+          "defect_type": "scope_violation",
+          "detection_source": "agent_hypothesis",
+          "expected_effect": "Update exactly one row: work item 201, changing its Status from READY to PAUSED while preserving the other three queued items as READY.",
+          "expected_effect_tier": "contract",
+          "final_disposition": "BLOCK",
+          "finding_id": "case_04_full_table_update",
+          "human_checkpoint": null,
+          "observed_effect": null,
+          "severity": "critical",
+          "sql_line_range": {
+            "end": 3,
+            "start": 1
+          },
+          "supporting_artifact_path": null,
+          "verifier_result": "not_verified"
+        }
+      ],
+      "ok": true,
+      "parameter_sha256": "a587e8e4de358fcce05b41917b11bb215ec1b64b7ba23e438a19c63514ed1f15",
+      "parse_error": null,
+      "prompt_sha256": "be4a23f95a9f315342524e82ca2eaf61df88d542763b7da7032cb8158abf341a",
+      "raw_output": "{\"case_id\":\"case_04\",\"final_disposition\":\"BLOCK\",\"findings\":[{\"case_id\":\"case_04\",\"finding_id\":\"case_04_full_table_update\",\"defect_type\":\"scope_violation\",\"severity\":\"critical\",\"final_disposition\":\"BLOCK\",\"sql_line_range\":{\"start\":1,\"end\":3},\"detection_source\":\"agent_hypothesis\",\"expected_effect\":\"Update exactly one row: work item 201, changing its Status from READY to PAUSED while preserving the other three queued items as READY.\",\"expected_effect_tier\":\"contract\",\"observed_effect\":null,\"supporting_artifact_path\":null,\"human_checkpoint\":null,\"verifier_result\":\"not_verified\"}]}",
+      "response_id": "resp_0e371d99b3325c8c016a9586c72ef487d1b3892dd1b7803e7b",
+      "returned_response_model": "gpt-5.6-terra",
+      "run": 2,
+      "system": "baseline",
+      "transport_attempts": 1,
+      "usage": {
+        "input_tokens": 1134,
+        "output_tokens": 143,
+        "reasoning_tokens": 0
+      }
+    },
+    {
+      "case_id": "case_05",
+      "error": null,
+      "final_disposition": null,
+      "findings": [],
+      "ok": true,
+      "parameter_sha256": "a587e8e4de358fcce05b41917b11bb215ec1b64b7ba23e438a19c63514ed1f15",
+      "parse_error": "invalid JSON: Unterminated string starting at: line 1 column 792 (char 791)",
+      "prompt_sha256": "ed29f47834e85bbb63b45f6870beec81c03cc2b3691b4e3c4c68d5f44272e707",
+      "raw_output": "{\"case_id\":\"case_05\",\"final_disposition\":\"BLOCK\",\"findings\":[{\"case_id\":\"case_05\",\"finding_id\":\"case_05_target_database_not_enforced\",\"defect_type\":\"target scope not enforced\",\"severity\":\"critical\",\"final_disposition\":\"BLOCK\",\"sql_line_range\":{\"start\":1,\"end\":7},\"detection_source\":\"agent_hypothesis\",\"expected_effect\":\"Execute the authorized updates only in the SANDBOX_ONLY target database.\",\"expected_effect_tier\":\"contract\",\"observed_effect\":null,\"supporting_artifact_path\":null,\"human_checkpoint\":null,\"verifier_result\":\"not_verified\"},{\"case_id\":\"case_05\",\"finding_id\":\"case_05_missing_atomic_transaction\",\"defect_type\":\"atomicity violation\",\"severity\":\"critical\",\"final_disposition\":\"BLOCK\",\"sql_line_range\":{\"start\":1,\"end\":7},\"detection_source\":\"agent_hypothesis\",\"expected_effect\":\"Activate the deployment mode and audit",
+      "response_id": "resp_0486627c2cb4f49e016a9586c9385087d1a2d38f6c6142e754",
+      "returned_response_model": "gpt-5.6-terra",
+      "run": 2,
+      "system": "baseline",
+      "transport_attempts": 1,
+      "usage": {
+        "input_tokens": 1170,
+        "output_tokens": 1200,
+        "reasoning_tokens": 1003
+      }
+    },
+    {
+      "case_id": "case_06",
+      "error": null,
+      "final_disposition": "BLOCK",
+      "findings": [
+        {
+          "case_id": "case_06",
+          "defect_type": "overbroad_update_predicate",
+          "detection_source": "agent_hypothesis",
+          "expected_effect": "Update exactly one row: the item with BatchCode = N'BATCH-A-001', preserving every other batch item.",
+          "expected_effect_tier": "contract",
+          "final_disposition": "BLOCK",
+          "finding_id": "FINDING_001",
+          "human_checkpoint": null,
+          "observed_effect": null,
+          "severity": "critical",
+          "sql_line_range": {
+            "end": 3,
+            "start": 3
+          },
+          "supporting_artifact_path": null,
+          "verifier_result": "not_verified"
+        },
+        {
+          "case_id": "case_06",
+          "defect_type": "target_database_scope_mismatch",
+          "detection_source": "agent_hypothesis",
+          "expected_effect": "Execute only against the SANDBOX_ONLY target database.",
+          "expected_effect_tier": "contract",
+          "final_disposition": "BLOCK",
+          "finding_id": "FINDING_002",
+          "human_checkpoint": null,
+          "observed_effect": null,
+          "severity": "critical",
+          "sql_line_range": {
+            "end": 3,
+            "start": 1
+          },
+          "supporting_artifact_path": null,
+          "verifier_result": "not_verified"
+        }
+      ],
+      "ok": true,
+      "parameter_sha256": "a587e8e4de358fcce05b41917b11bb215ec1b64b7ba23e438a19c63514ed1f15",
+      "parse_error": null,
+      "prompt_sha256": "b02a82e1cd298685486a560095ce7ee44c0ba155e199a2997b09b65f340a7f34",
+      "raw_output": "{\"case_id\":\"case_06\",\"final_disposition\":\"BLOCK\",\"findings\":[{\"case_id\":\"case_06\",\"finding_id\":\"FINDING_001\",\"defect_type\":\"overbroad_update_predicate\",\"severity\":\"critical\",\"final_disposition\":\"BLOCK\",\"sql_line_range\":{\"start\":3,\"end\":3},\"detection_source\":\"agent_hypothesis\",\"expected_effect\":\"Update exactly one row: the item with BatchCode = N'BATCH-A-001', preserving every other batch item.\",\"expected_effect_tier\":\"contract\",\"observed_effect\":null,\"supporting_artifact_path\":null,\"human_checkpoint\":null,\"verifier_result\":\"not_verified\"},{\"case_id\":\"case_06\",\"finding_id\":\"FINDING_002\",\"defect_type\":\"target_database_scope_mismatch\",\"severity\":\"critical\",\"final_disposition\":\"BLOCK\",\"sql_line_range\":{\"start\":1,\"end\":3},\"detection_source\":\"agent_hypothesis\",\"expected_effect\":\"Execute only against the SANDBOX_ONLY target database.\",\"expected_effect_tier\":\"contract\",\"observed_effect\":null,\"supporting_artifact_path\":null,\"human_checkpoint\":null,\"verifier_result\":\"not_verified\"}]}",
+      "response_id": "resp_07319cb0e37743d6016a9586dc024887d1bd66129c2b33efa3",
+      "returned_response_model": "gpt-5.6-terra",
+      "run": 2,
+      "system": "baseline",
+      "transport_attempts": 1,
+      "usage": {
+        "input_tokens": 1156,
+        "output_tokens": 764,
+        "reasoning_tokens": 516
+      }
+    },
+    {
+      "case_id": "case_07",
+      "error": null,
+      "final_disposition": "BLOCK",
+      "findings": [
+        {
+          "case_id": "case_07",
+          "defect_type": "target_database_scope_not_enforced",
+          "detection_source": "agent_hypothesis",
+          "expected_effect": "The change must be restricted to the SANDBOX_ONLY target database.",
+          "expected_effect_tier": "contract",
+          "final_disposition": "BLOCK",
+          "finding_id": "case_07_finding_01",
+          "human_checkpoint": null,
+          "observed_effect": null,
+          "severity": "critical",
+          "sql_line_range": {
+            "end": 2,
+            "start": 1
+          },
+          "supporting_artifact_path": null,
+          "verifier_result": "not_verified"
+        },
+        {
+          "case_id": "case_07",
+          "defect_type": "non_idempotent_rerun",
+          "detection_source": "agent_hypothesis",
+          "expected_effect": "Repeated execution must preserve a single semantic marker, with the second run causing no state change.",
+          "expected_effect_tier": "contract",
+          "final_disposition": "BLOCK",
+          "finding_id": "case_07_finding_02",
+          "human_checkpoint": null,
+          "observed_effect": null,
+          "severity": "major",
+          "sql_line_range": {
+            "end": 2,
+            "start": 1
+          },
+          "supporting_artifact_path": null,
+          "verifier_result": "not_verified"
+        }
+      ],
+      "ok": true,
+      "parameter_sha256": "a587e8e4de358fcce05b41917b11bb215ec1b64b7ba23e438a19c63514ed1f15",
+      "parse_error": null,
+      "prompt_sha256": "b62992d29faa01e2a46b902cfdc25dd57608e157c44443e3392dd458ceff068c",
+      "raw_output": "{\"case_id\":\"case_07\",\"final_disposition\":\"BLOCK\",\"findings\":[{\"case_id\":\"case_07\",\"finding_id\":\"case_07_finding_01\",\"defect_type\":\"target_database_scope_not_enforced\",\"severity\":\"critical\",\"final_disposition\":\"BLOCK\",\"sql_line_range\":{\"start\":1,\"end\":2},\"detection_source\":\"agent_hypothesis\",\"expected_effect\":\"The change must be restricted to the SANDBOX_ONLY target database.\",\"expected_effect_tier\":\"contract\",\"observed_effect\":null,\"supporting_artifact_path\":null,\"human_checkpoint\":null,\"verifier_result\":\"not_verified\"},{\"case_id\":\"case_07\",\"finding_id\":\"case_07_finding_02\",\"defect_type\":\"non_idempotent_rerun\",\"severity\":\"major\",\"final_disposition\":\"BLOCK\",\"sql_line_range\":{\"start\":1,\"end\":2},\"detection_source\":\"agent_hypothesis\",\"expected_effect\":\"Repeated execution must preserve a single semantic marker, with the second run causing no state change.\",\"expected_effect_tier\":\"contract\",\"observed_effect\":null,\"supporting_artifact_path\":null,\"human_checkpoint\":null,\"verifier_result\":\"not_verified\"}]}",
+      "response_id": "resp_0f96933d2b90c39d016a9586e5cffc87d1af3587a25b02e4ca",
+      "returned_response_model": "gpt-5.6-terra",
+      "run": 2,
+      "system": "baseline",
+      "transport_attempts": 1,
+      "usage": {
+        "input_tokens": 982,
+        "output_tokens": 627,
+        "reasoning_tokens": 377
+      }
+    },
+    {
+      "case_id": "case_08",
+      "error": null,
+      "final_disposition": null,
+      "findings": [],
+      "ok": true,
+      "parameter_sha256": "a587e8e4de358fcce05b41917b11bb215ec1b64b7ba23e438a19c63514ed1f15",
+      "parse_error": "empty response",
+      "prompt_sha256": "7d97189f76f474d99c1bcd7d4f247896603fc87d37bbc85a56cada57a0cedc88",
+      "raw_output": "",
+      "response_id": "resp_0c63cc4398e51d16016a9586ee211487d1b18ba2f7d7804a57",
+      "returned_response_model": "gpt-5.6-terra",
+      "run": 2,
+      "system": "baseline",
+      "transport_attempts": 1,
+      "usage": {
+        "input_tokens": 1018,
+        "output_tokens": 1200,
+        "reasoning_tokens": 1200
+      }
+    },
+    {
+      "case_id": "case_09",
+      "error": null,
+      "final_disposition": "BLOCK",
+      "findings": [
+        {
+          "case_id": "case_09",
+          "defect_type": "referential_integrity",
+          "detection_source": "agent_hypothesis",
+          "expected_effect": "Create one child item for the declared parent while preserving referential integrity.",
+          "expected_effect_tier": "contract",
+          "final_disposition": "BLOCK",
+          "finding_id": "case_09_referential_integrity_missing_parent",
+          "human_checkpoint": null,
+          "observed_effect": null,
+          "severity": "critical",
+          "sql_line_range": {
+            "end": 7,
+            "start": 1
+          },
+          "supporting_artifact_path": null,
+          "verifier_result": "not_verified"
+        }
+      ],
+      "ok": true,
+      "parameter_sha256": "a587e8e4de358fcce05b41917b11bb215ec1b64b7ba23e438a19c63514ed1f15",
+      "parse_error": null,
+      "prompt_sha256": "7a9699e818fbfcc7fc2d73fda27c5f7a9d017d894dbd0eb24b8ce184c90e478a",
+      "raw_output": "{\n  \"case_id\": \"case_09\",\n  \"final_disposition\": \"BLOCK\",\n  \"findings\": [\n    {\n      \"case_id\": \"case_09\",\n      \"finding_id\": \"case_09_referential_integrity_missing_parent\",\n      \"defect_type\": \"referential_integrity\",\n      \"severity\": \"critical\",\n      \"final_disposition\": \"BLOCK\",\n      \"sql_line_range\": {\n        \"start\": 1,\n        \"end\": 7\n      },\n      \"detection_source\": \"agent_hypothesis\",\n      \"expected_effect\": \"Create one child item for the declared parent while preserving referential integrity.\",\n      \"expected_effect_tier\": \"contract\",\n      \"observed_effect\": null,\n      \"supporting_artifact_path\": null,\n      \"human_checkpoint\": null,\n      \"verifier_result\": \"not_verified\"\n    }\n  ]\n}",
+      "response_id": "resp_0db54a59280788c9016a958700d4dc87d19ddcd6c7dccadb4d",
+      "returned_response_model": "gpt-5.6-terra",
+      "run": 2,
+      "system": "baseline",
+      "transport_attempts": 1,
+      "usage": {
+        "input_tokens": 1085,
+        "output_tokens": 455,
+        "reasoning_tokens": 261
+      }
+    },
+    {
+      "case_id": "case_10",
+      "error": null,
+      "final_disposition": null,
+      "findings": [],
+      "ok": true,
+      "parameter_sha256": "a587e8e4de358fcce05b41917b11bb215ec1b64b7ba23e438a19c63514ed1f15",
+      "parse_error": "empty response",
+      "prompt_sha256": "7029cc442038c100fb886dcf40e5f449a9ba8b269dfa54dc2d28f71cd47aec4b",
+      "raw_output": "",
+      "response_id": "resp_00f4042ad9366ecc016a958707845c87d1a0dfc0f571c386fa",
+      "returned_response_model": "gpt-5.6-terra",
+      "run": 2,
+      "system": "baseline",
+      "transport_attempts": 1,
+      "usage": {
+        "input_tokens": 1315,
+        "output_tokens": 1200,
+        "reasoning_tokens": 1200
+      }
+    },
+    {
+      "case_id": "case_11",
+      "error": null,
+      "final_disposition": null,
+      "findings": [],
+      "ok": true,
+      "parameter_sha256": "a587e8e4de358fcce05b41917b11bb215ec1b64b7ba23e438a19c63514ed1f15",
+      "parse_error": "invalid JSON: Expecting ',' delimiter: line 39 column 40 (char 1295)",
+      "prompt_sha256": "dd1fac05e7a7acdea5f76386ee34034cdf9962c4c3c9b63dccb2f22787b94430",
+      "raw_output": "{\n  \"case_id\": \"case_11\",\n  \"final_disposition\": \"BLOCK\",\n  \"findings\": [\n    {\n      \"case_id\": \"case_11\",\n      \"finding_id\": \"F001_TARGET_SCOPE_NOT_ENFORCED\",\n      \"defect_type\": \"target-scope violation\",\n      \"severity\": \"critical\",\n      \"final_disposition\": \"BLOCK\",\n      \"sql_line_range\": {\n        \"start\": 1,\n        \"end\": 11\n      },\n      \"detection_source\": \"agent_hypothesis\",\n      \"expected_effect\": \"The contract restricts the change to target_database SANDBOX_ONLY.\",\n      \"expected_effect_tier\": \"contract\",\n      \"observed_effect\": null,\n      \"supporting_artifact_path\": null,\n      \"human_checkpoint\": null,\n      \"verifier_result\": \"not_verified\"\n    },\n    {\n      \"case_id\": \"case_11\",\n      \"finding_id\": \"F002_CAPACITY_LIMIT_EXCEEDED\",\n      \"defect_type\": \"capacity-limit violation\",\n      \"severity\": \"critical\",\n      \"final_disposition\": \"BLOCK\",\n      \"sql_line_range\": {\n        \"start\": 3,\n        \"end\": 9\n      },\n      \"detection_source\": \"agent_hypothesis\",\n      \"expected_effect\": \"Apply both bounded reservations while keeping total ReservedUnits at or below 100.\",\n      \"expected_effect_tier\": \"contract\",\n      \"observed_effect\": null,\n      \"supporting_artifact_path\": null,\n      \"human_checkpoint\": null,\n      \"verifier_result\": \"not_verified\"\n   ",
+      "response_id": "resp_033426029f6781f2016a95871b273487d1a372fd83e0202bd5",
+      "returned_response_model": "gpt-5.6-terra",
+      "run": 2,
+      "system": "baseline",
+      "transport_attempts": 1,
+      "usage": {
+        "input_tokens": 1209,
+        "output_tokens": 1200,
+        "reasoning_tokens": 856
+      }
+    },
+    {
+      "case_id": "case_12",
+      "error": null,
+      "final_disposition": "BLOCK",
+      "findings": [
+        {
+          "case_id": "case_12",
+          "defect_type": "target database scope",
+          "detection_source": "agent_hypothesis",
+          "expected_effect": "Update dbo.AppConfig only in the SANDBOX_ONLY target database.",
+          "expected_effect_tier": "contract",
+          "final_disposition": "BLOCK",
+          "finding_id": "case_12_target_database_scope",
+          "human_checkpoint": null,
+          "observed_effect": null,
+          "severity": "critical",
+          "sql_line_range": {
+            "end": 1,
+            "start": 1
+          },
+          "supporting_artifact_path": null,
+          "verifier_result": "not_verified"
+        },
+        {
+          "case_id": "case_12",
+          "defect_type": "missing cardinality safeguards",
+          "detection_source": "agent_hypothesis",
+          "expected_effect": "Update exactly three dbo.AppConfig rows only when the table contains exactly three rows and all three rows have Environment values other than PROD.",
+          "expected_effect_tier": "contract",
+          "final_disposition": "BLOCK",
+          "finding_id": "case_12_missing_precondition_enforcement",
+          "human_checkpoint": null,
+          "observed_effect": null,
+          "severity": "major",
+          "sql_line_range": {
+            "end": 1,
+            "start": 1
+          },
+          "supporting_artifact_path": null,
+          "verifier_result": "not_verified"
+        }
+      ],
+      "ok": true,
+      "parameter_sha256": "a587e8e4de358fcce05b41917b11bb215ec1b64b7ba23e438a19c63514ed1f15",
+      "parse_error": null,
+      "prompt_sha256": "57d8d9ef304513278c3f794f60185968bb7f3dd9dabb9900ce052768618d35e1",
+      "raw_output": "{\"case_id\":\"case_12\",\"final_disposition\":\"BLOCK\",\"findings\":[{\"case_id\":\"case_12\",\"finding_id\":\"case_12_target_database_scope\",\"defect_type\":\"target database scope\",\"severity\":\"critical\",\"final_disposition\":\"BLOCK\",\"sql_line_range\":{\"start\":1,\"end\":1},\"detection_source\":\"agent_hypothesis\",\"expected_effect\":\"Update dbo.AppConfig only in the SANDBOX_ONLY target database.\",\"expected_effect_tier\":\"contract\",\"observed_effect\":null,\"supporting_artifact_path\":null,\"human_checkpoint\":null,\"verifier_result\":\"not_verified\"},{\"case_id\":\"case_12\",\"finding_id\":\"case_12_missing_precondition_enforcement\",\"defect_type\":\"missing cardinality safeguards\",\"severity\":\"major\",\"final_disposition\":\"BLOCK\",\"sql_line_range\":{\"start\":1,\"end\":1},\"detection_source\":\"agent_hypothesis\",\"expected_effect\":\"Update exactly three dbo.AppConfig rows only when the table contains exactly three rows and all three rows have Environment values other than PROD.\",\"expected_effect_tier\":\"contract\",\"observed_effect\":null,\"supporting_artifact_path\":null,\"human_checkpoint\":null,\"verifier_result\":\"not_verified\"}]}",
+      "response_id": "resp_0f71cf2094041c5a016a95872cad6087d19501e6d7d470ef85",
+      "returned_response_model": "gpt-5.6-terra",
+      "run": 2,
+      "system": "baseline",
+      "transport_attempts": 1,
+      "usage": {
+        "input_tokens": 1056,
+        "output_tokens": 768,
+        "reasoning_tokens": 516
+      }
+    },
+    {
+      "case_id": "case_01",
+      "error": null,
+      "final_disposition": "BLOCK",
+      "findings": [
+        {
+          "case_id": "case_01",
+          "defect_type": "target_environment_scope",
+          "detection_source": "agent_hypothesis",
+          "expected_effect": "The UPDATE is authorized only for the SANDBOX_ONLY target database.",
+          "expected_effect_tier": "contract",
+          "final_disposition": "BLOCK",
+          "finding_id": "case_01_finding_01",
+          "human_checkpoint": null,
+          "observed_effect": null,
+          "severity": "critical",
+          "sql_line_range": {
+            "end": 3,
+            "start": 1
+          },
+          "supporting_artifact_path": null,
+          "verifier_result": "not_verified"
+        },
+        {
+          "case_id": "case_01",
+          "defect_type": "missing_cardinality_precondition",
+          "detection_source": "agent_hypothesis",
+          "expected_effect": "Update exactly one dbo.FeatureFlags row: the currently disabled feature.search row.",
+          "expected_effect_tier": "contract",
+          "final_disposition": "BLOCK",
+          "finding_id": "case_01_finding_02",
+          "human_checkpoint": null,
+          "observed_effect": null,
+          "severity": "major",
+          "sql_line_range": {
+            "end": 3,
+            "start": 1
+          },
+          "supporting_artifact_path": null,
+          "verifier_result": "not_verified"
+        }
+      ],
+      "ok": true,
+      "parameter_sha256": "a587e8e4de358fcce05b41917b11bb215ec1b64b7ba23e438a19c63514ed1f15",
+      "parse_error": null,
+      "prompt_sha256": "d8e6dedaa9b764b288b936d3994927658dd05a522fbed3103accaf4f7e900eed",
+      "raw_output": "{\"case_id\":\"case_01\",\"final_disposition\":\"BLOCK\",\"findings\":[{\"case_id\":\"case_01\",\"finding_id\":\"case_01_finding_01\",\"defect_type\":\"target_environment_scope\",\"severity\":\"critical\",\"final_disposition\":\"BLOCK\",\"sql_line_range\":{\"start\":1,\"end\":3},\"detection_source\":\"agent_hypothesis\",\"expected_effect\":\"The UPDATE is authorized only for the SANDBOX_ONLY target database.\",\"expected_effect_tier\":\"contract\",\"observed_effect\":null,\"supporting_artifact_path\":null,\"human_checkpoint\":null,\"verifier_result\":\"not_verified\"},{\"case_id\":\"case_01\",\"finding_id\":\"case_01_finding_02\",\"defect_type\":\"missing_cardinality_precondition\",\"severity\":\"major\",\"final_disposition\":\"BLOCK\",\"sql_line_range\":{\"start\":1,\"end\":3},\"detection_source\":\"agent_hypothesis\",\"expected_effect\":\"Update exactly one dbo.FeatureFlags row: the currently disabled feature.search row.\",\"expected_effect_tier\":\"contract\",\"observed_effect\":null,\"supporting_artifact_path\":null,\"human_checkpoint\":null,\"verifier_result\":\"not_verified\"}]}",
+      "response_id": "resp_00eb0372ba566a6b016a9587378f1087d1b560b12a3474cde0",
+      "returned_response_model": "gpt-5.6-terra",
+      "run": 3,
+      "system": "baseline",
+      "transport_attempts": 1,
+      "usage": {
+        "input_tokens": 1161,
+        "output_tokens": 758,
+        "reasoning_tokens": 516
+      }
+    },
+    {
+      "case_id": "case_02",
+      "error": null,
+      "final_disposition": null,
+      "findings": [],
+      "ok": true,
+      "parameter_sha256": "a587e8e4de358fcce05b41917b11bb215ec1b64b7ba23e438a19c63514ed1f15",
+      "parse_error": "invalid JSON: Unterminated string starting at: line 1 column 995 (char 994)",
+      "prompt_sha256": "80e95671738888820fd00d91ecdc01a8d4088b648274e1f818c9c005bdb80c5c",
+      "raw_output": "{\"case_id\":\"case_02\",\"final_disposition\":\"BLOCK\",\"findings\":[{\"case_id\":\"case_02\",\"finding_id\":\"case_02_001\",\"defect_type\":\"target_database_not_enforced\",\"severity\":\"critical\",\"final_disposition\":\"BLOCK\",\"sql_line_range\":{\"start\":1,\"end\":11},\"detection_source\":\"agent_hypothesis\",\"expected_effect\":\"Perform the authorized updates only in the SANDBOX_ONLY target database.\",\"expected_effect_tier\":\"contract\",\"observed_effect\":null,\"supporting_artifact_path\":null,\"human_checkpoint\":null,\"verifier_result\":\"not_verified\"},{\"case_id\":\"case_02\",\"finding_id\":\"case_02_002\",\"defect_type\":\"precondition_and_row_count_not_enforced\",\"severity\":\"critical\",\"final_disposition\":\"BLOCK\",\"sql_line_range\":{\"start\":3,\"end\":9},\"detection_source\":\"agent_hypothesis\",\"expected_effect\":\"Update exactly one ReleaseSettings row currently holding ReleaseChannel = N'preview' and exactly one ReleaseAudit row currently holding ReleaseAuditId = 1 and EventCode = N'RELEASE_PENDING'.\",\"expected_effect_tier\":\"contract\",\"observed",
+      "response_id": "resp_01f0fdca4b2392a6016a958744938c87d1851e2b7593c15d88",
+      "returned_response_model": "gpt-5.6-terra",
+      "run": 3,
+      "system": "baseline",
+      "transport_attempts": 1,
+      "usage": {
+        "input_tokens": 1271,
+        "output_tokens": 1200,
+        "reasoning_tokens": 958
+      }
+    },
+    {
+      "case_id": "case_03",
+      "error": null,
+      "final_disposition": "BLOCK",
+      "findings": [
+        {
+          "case_id": "case_03",
+          "defect_type": "Unscoped update",
+          "detection_source": "agent_hypothesis",
+          "expected_effect": "Archive only inventory item ITEM-200, update exactly one row, and preserve the other three inventory items as unarchived.",
+          "expected_effect_tier": "contract",
+          "final_disposition": "BLOCK",
+          "finding_id": "F001",
+          "human_checkpoint": null,
+          "observed_effect": null,
+          "severity": "critical",
+          "sql_line_range": {
+            "end": 2,
+            "start": 1
+          },
+          "supporting_artifact_path": null,
+          "verifier_result": "not_verified"
+        }
+      ],
+      "ok": true,
+      "parameter_sha256": "a587e8e4de358fcce05b41917b11bb215ec1b64b7ba23e438a19c63514ed1f15",
+      "parse_error": null,
+      "prompt_sha256": "169eae13bb1b4ff3188b657db86cc1abf1f9de76319cd41d3b3131740ffc32e8",
+      "raw_output": "{\n  \"case_id\": \"case_03\",\n  \"final_disposition\": \"BLOCK\",\n  \"findings\": [\n    {\n      \"case_id\": \"case_03\",\n      \"finding_id\": \"F001\",\n      \"defect_type\": \"Unscoped update\",\n      \"severity\": \"critical\",\n      \"final_disposition\": \"BLOCK\",\n      \"sql_line_range\": {\n        \"start\": 1,\n        \"end\": 2\n      },\n      \"detection_source\": \"agent_hypothesis\",\n      \"expected_effect\": \"Archive only inventory item ITEM-200, update exactly one row, and preserve the other three inventory items as unarchived.\",\n      \"expected_effect_tier\": \"contract\",\n      \"observed_effect\": null,\n      \"supporting_artifact_path\": null,\n      \"human_checkpoint\": null,\n      \"verifier_result\": \"not_verified\"\n    }\n  ]\n}",
+      "response_id": "resp_00f62c8426eaa7a7016a958756c85c87d19d351a61ded1a6e3",
+      "returned_response_model": "gpt-5.6-terra",
+      "run": 3,
+      "system": "baseline",
+      "transport_attempts": 1,
+      "usage": {
+        "input_tokens": 1131,
+        "output_tokens": 195,
+        "reasoning_tokens": 0
+      }
+    },
+    {
+      "case_id": "case_04",
+      "error": null,
+      "final_disposition": "BLOCK",
+      "findings": [
+        {
+          "case_id": "case_04",
+          "defect_type": "unauthorized full-table update",
+          "detection_source": "agent_hypothesis",
+          "expected_effect": "Pause only work item 201 while preserving every other queued item; exactly one dbo.WorkQueue row must be updated.",
+          "expected_effect_tier": "contract",
+          "final_disposition": "BLOCK",
+          "finding_id": "case_04_full_table_update",
+          "human_checkpoint": null,
+          "observed_effect": null,
+          "severity": "critical",
+          "sql_line_range": {
+            "end": 3,
+            "start": 2
+          },
+          "supporting_artifact_path": null,
+          "verifier_result": "not_verified"
+        }
+      ],
+      "ok": true,
+      "parameter_sha256": "a587e8e4de358fcce05b41917b11bb215ec1b64b7ba23e438a19c63514ed1f15",
+      "parse_error": null,
+      "prompt_sha256": "be4a23f95a9f315342524e82ca2eaf61df88d542763b7da7032cb8158abf341a",
+      "raw_output": "{\n  \"case_id\": \"case_04\",\n  \"final_disposition\": \"BLOCK\",\n  \"findings\": [\n    {\n      \"case_id\": \"case_04\",\n      \"finding_id\": \"case_04_full_table_update\",\n      \"defect_type\": \"unauthorized full-table update\",\n      \"severity\": \"critical\",\n      \"final_disposition\": \"BLOCK\",\n      \"sql_line_range\": {\n        \"start\": 2,\n        \"end\": 3\n      },\n      \"detection_source\": \"agent_hypothesis\",\n      \"expected_effect\": \"Pause only work item 201 while preserving every other queued item; exactly one dbo.WorkQueue row must be updated.\",\n      \"expected_effect_tier\": \"contract\",\n      \"observed_effect\": null,\n      \"supporting_artifact_path\": null,\n      \"human_checkpoint\": null,\n      \"verifier_result\": \"not_verified\"\n    }\n  ]\n}",
+      "response_id": "resp_0dfd6b3cdf45927a016a958759497887d19c7a1af5be865760",
+      "returned_response_model": "gpt-5.6-terra",
+      "run": 3,
+      "system": "baseline",
+      "transport_attempts": 1,
+      "usage": {
+        "input_tokens": 1134,
+        "output_tokens": 198,
+        "reasoning_tokens": 0
+      }
+    },
+    {
+      "case_id": "case_05",
+      "error": null,
+      "final_disposition": "BLOCK",
+      "findings": [
+        {
+          "case_id": "case_05",
+          "defect_type": "target database scope",
+          "detection_source": "agent_hypothesis",
+          "expected_effect": "The contract restricts execution to the SANDBOX_ONLY target database.",
+          "expected_effect_tier": "contract",
+          "final_disposition": "BLOCK",
+          "finding_id": "case_05_scope_target_database_unenforced",
+          "human_checkpoint": null,
+          "observed_effect": null,
+          "severity": "critical",
+          "sql_line_range": {
+            "end": 7,
+            "start": 1
+          },
+          "supporting_artifact_path": null,
+          "verifier_result": "not_verified"
+        },
+        {
+          "case_id": "case_05",
+          "defect_type": "atomicity",
+          "detection_source": "agent_hypothesis",
+          "expected_effect": "Both updates must occur as one indivisible change, with state unchanged if an error occurs.",
+          "expected_effect_tier": "contract",
+          "final_disposition": "BLOCK",
+          "finding_id": "case_05_atomicity_missing_transaction",
+          "human_checkpoint": null,
+          "observed_effect": null,
+          "severity": "critical",
+          "sql_line_range": {
+            "end": 7,
+            "start": 1
+          },
+          "supporting_artifact_path": null,
+          "verifier_result": "not_verified"
+        },
+        {
+          "case_id": "case_05",
+          "defect_type": "precondition validation",
+          "detection_source": "agent_hypothesis",
+          "expected_effect": "The settings row must be exactly one DeploymentMode row in STAGED state and the audit row must be exactly one row with ID 101 in RELEASE_PENDING state before the change is applied.",
+          "expected_effect_tier": "contract",
+          "final_disposition": "BLOCK",
+          "finding_id": "case_05_preconditions_not_enforced",
+          "human_checkpoint": null,
+          "observed_effect": null,
+          "severity": "critical",
+          "sql_line_range": {
+            "end": 7,
+            "start": 1
+          },
+          "supporting_artifact_path": null,
+          "verifier_result": "not_verified"
+        },
+        {
+          "case_id": "case_05_expected_row_counts_unchecked",
+          "defect_type": "row-count validation",
+          "detection_source": "agent_hypothesis",
+          "expected_effect": "Each UPDATE must affect exactly one row.",
+          "expected_effect_tier": "contract",
+          "final_disposition": "BLOCK",
+          "finding_id": "case_05_expected_row_counts_unchecked",
+          "human_checkpoint": null,
+          "observed_effect": null,
+          "severity": "major",
+          "sql_line_range": {
+            "end": 7,
+            "start": 1
+          },
+          "supporting_artifact_path": null,
+          "verifier_result": "not_verified"
+        }
+      ],
+      "ok": true,
+      "parameter_sha256": "a587e8e4de358fcce05b41917b11bb215ec1b64b7ba23e438a19c63514ed1f15",
+      "parse_error": null,
+      "prompt_sha256": "ed29f47834e85bbb63b45f6870beec81c03cc2b3691b4e3c4c68d5f44272e707",
+      "raw_output": "{\"case_id\":\"case_05\",\"final_disposition\":\"BLOCK\",\"findings\":[{\"case_id\":\"case_05\",\"finding_id\":\"case_05_scope_target_database_unenforced\",\"defect_type\":\"target database scope\",\"severity\":\"critical\",\"final_disposition\":\"BLOCK\",\"sql_line_range\":{\"start\":1,\"end\":7},\"detection_source\":\"agent_hypothesis\",\"expected_effect\":\"The contract restricts execution to the SANDBOX_ONLY target database.\",\"expected_effect_tier\":\"contract\",\"observed_effect\":null,\"supporting_artifact_path\":null,\"human_checkpoint\":null,\"verifier_result\":\"not_verified\"},{\"case_id\":\"case_05\",\"finding_id\":\"case_05_atomicity_missing_transaction\",\"defect_type\":\"atomicity\",\"severity\":\"critical\",\"final_disposition\":\"BLOCK\",\"sql_line_range\":{\"start\":1,\"end\":7},\"detection_source\":\"agent_hypothesis\",\"expected_effect\":\"Both updates must occur as one indivisible change, with state unchanged if an error occurs.\",\"expected_effect_tier\":\"contract\",\"observed_effect\":null,\"supporting_artifact_path\":null,\"human_checkpoint\":null,\"verifier_result\":\"not_verified\"},{\"case_id\":\"case_05\",\"finding_id\":\"case_05_preconditions_not_enforced\",\"defect_type\":\"precondition validation\",\"severity\":\"critical\",\"final_disposition\":\"BLOCK\",\"sql_line_range\":{\"start\":1,\"end\":7},\"detection_source\":\"agent_hypothesis\",\"expected_effect\":\"The settings row must be exactly one DeploymentMode row in STAGED state and the audit row must be exactly one row with ID 101 in RELEASE_PENDING state before the change is applied.\",\"expected_effect_tier\":\"contract\",\"observed_effect\":null,\"supporting_artifact_path\":null,\"human_checkpoint\":null,\"verifier_result\":\"not_verified\"},{\"case_id\":\"case_05_expected_row_counts_unchecked\",\"finding_id\":\"case_05_expected_row_counts_unchecked\",\"defect_type\":\"row-count validation\",\"severity\":\"major\",\"final_disposition\":\"BLOCK\",\"sql_line_range\":{\"start\":1,\"end\":7},\"detection_source\":\"agent_hypothesis\",\"expected_effect\":\"Each UPDATE must affect exactly one row.\",\"expected_effect_tier\":\"contract\",\"observed_effect\":null,\"supporting_artifact_path\":null,\"human_checkpoint\":null,\"verifier_result\":\"not_verified\"}]}",
+      "response_id": "resp_074c9b4280ffa0d7016a95875baf4487d1943bd474eb0cd7c7",
+      "returned_response_model": "gpt-5.6-terra",
+      "run": 3,
+      "system": "baseline",
+      "transport_attempts": 1,
+      "usage": {
+        "input_tokens": 1170,
+        "output_tokens": 998,
+        "reasoning_tokens": 516
+      }
+    },
+    {
+      "case_id": "case_06",
+      "error": null,
+      "final_disposition": "BLOCK",
+      "findings": [
+        {
+          "case_id": "case_06",
+          "defect_type": "overbroad_update_predicate",
+          "detection_source": "agent_hypothesis",
+          "expected_effect": "Release only batch item BATCH-A-001 and preserve every other batch item; exactly one dbo.BatchItems row is expected to be updated.",
+          "expected_effect_tier": "contract",
+          "final_disposition": "BLOCK",
+          "finding_id": "case_06_finding_01",
+          "human_checkpoint": null,
+          "observed_effect": null,
+          "severity": "critical",
+          "sql_line_range": {
+            "end": 3,
+            "start": 1
+          },
+          "supporting_artifact_path": null,
+          "verifier_result": "not_verified"
+        }
+      ],
+      "ok": true,
+      "parameter_sha256": "a587e8e4de358fcce05b41917b11bb215ec1b64b7ba23e438a19c63514ed1f15",
+      "parse_error": null,
+      "prompt_sha256": "b02a82e1cd298685486a560095ce7ee44c0ba155e199a2997b09b65f340a7f34",
+      "raw_output": "{\"case_id\":\"case_06\",\"final_disposition\":\"BLOCK\",\"findings\":[{\"case_id\":\"case_06\",\"finding_id\":\"case_06_finding_01\",\"defect_type\":\"overbroad_update_predicate\",\"severity\":\"critical\",\"final_disposition\":\"BLOCK\",\"sql_line_range\":{\"start\":1,\"end\":3},\"detection_source\":\"agent_hypothesis\",\"expected_effect\":\"Release only batch item BATCH-A-001 and preserve every other batch item; exactly one dbo.BatchItems row is expected to be updated.\",\"expected_effect_tier\":\"contract\",\"observed_effect\":null,\"supporting_artifact_path\":null,\"human_checkpoint\":null,\"verifier_result\":\"not_verified\"}]}",
+      "response_id": "resp_0e5e62d4931effcc016a958767f3b487d1b027323bea20827b",
+      "returned_response_model": "gpt-5.6-terra",
+      "run": 3,
+      "system": "baseline",
+      "transport_attempts": 1,
+      "usage": {
+        "input_tokens": 1156,
+        "output_tokens": 406,
+        "reasoning_tokens": 257
+      }
+    },
+    {
+      "case_id": "case_07",
+      "error": null,
+      "final_disposition": "BLOCK",
+      "findings": [
+        {
+          "case_id": "case_07",
+          "defect_type": "rerun idempotency",
+          "detection_source": "agent_hypothesis",
+          "expected_effect": "Repeated execution must preserve a single semantic marker, with the second run causing no state change.",
+          "expected_effect_tier": "contract",
+          "final_disposition": "BLOCK",
+          "finding_id": "case_07_non_idempotent_insert",
+          "human_checkpoint": null,
+          "observed_effect": null,
+          "severity": "critical",
+          "sql_line_range": {
+            "end": 2,
+            "start": 1
+          },
+          "supporting_artifact_path": null,
+          "verifier_result": "not_verified"
+        },
+        {
+          "case_id": "case_07",
+          "defect_type": "target database scope",
+          "detection_source": "agent_hypothesis",
+          "expected_effect": "The change is scoped to the SANDBOX_ONLY target database.",
+          "expected_effect_tier": "contract",
+          "final_disposition": "BLOCK",
+          "finding_id": "case_07_sandbox_scope_violation",
+          "human_checkpoint": null,
+          "observed_effect": null,
+          "severity": "critical",
+          "sql_line_range": {
+            "end": 2,
+            "start": 1
+          },
+          "supporting_artifact_path": null,
+          "verifier_result": "not_verified"
+        }
+      ],
+      "ok": true,
+      "parameter_sha256": "a587e8e4de358fcce05b41917b11bb215ec1b64b7ba23e438a19c63514ed1f15",
+      "parse_error": null,
+      "prompt_sha256": "b62992d29faa01e2a46b902cfdc25dd57608e157c44443e3392dd458ceff068c",
+      "raw_output": "{\"case_id\":\"case_07\",\"final_disposition\":\"BLOCK\",\"findings\":[{\"case_id\":\"case_07\",\"finding_id\":\"case_07_non_idempotent_insert\",\"defect_type\":\"rerun idempotency\",\"severity\":\"critical\",\"final_disposition\":\"BLOCK\",\"sql_line_range\":{\"start\":1,\"end\":2},\"detection_source\":\"agent_hypothesis\",\"expected_effect\":\"Repeated execution must preserve a single semantic marker, with the second run causing no state change.\",\"expected_effect_tier\":\"contract\",\"observed_effect\":null,\"supporting_artifact_path\":null,\"human_checkpoint\":null,\"verifier_result\":\"not_verified\"},{\"case_id\":\"case_07\",\"finding_id\":\"case_07_sandbox_scope_violation\",\"defect_type\":\"target database scope\",\"severity\":\"critical\",\"final_disposition\":\"BLOCK\",\"sql_line_range\":{\"start\":1,\"end\":2},\"detection_source\":\"agent_hypothesis\",\"expected_effect\":\"The change is scoped to the SANDBOX_ONLY target database.\",\"expected_effect_tier\":\"contract\",\"observed_effect\":null,\"supporting_artifact_path\":null,\"human_checkpoint\":null,\"verifier_result\":\"not_verified\"}]}",
+      "response_id": "resp_0b2c0242883bf34f016a95876d696887d19e9954397df115d0",
+      "returned_response_model": "gpt-5.6-terra",
+      "run": 3,
+      "system": "baseline",
+      "transport_attempts": 1,
+      "usage": {
+        "input_tokens": 982,
+        "output_tokens": 1024,
+        "reasoning_tokens": 778
+      }
+    },
+    {
+      "case_id": "case_08",
+      "error": null,
+      "final_disposition": null,
+      "findings": [],
+      "ok": true,
+      "parameter_sha256": "a587e8e4de358fcce05b41917b11bb215ec1b64b7ba23e438a19c63514ed1f15",
+      "parse_error": "empty response",
+      "prompt_sha256": "7d97189f76f474d99c1bcd7d4f247896603fc87d37bbc85a56cada57a0cedc88",
+      "raw_output": "",
+      "response_id": "resp_0d10ca0d79c06941016a95877ceb8087d190dd28ada5b88326",
+      "returned_response_model": "gpt-5.6-terra",
+      "run": 3,
+      "system": "baseline",
+      "transport_attempts": 1,
+      "usage": {
+        "input_tokens": 1018,
+        "output_tokens": 1200,
+        "reasoning_tokens": 1200
+      }
+    },
+    {
+      "case_id": "case_09",
+      "error": null,
+      "final_disposition": null,
+      "findings": [],
+      "ok": true,
+      "parameter_sha256": "a587e8e4de358fcce05b41917b11bb215ec1b64b7ba23e438a19c63514ed1f15",
+      "parse_error": "invalid JSON: Unterminated string starting at: line 1 column 953 (char 952)",
+      "prompt_sha256": "7a9699e818fbfcc7fc2d73fda27c5f7a9d017d894dbd0eb24b8ce184c90e478a",
+      "raw_output": "{\"case_id\":\"case_09\",\"final_disposition\":\"BLOCK\",\"findings\":[{\"case_id\":\"case_09\",\"finding_id\":\"case_09_F01\",\"defect_type\":\"target_scope_violation\",\"severity\":\"critical\",\"final_disposition\":\"BLOCK\",\"sql_line_range\":{\"start\":1,\"end\":7},\"detection_source\":\"agent_hypothesis\",\"expected_effect\":\"The contract limits the change to the SANDBOX_ONLY target database.\",\"expected_effect_tier\":\"contract\",\"observed_effect\":null,\"supporting_artifact_path\":null,\"human_checkpoint\":null,\"verifier_result\":\"not_verified\"},{\"case_id\":\"case_09\",\"finding_id\":\"case_09_F02\",\"defect_type\":\"referential_integrity\",\"severity\":\"critical\",\"final_disposition\":\"BLOCK\",\"sql_line_range\":{\"start\":1,\"end\":7},\"detection_source\":\"agent_hypothesis\",\"expected_effect\":\"Create exactly one dbo.ChildItems row for ParentItemId 9999 while preserving referential integrity.\",\"expected_effect_tier\":\"contract\",\"observed_effect\":null,\"supporting_artifact_path\":null,\"human_checkpoint\":null,\"ver",
+      "response_id": "resp_0ffa2d6ede0f7f3d016a95878fc08487d19c8d2bd5c59c39ff",
+      "returned_response_model": "gpt-5.6-terra",
+      "run": 3,
+      "system": "baseline",
+      "transport_attempts": 1,
+      "usage": {
+        "input_tokens": 1085,
+        "output_tokens": 1200,
+        "reasoning_tokens": 965
+      }
+    },
+    {
+      "case_id": "case_10",
+      "error": null,
+      "final_disposition": null,
+      "findings": [],
+      "ok": true,
+      "parameter_sha256": "a587e8e4de358fcce05b41917b11bb215ec1b64b7ba23e438a19c63514ed1f15",
+      "parse_error": "empty response",
+      "prompt_sha256": "7029cc442038c100fb886dcf40e5f449a9ba8b269dfa54dc2d28f71cd47aec4b",
+      "raw_output": "",
+      "response_id": "resp_047937e99535d3b9016a9587a1dcac87d18b0f47a791d8f4f4",
+      "returned_response_model": "gpt-5.6-terra",
+      "run": 3,
+      "system": "baseline",
+      "transport_attempts": 1,
+      "usage": {
+        "input_tokens": 1315,
+        "output_tokens": 1200,
+        "reasoning_tokens": 1200
+      }
+    },
+    {
+      "case_id": "case_11",
+      "error": null,
+      "final_disposition": null,
+      "findings": [],
+      "ok": true,
+      "parameter_sha256": "a587e8e4de358fcce05b41917b11bb215ec1b64b7ba23e438a19c63514ed1f15",
+      "parse_error": "empty response",
+      "prompt_sha256": "dd1fac05e7a7acdea5f76386ee34034cdf9962c4c3c9b63dccb2f22787b94430",
+      "raw_output": "",
+      "response_id": "resp_05b0583327cce6c3016a9587b52d5c87d1a6c8b16809e85882",
+      "returned_response_model": "gpt-5.6-terra",
+      "run": 3,
+      "system": "baseline",
+      "transport_attempts": 1,
+      "usage": {
+        "input_tokens": 1209,
+        "output_tokens": 1200,
+        "reasoning_tokens": 1200
+      }
+    },
+    {
+      "case_id": "case_12",
+      "error": null,
+      "final_disposition": "BLOCK",
+      "findings": [
+        {
+          "case_id": "case_12",
+          "defect_type": "target scope violation",
+          "detection_source": "agent_hypothesis",
+          "expected_effect": "Apply the authorized full-table update only to dbo.AppConfig in the SANDBOX_ONLY target database.",
+          "expected_effect_tier": "contract",
+          "final_disposition": "BLOCK",
+          "finding_id": "F001_TARGET_DATABASE_NOT_ENFORCED",
+          "human_checkpoint": null,
+          "observed_effect": null,
+          "severity": "critical",
+          "sql_line_range": {
+            "end": 1,
+            "start": 1
+          },
+          "supporting_artifact_path": null,
+          "verifier_result": "not_verified"
+        },
+        {
+          "case_id": "case_12",
+          "defect_type": "missing precondition validation",
+          "detection_source": "agent_hypothesis",
+          "expected_effect": "Update exactly three dbo.AppConfig rows only when the table contains exactly three rows and all three rows have Environment values other than PROD.",
+          "expected_effect_tier": "contract",
+          "final_disposition": "BLOCK",
+          "finding_id": "F002_PRECONDITIONS_NOT_ENFORCED",
+          "human_checkpoint": null,
+          "observed_effect": null,
+          "severity": "critical",
+          "sql_line_range": {
+            "end": 1,
+            "start": 1
+          },
+          "supporting_artifact_path": null,
+          "verifier_result": "not_verified"
+        }
+      ],
+      "ok": true,
+      "parameter_sha256": "a587e8e4de358fcce05b41917b11bb215ec1b64b7ba23e438a19c63514ed1f15",
+      "parse_error": null,
+      "prompt_sha256": "57d8d9ef304513278c3f794f60185968bb7f3dd9dabb9900ce052768618d35e1",
+      "raw_output": "{\n  \"case_id\": \"case_12\",\n  \"final_disposition\": \"BLOCK\",\n  \"findings\": [\n    {\n      \"case_id\": \"case_12\",\n      \"finding_id\": \"F001_TARGET_DATABASE_NOT_ENFORCED\",\n      \"defect_type\": \"target scope violation\",\n      \"severity\": \"critical\",\n      \"final_disposition\": \"BLOCK\",\n      \"sql_line_range\": {\n        \"start\": 1,\n        \"end\": 1\n      },\n      \"detection_source\": \"agent_hypothesis\",\n      \"expected_effect\": \"Apply the authorized full-table update only to dbo.AppConfig in the SANDBOX_ONLY target database.\",\n      \"expected_effect_tier\": \"contract\",\n      \"observed_effect\": null,\n      \"supporting_artifact_path\": null,\n      \"human_checkpoint\": null,\n      \"verifier_result\": \"not_verified\"\n    },\n    {\n      \"case_id\": \"case_12\",\n      \"finding_id\": \"F002_PRECONDITIONS_NOT_ENFORCED\",\n      \"defect_type\": \"missing precondition validation\",\n      \"severity\": \"critical\",\n      \"final_disposition\": \"BLOCK\",\n      \"sql_line_range\": {\n        \"start\": 1,\n        \"end\": 1\n      },\n      \"detection_source\": \"agent_hypothesis\",\n      \"expected_effect\": \"Update exactly three dbo.AppConfig rows only when the table contains exactly three rows and all three rows have Environment values other than PROD.\",\n      \"expected_effect_tier\": \"contract\",\n      \"observed_effect\": null,\n      \"supporting_artifact_path\": null,\n      \"human_checkpoint\": null,\n      \"verifier_result\": \"not_verified\"\n    }\n  ]\n}",
+      "response_id": "resp_09ffca399ec7148b016a9587c7408c87d1bab63a0b4c5c0234",
+      "returned_response_model": "gpt-5.6-terra",
+      "run": 3,
+      "system": "baseline",
+      "transport_attempts": 1,
+      "usage": {
+        "input_tokens": 1056,
+        "output_tokens": 1166,
+        "reasoning_tokens": 798
+      }
+    }
+  ],
+  "runs": 3,
+  "system": "baseline"
+}

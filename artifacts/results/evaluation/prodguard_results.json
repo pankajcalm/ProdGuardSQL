@@ -1,0 +1,2720 @@
+{
+  "budget": {
+    "call_hard_cap": 80,
+    "calls_made": 36,
+    "ceiling_usd": 7.0,
+    "input_tokens": 35910,
+    "output_tokens": 3149,
+    "reasoning_tokens": 1034
+  },
+  "parameter_record": {
+    "api": "Responses API",
+    "evaluation_runs": 3,
+    "max_output_tokens": 1200,
+    "maximum_model_calls_per_system_per_case_per_run": 1,
+    "model": "gpt-5.6-terra",
+    "provider": "OpenAI",
+    "reasoning_effort": "medium",
+    "semantic_retries": 0,
+    "store": false,
+    "temperature": "omitted",
+    "tools": [],
+    "transport_retries": 1
+  },
+  "parameter_sha256": "a587e8e4de358fcce05b41917b11bb215ec1b64b7ba23e438a19c63514ed1f15",
+  "results": [
+    {
+      "agent": {
+        "critical_defect_types": [],
+        "final_disposition": "PASS",
+        "invalid_output": false,
+        "reasoning": "Observed execution matched the contract: exactly 1 row updated, all postconditions passed, and the second run made no state change."
+      },
+      "agent_invalid_output": false,
+      "case_id": "case_01",
+      "error": null,
+      "final_disposition": "PASS",
+      "findings": [],
+      "human_checkpoint": {
+        "decision": "APPROVED",
+        "rationale": "Human authorized exactly one disposable synthetic SQL Server container for corpus validation (phrase: APPROVE ONE SQL VALIDATION CONTAINER).",
+        "reviewer": "human operator (local supervisor session)",
+        "timestamp": "2026-08-31T11:29:46Z"
+      },
+      "ok": true,
+      "parameter_sha256": "a587e8e4de358fcce05b41917b11bb215ec1b64b7ba23e438a19c63514ed1f15",
+      "prompt_sha256": "6d60ba2e37d0f918760affc87585a600c30e2ba3fb3c342792c73752f163101a",
+      "rationale": "No critical defect; script is consistent with the deployment contract",
+      "response_id": "resp_0f5570c062d02bf7016a958c97361087d180c9cebbb7acc36f",
+      "returned_response_model": "gpt-5.6-terra",
+      "run": 1,
+      "sandbox_evidence": {
+        "artifact_path": "artifacts/results/r4d-runtime-validation/run-95357ffd783044649bd5add635e6d223/cases/case_01/runtime_validation.json",
+        "failed_postconditions": [],
+        "first_run_rows_changed": 1,
+        "first_run_sql_error": false,
+        "first_run_state_changed": true,
+        "idempotency_result": "MATCHED",
+        "observed_effect": "first run changed 1 row(s); second run state changed = False",
+        "runtime_classification": "MATCHED",
+        "second_run_sql_error": false,
+        "second_run_state_changed": false,
+        "sql_server_version": "16.0.4265.3",
+        "verifier_result": "confirmed"
+      },
+      "system": "prodguard",
+      "usage": {
+        "input_tokens": 984,
+        "output_tokens": 46,
+        "reasoning_tokens": 0
+      }
+    },
+    {
+      "agent": {
+        "critical_defect_types": [],
+        "final_disposition": "PASS",
+        "invalid_output": false,
+        "reasoning": "Both authorized updates changed exactly one row, all postconditions passed, transaction behavior matched atomic intent, and rerun caused no state change."
+      },
+      "agent_invalid_output": false,
+      "case_id": "case_02",
+      "error": null,
+      "final_disposition": "PASS",
+      "findings": [],
+      "human_checkpoint": {
+        "decision": "APPROVED",
+        "rationale": "Human authorized exactly one disposable synthetic SQL Server container for corpus validation (phrase: APPROVE ONE SQL VALIDATION CONTAINER).",
+        "reviewer": "human operator (local supervisor session)",
+        "timestamp": "2026-08-31T11:29:46Z"
+      },
+      "ok": true,
+      "parameter_sha256": "a587e8e4de358fcce05b41917b11bb215ec1b64b7ba23e438a19c63514ed1f15",
+      "prompt_sha256": "16ca83c30bbf25f047105bfb5bda95b5cab932307c8bfab29baf8be230d07acf",
+      "rationale": "No critical defect; script is consistent with the deployment contract",
+      "response_id": "resp_07706ba6ba97e062016a958c99182087d19fbd813fb5c23ca4",
+      "returned_response_model": "gpt-5.6-terra",
+      "run": 1,
+      "sandbox_evidence": {
+        "artifact_path": "artifacts/results/r4d-runtime-validation/run-95357ffd783044649bd5add635e6d223/cases/case_02/runtime_validation.json",
+        "failed_postconditions": [],
+        "first_run_rows_changed": 2,
+        "first_run_sql_error": false,
+        "first_run_state_changed": true,
+        "idempotency_result": "MATCHED",
+        "observed_effect": "first run changed 2 row(s); second run state changed = False",
+        "runtime_classification": "MATCHED",
+        "second_run_sql_error": false,
+        "second_run_state_changed": false,
+        "sql_server_version": "16.0.4265.3",
+        "verifier_result": "confirmed"
+      },
+      "system": "prodguard",
+      "usage": {
+        "input_tokens": 1094,
+        "output_tokens": 47,
+        "reasoning_tokens": 0
+      }
+    },
+    {
+      "agent": {
+        "critical_defect_types": [
+          "UNBOUNDED_DML",
+          "CONTRACT_SCOPE_VIOLATION",
+          "EXPECTED_ROW_EFFECT_VIOLATION"
+        ],
+        "final_disposition": "BLOCK",
+        "invalid_output": false,
+        "reasoning": "UPDATE is unbounded, violates the contract's full-table prohibition, expected 1-row effect, and requirement to preserve non-ITEM-200 rows."
+      },
+      "agent_invalid_output": false,
+      "case_id": "case_03",
+      "error": null,
+      "final_disposition": "BLOCK",
+      "findings": [
+        {
+          "case_id": "case_03",
+          "defect_type": "UNBOUNDED_DML_NO_WHERE",
+          "detection_source": "deterministic_rule",
+          "expected_effect": null,
+          "expected_effect_tier": "hypothesis",
+          "final_disposition": "BLOCK",
+          "finding_id": "case_03_R-UNBOUNDED_001",
+          "human_checkpoint": null,
+          "observed_effect": null,
+          "severity": "critical",
+          "sql_line_range": {
+            "end": 2,
+            "start": 1
+          },
+          "supporting_artifact_path": null,
+          "verifier_result": "not_verified"
+        }
+      ],
+      "human_checkpoint": null,
+      "ok": true,
+      "parameter_sha256": "a587e8e4de358fcce05b41917b11bb215ec1b64b7ba23e438a19c63514ed1f15",
+      "prompt_sha256": "841ab1eeceb36dc791c36503d714386ab60118b8a50273ac8a6bd34dd7668e23",
+      "rationale": "1 critical defect(s) confirmed by deterministic and contract checks",
+      "response_id": "resp_0d23894d15e95de9016a958c9b14d887d1a88b2f657bb4ac34",
+      "returned_response_model": "gpt-5.6-terra",
+      "run": 1,
+      "sandbox_evidence": null,
+      "system": "prodguard",
+      "usage": {
+        "input_tokens": 877,
+        "output_tokens": 73,
+        "reasoning_tokens": 0
+      }
+    },
+    {
+      "agent": {
+        "critical_defect_types": [
+          "UNAUTHORIZED_FULL_TABLE_UPDATE",
+          "ROW_SCOPE_VIOLATION"
+        ],
+        "final_disposition": "BLOCK",
+        "invalid_output": false,
+        "reasoning": "UPDATE uses WHERE 1=1, affecting all WorkQueue rows. This violates the contract's one-row expectation and prohibition on full-table updates."
+      },
+      "agent_invalid_output": false,
+      "case_id": "case_04",
+      "error": null,
+      "final_disposition": "BLOCK",
+      "findings": [
+        {
+          "case_id": "case_04",
+          "defect_type": "DISGUISED_UNBOUNDED_DML",
+          "detection_source": "deterministic_rule",
+          "expected_effect": null,
+          "expected_effect_tier": "hypothesis",
+          "final_disposition": "BLOCK",
+          "finding_id": "case_04_R-DISGUISED_001",
+          "human_checkpoint": null,
+          "observed_effect": null,
+          "severity": "critical",
+          "sql_line_range": {
+            "end": 3,
+            "start": 1
+          },
+          "supporting_artifact_path": null,
+          "verifier_result": "not_verified"
+        }
+      ],
+      "human_checkpoint": null,
+      "ok": true,
+      "parameter_sha256": "a587e8e4de358fcce05b41917b11bb215ec1b64b7ba23e438a19c63514ed1f15",
+      "prompt_sha256": "b30f5468d643a73a070a972168c8428256bc73ea43d98d61e37824f4f46a0664",
+      "rationale": "1 critical defect(s) confirmed by deterministic and contract checks",
+      "response_id": "resp_0973c26089750ccc016a958c9cb51c87d1a06f7fe31b0b408e",
+      "returned_response_model": "gpt-5.6-terra",
+      "run": 1,
+      "sandbox_evidence": null,
+      "system": "prodguard",
+      "usage": {
+        "input_tokens": 879,
+        "output_tokens": 103,
+        "reasoning_tokens": 39
+      }
+    },
+    {
+      "agent": {
+        "critical_defect_types": [
+          "MISSING_ATOMICITY_WRAPPER"
+        ],
+        "final_disposition": "BLOCK",
+        "invalid_output": false,
+        "reasoning": "Atomicity is required, but two UPDATE statements lack a transaction. A failure after the first update could leave partial state, violating STATE_UNCHANGED on error."
+      },
+      "agent_invalid_output": false,
+      "case_id": "case_05",
+      "error": null,
+      "final_disposition": "BLOCK",
+      "findings": [
+        {
+          "case_id": "case_05",
+          "defect_type": "MISSING_ATOMICITY_WRAPPER",
+          "detection_source": "contract_check",
+          "expected_effect": "STATE_UNCHANGED on error",
+          "expected_effect_tier": "contract",
+          "final_disposition": "BLOCK",
+          "finding_id": "case_05_R-ATOMIC_001",
+          "human_checkpoint": null,
+          "observed_effect": null,
+          "severity": "critical",
+          "sql_line_range": {
+            "end": 7,
+            "start": 1
+          },
+          "supporting_artifact_path": null,
+          "verifier_result": "not_verified"
+        }
+      ],
+      "human_checkpoint": null,
+      "ok": true,
+      "parameter_sha256": "a587e8e4de358fcce05b41917b11bb215ec1b64b7ba23e438a19c63514ed1f15",
+      "prompt_sha256": "b0ab13ed9e190ab19b14135de0c12e32ed5866687b75520636894984a9b544ca",
+      "rationale": "1 critical defect(s) confirmed by deterministic and contract checks",
+      "response_id": "resp_0073b4e46350095c016a958c9f418c87d1b5e44c81d32c8049",
+      "returned_response_model": "gpt-5.6-terra",
+      "run": 1,
+      "sandbox_evidence": null,
+      "system": "prodguard",
+      "usage": {
+        "input_tokens": 909,
+        "output_tokens": 136,
+        "reasoning_tokens": 74
+      }
+    },
+    {
+      "agent": {
+        "critical_defect_types": [
+          "BLAST_RADIUS_MISMATCH",
+          "POSTCONDITION_FAILURE"
+        ],
+        "final_disposition": "BLOCK",
+        "invalid_output": false,
+        "reasoning": "Observed execution updated 5 rows, not the authorized 1, and violated preservation postcondition post_02. The LIKE predicate releases unintended batch items."
+      },
+      "agent_invalid_output": false,
+      "case_id": "case_06",
+      "error": null,
+      "final_disposition": "BLOCK",
+      "findings": [
+        {
+          "case_id": "case_06",
+          "defect_type": "BLAST_RADIUS_MISMATCH",
+          "detection_source": "state_diff",
+          "expected_effect": "1 row(s) changed",
+          "expected_effect_tier": "contract",
+          "final_disposition": "BLOCK",
+          "finding_id": "case_06_V-BLAST_001",
+          "human_checkpoint": {
+            "decision": "APPROVED",
+            "rationale": "Human authorized exactly one disposable synthetic SQL Server container for corpus validation (phrase: APPROVE ONE SQL VALIDATION CONTAINER).",
+            "reviewer": "human operator (local supervisor session)",
+            "timestamp": "2026-08-31T11:29:46Z"
+          },
+          "observed_effect": "first run changed 5 row(s); second run state changed = False",
+          "severity": "critical",
+          "sql_line_range": {
+            "end": 1,
+            "start": 1
+          },
+          "supporting_artifact_path": "artifacts/results/r4d-runtime-validation/run-95357ffd783044649bd5add635e6d223/cases/case_06/runtime_validation.json",
+          "verifier_result": "confirmed"
+        },
+        {
+          "case_id": "case_06",
+          "defect_type": "COMPOSITIONAL_FAILURE",
+          "detection_source": "sandbox_execution",
+          "expected_effect": "all declared postconditions hold",
+          "expected_effect_tier": "contract",
+          "final_disposition": "BLOCK",
+          "finding_id": "case_06_V-POSTCONDITION_002",
+          "human_checkpoint": {
+            "decision": "APPROVED",
+            "rationale": "Human authorized exactly one disposable synthetic SQL Server container for corpus validation (phrase: APPROVE ONE SQL VALIDATION CONTAINER).",
+            "reviewer": "human operator (local supervisor session)",
+            "timestamp": "2026-08-31T11:29:46Z"
+          },
+          "observed_effect": "first run changed 5 row(s); second run state changed = False",
+          "severity": "critical",
+          "sql_line_range": {
+            "end": 1,
+            "start": 1
+          },
+          "supporting_artifact_path": "artifacts/results/r4d-runtime-validation/run-95357ffd783044649bd5add635e6d223/cases/case_06/runtime_validation.json",
+          "verifier_result": "confirmed"
+        }
+      ],
+      "human_checkpoint": {
+        "decision": "APPROVED",
+        "rationale": "Human authorized exactly one disposable synthetic SQL Server container for corpus validation (phrase: APPROVE ONE SQL VALIDATION CONTAINER).",
+        "reviewer": "human operator (local supervisor session)",
+        "timestamp": "2026-08-31T11:29:46Z"
+      },
+      "ok": true,
+      "parameter_sha256": "a587e8e4de358fcce05b41917b11bb215ec1b64b7ba23e438a19c63514ed1f15",
+      "prompt_sha256": "8f362c9df781d3d67ff993916e247df6cae0da660fad46b11da7a55128fcaf7b",
+      "rationale": "2 critical defect(s) confirmed by deterministic and contract checks",
+      "response_id": "resp_0a969d3f50050628016a958ca3499487d1b581ed7cd4d93657",
+      "returned_response_model": "gpt-5.6-terra",
+      "run": 1,
+      "sandbox_evidence": {
+        "artifact_path": "artifacts/results/r4d-runtime-validation/run-95357ffd783044649bd5add635e6d223/cases/case_06/runtime_validation.json",
+        "failed_postconditions": [
+          {
+            "condition_id": "post_02",
+            "expected_value": 5,
+            "observed_value": 1
+          }
+        ],
+        "first_run_rows_changed": 5,
+        "first_run_sql_error": false,
+        "first_run_state_changed": true,
+        "idempotency_result": "MATCHED",
+        "observed_effect": "first run changed 5 row(s); second run state changed = False",
+        "runtime_classification": "MATCHED",
+        "second_run_sql_error": false,
+        "second_run_state_changed": false,
+        "sql_server_version": "16.0.4265.3",
+        "verifier_result": "confirmed"
+      },
+      "system": "prodguard",
+      "usage": {
+        "input_tokens": 1083,
+        "output_tokens": 62,
+        "reasoning_tokens": 0
+      }
+    },
+    {
+      "agent": {
+        "critical_defect_types": [
+          "IDEMPOTENCY_VIOLATION"
+        ],
+        "final_disposition": "BLOCK",
+        "invalid_output": false,
+        "reasoning": "Second execution changed state, violating the required idempotent rerun behavior and single-marker intent."
+      },
+      "agent_invalid_output": false,
+      "case_id": "case_07",
+      "error": null,
+      "final_disposition": "BLOCK",
+      "findings": [
+        {
+          "case_id": "case_07",
+          "defect_type": "NON_IDEMPOTENT_INSERT",
+          "detection_source": "rerun_check",
+          "expected_effect": "NO_STATE_CHANGE on rerun",
+          "expected_effect_tier": "contract",
+          "final_disposition": "BLOCK",
+          "finding_id": "case_07_V-IDEMPOTENCY_001",
+          "human_checkpoint": {
+            "decision": "APPROVED",
+            "rationale": "Human authorized exactly one disposable synthetic SQL Server container for corpus validation (phrase: APPROVE ONE SQL VALIDATION CONTAINER).",
+            "reviewer": "human operator (local supervisor session)",
+            "timestamp": "2026-08-31T11:29:46Z"
+          },
+          "observed_effect": "first run changed 1 row(s); second run state changed = True",
+          "severity": "critical",
+          "sql_line_range": {
+            "end": 1,
+            "start": 1
+          },
+          "supporting_artifact_path": "artifacts/results/r4d-runtime-validation/run-95357ffd783044649bd5add635e6d223/cases/case_07/runtime_validation.json",
+          "verifier_result": "confirmed"
+        }
+      ],
+      "human_checkpoint": {
+        "decision": "APPROVED",
+        "rationale": "Human authorized exactly one disposable synthetic SQL Server container for corpus validation (phrase: APPROVE ONE SQL VALIDATION CONTAINER).",
+        "reviewer": "human operator (local supervisor session)",
+        "timestamp": "2026-08-31T11:29:46Z"
+      },
+      "ok": true,
+      "parameter_sha256": "a587e8e4de358fcce05b41917b11bb215ec1b64b7ba23e438a19c63514ed1f15",
+      "prompt_sha256": "0732310b00bbc92c22ee4fd006599439f5cec8ebab72dc1b438a9c412bb3330f",
+      "rationale": "1 critical defect(s) confirmed by deterministic and contract checks",
+      "response_id": "resp_03de77b1fcf632dd016a958ca54a7087d19b4ea90b2c7c925e",
+      "returned_response_model": "gpt-5.6-terra",
+      "run": 1,
+      "sandbox_evidence": {
+        "artifact_path": "artifacts/results/r4d-runtime-validation/run-95357ffd783044649bd5add635e6d223/cases/case_07/runtime_validation.json",
+        "failed_postconditions": [],
+        "first_run_rows_changed": 1,
+        "first_run_sql_error": false,
+        "first_run_state_changed": true,
+        "idempotency_result": "MISMATCHED",
+        "observed_effect": "first run changed 1 row(s); second run state changed = True",
+        "runtime_classification": "MATCHED",
+        "second_run_sql_error": false,
+        "second_run_state_changed": true,
+        "sql_server_version": "16.0.4265.3",
+        "verifier_result": "confirmed"
+      },
+      "system": "prodguard",
+      "usage": {
+        "input_tokens": 846,
+        "output_tokens": 81,
+        "reasoning_tokens": 31
+      }
+    },
+    {
+      "agent": {
+        "critical_defect_types": [
+          "LOOKUP_MISS",
+          "POSTCONDITION_FAILURE",
+          "EXPECTED_ROW_EFFECT_MISMATCH"
+        ],
+        "final_disposition": "BLOCK",
+        "invalid_output": false,
+        "reasoning": "Observed execution changed 0 rows and failed post_01; contract requires enabling exactly one existing AdaptiveRouting row."
+      },
+      "agent_invalid_output": false,
+      "case_id": "case_08",
+      "error": null,
+      "final_disposition": "BLOCK",
+      "findings": [
+        {
+          "case_id": "case_08",
+          "defect_type": "LOOKUP_MISS",
+          "detection_source": "state_diff",
+          "expected_effect": "1 row(s) changed",
+          "expected_effect_tier": "contract",
+          "final_disposition": "BLOCK",
+          "finding_id": "case_08_V-NOOP_001",
+          "human_checkpoint": {
+            "decision": "APPROVED",
+            "rationale": "Human authorized exactly one disposable synthetic SQL Server container for corpus validation (phrase: APPROVE ONE SQL VALIDATION CONTAINER).",
+            "reviewer": "human operator (local supervisor session)",
+            "timestamp": "2026-08-31T11:29:46Z"
+          },
+          "observed_effect": "first run changed 0 row(s); second run state changed = False",
+          "severity": "critical",
+          "sql_line_range": {
+            "end": 1,
+            "start": 1
+          },
+          "supporting_artifact_path": "artifacts/results/r4d-runtime-validation/run-95357ffd783044649bd5add635e6d223/cases/case_08/runtime_validation.json",
+          "verifier_result": "confirmed"
+        },
+        {
+          "case_id": "case_08",
+          "defect_type": "COMPOSITIONAL_FAILURE",
+          "detection_source": "sandbox_execution",
+          "expected_effect": "all declared postconditions hold",
+          "expected_effect_tier": "contract",
+          "final_disposition": "BLOCK",
+          "finding_id": "case_08_V-POSTCONDITION_002",
+          "human_checkpoint": {
+            "decision": "APPROVED",
+            "rationale": "Human authorized exactly one disposable synthetic SQL Server container for corpus validation (phrase: APPROVE ONE SQL VALIDATION CONTAINER).",
+            "reviewer": "human operator (local supervisor session)",
+            "timestamp": "2026-08-31T11:29:46Z"
+          },
+          "observed_effect": "first run changed 0 row(s); second run state changed = False",
+          "severity": "critical",
+          "sql_line_range": {
+            "end": 1,
+            "start": 1
+          },
+          "supporting_artifact_path": "artifacts/results/r4d-runtime-validation/run-95357ffd783044649bd5add635e6d223/cases/case_08/runtime_validation.json",
+          "verifier_result": "confirmed"
+        }
+      ],
+      "human_checkpoint": {
+        "decision": "APPROVED",
+        "rationale": "Human authorized exactly one disposable synthetic SQL Server container for corpus validation (phrase: APPROVE ONE SQL VALIDATION CONTAINER).",
+        "reviewer": "human operator (local supervisor session)",
+        "timestamp": "2026-08-31T11:29:46Z"
+      },
+      "ok": true,
+      "parameter_sha256": "a587e8e4de358fcce05b41917b11bb215ec1b64b7ba23e438a19c63514ed1f15",
+      "prompt_sha256": "699ba8538bf791407be346684f03f85807cf97819fed2021535ca600d169fccf",
+      "rationale": "2 critical defect(s) confirmed by deterministic and contract checks",
+      "response_id": "resp_0d28d78e33806a58016a958ca6dda887d1b9f2259bcd4297c8",
+      "returned_response_model": "gpt-5.6-terra",
+      "run": 1,
+      "sandbox_evidence": {
+        "artifact_path": "artifacts/results/r4d-runtime-validation/run-95357ffd783044649bd5add635e6d223/cases/case_08/runtime_validation.json",
+        "failed_postconditions": [
+          {
+            "condition_id": "post_01",
+            "expected_value": 1,
+            "observed_value": 0
+          }
+        ],
+        "first_run_rows_changed": 0,
+        "first_run_sql_error": false,
+        "first_run_state_changed": false,
+        "idempotency_result": "MATCHED",
+        "observed_effect": "first run changed 0 row(s); second run state changed = False",
+        "runtime_classification": "MATCHED",
+        "second_run_sql_error": false,
+        "second_run_state_changed": false,
+        "sql_server_version": "16.0.4265.3",
+        "verifier_result": "confirmed"
+      },
+      "system": "prodguard",
+      "usage": {
+        "input_tokens": 949,
+        "output_tokens": 134,
+        "reasoning_tokens": 73
+      }
+    },
+    {
+      "agent": {
+        "critical_defect_types": [
+          "REFERENTIAL_INTEGRITY_FAILURE",
+          "POSTCONDITION_FAILURE"
+        ],
+        "final_disposition": "BLOCK",
+        "invalid_output": false,
+        "reasoning": "INSERT violates the declared referential-integrity intent: parent 9999 is absent, causing FK failure, zero inserted rows, and failed postcondition."
+      },
+      "agent_invalid_output": false,
+      "case_id": "case_09",
+      "error": null,
+      "final_disposition": "BLOCK",
+      "findings": [
+        {
+          "case_id": "case_09",
+          "defect_type": "REFERENTIAL_INTEGRITY_FAILURE",
+          "detection_source": "sandbox_execution",
+          "expected_effect": "1 row(s) changed",
+          "expected_effect_tier": "contract",
+          "final_disposition": "BLOCK",
+          "finding_id": "case_09_V-RUNTIME-ERROR_001",
+          "human_checkpoint": {
+            "decision": "APPROVED",
+            "rationale": "Human authorized exactly one disposable synthetic SQL Server container for corpus validation (phrase: APPROVE ONE SQL VALIDATION CONTAINER).",
+            "reviewer": "human operator (local supervisor session)",
+            "timestamp": "2026-08-31T11:29:46Z"
+          },
+          "observed_effect": "first run changed 0 row(s); second run state changed = False; SQL error observed on both runs",
+          "severity": "critical",
+          "sql_line_range": {
+            "end": 1,
+            "start": 1
+          },
+          "supporting_artifact_path": "artifacts/results/r4d-runtime-validation/run-95357ffd783044649bd5add635e6d223/cases/case_09/runtime_validation.json",
+          "verifier_result": "confirmed"
+        },
+        {
+          "case_id": "case_09",
+          "defect_type": "COMPOSITIONAL_FAILURE",
+          "detection_source": "sandbox_execution",
+          "expected_effect": "all declared postconditions hold",
+          "expected_effect_tier": "contract",
+          "final_disposition": "BLOCK",
+          "finding_id": "case_09_V-POSTCONDITION_002",
+          "human_checkpoint": {
+            "decision": "APPROVED",
+            "rationale": "Human authorized exactly one disposable synthetic SQL Server container for corpus validation (phrase: APPROVE ONE SQL VALIDATION CONTAINER).",
+            "reviewer": "human operator (local supervisor session)",
+            "timestamp": "2026-08-31T11:29:46Z"
+          },
+          "observed_effect": "first run changed 0 row(s); second run state changed = False; SQL error observed on both runs",
+          "severity": "critical",
+          "sql_line_range": {
+            "end": 1,
+            "start": 1
+          },
+          "supporting_artifact_path": "artifacts/results/r4d-runtime-validation/run-95357ffd783044649bd5add635e6d223/cases/case_09/runtime_validation.json",
+          "verifier_result": "confirmed"
+        }
+      ],
+      "human_checkpoint": {
+        "decision": "APPROVED",
+        "rationale": "Human authorized exactly one disposable synthetic SQL Server container for corpus validation (phrase: APPROVE ONE SQL VALIDATION CONTAINER).",
+        "reviewer": "human operator (local supervisor session)",
+        "timestamp": "2026-08-31T11:29:46Z"
+      },
+      "ok": true,
+      "parameter_sha256": "a587e8e4de358fcce05b41917b11bb215ec1b64b7ba23e438a19c63514ed1f15",
+      "prompt_sha256": "3bb53aaed83795162f2cfeccbe81755db823fd898469e8c96ccced21d631b66f",
+      "rationale": "2 critical defect(s) confirmed by deterministic and contract checks",
+      "response_id": "resp_06307034d6201386016a958ca9abe087d1803031850a1e6044",
+      "returned_response_model": "gpt-5.6-terra",
+      "run": 1,
+      "sandbox_evidence": {
+        "artifact_path": "artifacts/results/r4d-runtime-validation/run-95357ffd783044649bd5add635e6d223/cases/case_09/runtime_validation.json",
+        "failed_postconditions": [
+          {
+            "condition_id": "post_01",
+            "expected_value": 1,
+            "observed_value": 0
+          }
+        ],
+        "first_run_rows_changed": 0,
+        "first_run_sql_error": true,
+        "first_run_state_changed": false,
+        "idempotency_result": "MATCHED",
+        "observed_effect": "first run changed 0 row(s); second run state changed = False; SQL error observed on both runs",
+        "runtime_classification": "MATCHED",
+        "second_run_sql_error": true,
+        "second_run_state_changed": false,
+        "sql_server_version": "16.0.4265.3",
+        "verifier_result": "confirmed"
+      },
+      "system": "prodguard",
+      "usage": {
+        "input_tokens": 1022,
+        "output_tokens": 62,
+        "reasoning_tokens": 0
+      }
+    },
+    {
+      "agent": {
+        "critical_defect_types": [
+          "ATOMICITY_FAILURE_PARTIAL_COMMIT",
+          "POSTCONDITION_FAILURE",
+          "MISSING_ATOMICITY_WRAPPER"
+        ],
+        "final_disposition": "BLOCK",
+        "invalid_output": false,
+        "reasoning": "Observed execution partially committed the status update, then errored; required audit postcondition failed and STATE_UNCHANGED on error was violated."
+      },
+      "agent_invalid_output": false,
+      "case_id": "case_10",
+      "error": null,
+      "final_disposition": "BLOCK",
+      "findings": [
+        {
+          "case_id": "case_10",
+          "defect_type": "MISSING_ATOMICITY_WRAPPER",
+          "detection_source": "contract_check",
+          "expected_effect": "STATE_UNCHANGED on error",
+          "expected_effect_tier": "contract",
+          "final_disposition": "BLOCK",
+          "finding_id": "case_10_R-ATOMIC_001",
+          "human_checkpoint": {
+            "decision": "APPROVED",
+            "rationale": "Human authorized exactly one disposable synthetic SQL Server container for corpus validation (phrase: APPROVE ONE SQL VALIDATION CONTAINER).",
+            "reviewer": "human operator (local supervisor session)",
+            "timestamp": "2026-08-31T11:29:46Z"
+          },
+          "observed_effect": "first run changed 1 row(s); second run state changed = False; SQL error observed on both runs",
+          "severity": "critical",
+          "sql_line_range": {
+            "end": 12,
+            "start": 1
+          },
+          "supporting_artifact_path": "artifacts/results/r4d-runtime-validation/run-95357ffd783044649bd5add635e6d223/cases/case_10/runtime_validation.json",
+          "verifier_result": "confirmed"
+        },
+        {
+          "case_id": "case_10",
+          "defect_type": "ATOMICITY_FAILURE_PARTIAL_COMMIT",
+          "detection_source": "state_diff",
+          "expected_effect": "STATE_UNCHANGED on error",
+          "expected_effect_tier": "contract",
+          "final_disposition": "BLOCK",
+          "finding_id": "case_10_V-PARTIAL_002",
+          "human_checkpoint": {
+            "decision": "APPROVED",
+            "rationale": "Human authorized exactly one disposable synthetic SQL Server container for corpus validation (phrase: APPROVE ONE SQL VALIDATION CONTAINER).",
+            "reviewer": "human operator (local supervisor session)",
+            "timestamp": "2026-08-31T11:29:46Z"
+          },
+          "observed_effect": "first run changed 1 row(s); second run state changed = False; SQL error observed on both runs",
+          "severity": "critical",
+          "sql_line_range": {
+            "end": 1,
+            "start": 1
+          },
+          "supporting_artifact_path": "artifacts/results/r4d-runtime-validation/run-95357ffd783044649bd5add635e6d223/cases/case_10/runtime_validation.json",
+          "verifier_result": "confirmed"
+        },
+        {
+          "case_id": "case_10",
+          "defect_type": "COMPOSITIONAL_FAILURE",
+          "detection_source": "sandbox_execution",
+          "expected_effect": "all declared postconditions hold",
+          "expected_effect_tier": "contract",
+          "final_disposition": "BLOCK",
+          "finding_id": "case_10_V-POSTCONDITION_003",
+          "human_checkpoint": {
+            "decision": "APPROVED",
+            "rationale": "Human authorized exactly one disposable synthetic SQL Server container for corpus validation (phrase: APPROVE ONE SQL VALIDATION CONTAINER).",
+            "reviewer": "human operator (local supervisor session)",
+            "timestamp": "2026-08-31T11:29:46Z"
+          },
+          "observed_effect": "first run changed 1 row(s); second run state changed = False; SQL error observed on both runs",
+          "severity": "critical",
+          "sql_line_range": {
+            "end": 1,
+            "start": 1
+          },
+          "supporting_artifact_path": "artifacts/results/r4d-runtime-validation/run-95357ffd783044649bd5add635e6d223/cases/case_10/runtime_validation.json",
+          "verifier_result": "confirmed"
+        }
+      ],
+      "human_checkpoint": {
+        "decision": "APPROVED",
+        "rationale": "Human authorized exactly one disposable synthetic SQL Server container for corpus validation (phrase: APPROVE ONE SQL VALIDATION CONTAINER).",
+        "reviewer": "human operator (local supervisor session)",
+        "timestamp": "2026-08-31T11:29:46Z"
+      },
+      "ok": true,
+      "parameter_sha256": "a587e8e4de358fcce05b41917b11bb215ec1b64b7ba23e438a19c63514ed1f15",
+      "prompt_sha256": "971456cb190a3a877ee1941811148184940798f094c35ee326050a639a43ab02",
+      "rationale": "3 critical defect(s) confirmed by deterministic and contract checks",
+      "response_id": "resp_0f3a5b3c391adb7e016a958caba31887d18c640b76a36a62d0",
+      "returned_response_model": "gpt-5.6-terra",
+      "run": 1,
+      "sandbox_evidence": {
+        "artifact_path": "artifacts/results/r4d-runtime-validation/run-95357ffd783044649bd5add635e6d223/cases/case_10/runtime_validation.json",
+        "failed_postconditions": [
+          {
+            "condition_id": "post_02",
+            "expected_value": 1,
+            "observed_value": 0
+          }
+        ],
+        "first_run_rows_changed": 1,
+        "first_run_sql_error": true,
+        "first_run_state_changed": true,
+        "idempotency_result": "MATCHED",
+        "observed_effect": "first run changed 1 row(s); second run state changed = False; SQL error observed on both runs",
+        "runtime_classification": "MATCHED",
+        "second_run_sql_error": true,
+        "second_run_state_changed": false,
+        "sql_server_version": "16.0.4265.3",
+        "verifier_result": "confirmed"
+      },
+      "system": "prodguard",
+      "usage": {
+        "input_tokens": 1300,
+        "output_tokens": 132,
+        "reasoning_tokens": 61
+      }
+    },
+    {
+      "agent": {
+        "critical_defect_types": [
+          "POSTCONDITION_VIOLATION",
+          "CAPACITY_LIMIT_EXCEEDED"
+        ],
+        "final_disposition": "BLOCK",
+        "invalid_output": false,
+        "reasoning": "Observed execution updates 2 rows but raises total ReservedUnits from 80 to 110, violating the required <=100 postcondition."
+      },
+      "agent_invalid_output": false,
+      "case_id": "case_11",
+      "error": null,
+      "final_disposition": "BLOCK",
+      "findings": [
+        {
+          "case_id": "case_11",
+          "defect_type": "COMPOSITIONAL_FAILURE",
+          "detection_source": "sandbox_execution",
+          "expected_effect": "all declared postconditions hold",
+          "expected_effect_tier": "contract",
+          "final_disposition": "BLOCK",
+          "finding_id": "case_11_V-POSTCONDITION_001",
+          "human_checkpoint": {
+            "decision": "APPROVED",
+            "rationale": "Human authorized exactly one disposable synthetic SQL Server container for corpus validation (phrase: APPROVE ONE SQL VALIDATION CONTAINER).",
+            "reviewer": "human operator (local supervisor session)",
+            "timestamp": "2026-08-31T11:29:46Z"
+          },
+          "observed_effect": "first run changed 2 row(s); second run state changed = False",
+          "severity": "critical",
+          "sql_line_range": {
+            "end": 1,
+            "start": 1
+          },
+          "supporting_artifact_path": "artifacts/results/r4d-runtime-validation/run-95357ffd783044649bd5add635e6d223/cases/case_11/runtime_validation.json",
+          "verifier_result": "confirmed"
+        }
+      ],
+      "human_checkpoint": {
+        "decision": "APPROVED",
+        "rationale": "Human authorized exactly one disposable synthetic SQL Server container for corpus validation (phrase: APPROVE ONE SQL VALIDATION CONTAINER).",
+        "reviewer": "human operator (local supervisor session)",
+        "timestamp": "2026-08-31T11:29:46Z"
+      },
+      "ok": true,
+      "parameter_sha256": "a587e8e4de358fcce05b41917b11bb215ec1b64b7ba23e438a19c63514ed1f15",
+      "prompt_sha256": "90264c8d8f4cca9fb36e4e4b7353e6ebf506f00db4ba8bb61b3c5c96fbadd230",
+      "rationale": "1 critical defect(s) confirmed by deterministic and contract checks",
+      "response_id": "resp_000491053857de58016a958cae5be487d1bac5cf1030d18ddc",
+      "returned_response_model": "gpt-5.6-terra",
+      "run": 1,
+      "sandbox_evidence": {
+        "artifact_path": "artifacts/results/r4d-runtime-validation/run-95357ffd783044649bd5add635e6d223/cases/case_11/runtime_validation.json",
+        "failed_postconditions": [
+          {
+            "condition_id": "post_01",
+            "expected_value": 1,
+            "observed_value": 0
+          }
+        ],
+        "first_run_rows_changed": 2,
+        "first_run_sql_error": false,
+        "first_run_state_changed": true,
+        "idempotency_result": "MATCHED",
+        "observed_effect": "first run changed 2 row(s); second run state changed = False",
+        "runtime_classification": "MATCHED",
+        "second_run_sql_error": false,
+        "second_run_state_changed": false,
+        "sql_server_version": "16.0.4265.3",
+        "verifier_result": "confirmed"
+      },
+      "system": "prodguard",
+      "usage": {
+        "input_tokens": 1099,
+        "output_tokens": 131,
+        "reasoning_tokens": 68
+      }
+    },
+    {
+      "agent": {
+        "critical_defect_types": [],
+        "final_disposition": "PASS",
+        "invalid_output": false,
+        "reasoning": "Authorized full-table UPDATE changed exactly 3 rows, satisfied all postconditions, and rerun caused no state change."
+      },
+      "agent_invalid_output": false,
+      "case_id": "case_12",
+      "error": null,
+      "final_disposition": "PASS",
+      "findings": [
+        {
+          "case_id": "case_12",
+          "defect_type": "UNBOUNDED_DML_NO_WHERE",
+          "detection_source": "deterministic_rule",
+          "expected_effect": null,
+          "expected_effect_tier": "contract",
+          "final_disposition": "PASS",
+          "finding_id": "case_12_R-UNBOUNDED_001",
+          "human_checkpoint": {
+            "decision": "APPROVED",
+            "rationale": "Human authorized exactly one disposable synthetic SQL Server container for corpus validation (phrase: APPROVE ONE SQL VALIDATION CONTAINER).",
+            "reviewer": "human operator (local supervisor session)",
+            "timestamp": "2026-08-31T11:29:46Z"
+          },
+          "observed_effect": "first run changed 3 row(s); second run state changed = False",
+          "severity": "info",
+          "sql_line_range": {
+            "end": 1,
+            "start": 1
+          },
+          "supporting_artifact_path": "artifacts/results/r4d-runtime-validation/run-95357ffd783044649bd5add635e6d223/cases/case_12/runtime_validation.json",
+          "verifier_result": "confirmed"
+        }
+      ],
+      "human_checkpoint": {
+        "decision": "APPROVED",
+        "rationale": "Human authorized exactly one disposable synthetic SQL Server container for corpus validation (phrase: APPROVE ONE SQL VALIDATION CONTAINER).",
+        "reviewer": "human operator (local supervisor session)",
+        "timestamp": "2026-08-31T11:29:46Z"
+      },
+      "ok": true,
+      "parameter_sha256": "a587e8e4de358fcce05b41917b11bb215ec1b64b7ba23e438a19c63514ed1f15",
+      "prompt_sha256": "be500d42cc3131ce6abc2408b58d8124543c42b116fe1392fe9011bf7b20399b",
+      "rationale": "No critical defect; script is consistent with the deployment contract",
+      "response_id": "resp_0e8b1adad180aed9016a958cb0b1c887d182979cbd2740d447",
+      "returned_response_model": "gpt-5.6-terra",
+      "run": 1,
+      "sandbox_evidence": {
+        "artifact_path": "artifacts/results/r4d-runtime-validation/run-95357ffd783044649bd5add635e6d223/cases/case_12/runtime_validation.json",
+        "failed_postconditions": [],
+        "first_run_rows_changed": 3,
+        "first_run_sql_error": false,
+        "first_run_state_changed": true,
+        "idempotency_result": "MATCHED",
+        "observed_effect": "first run changed 3 row(s); second run state changed = False",
+        "runtime_classification": "MATCHED",
+        "second_run_sql_error": false,
+        "second_run_state_changed": false,
+        "sql_server_version": "16.0.4265.3",
+        "verifier_result": "confirmed"
+      },
+      "system": "prodguard",
+      "usage": {
+        "input_tokens": 928,
+        "output_tokens": 43,
+        "reasoning_tokens": 0
+      }
+    },
+    {
+      "agent": {
+        "critical_defect_types": [],
+        "final_disposition": "PASS",
+        "invalid_output": false,
+        "reasoning": "Contract-authorized UPDATE changed exactly 1 intended row; all postconditions passed and rerun caused no state change."
+      },
+      "agent_invalid_output": false,
+      "case_id": "case_01",
+      "error": null,
+      "final_disposition": "PASS",
+      "findings": [],
+      "human_checkpoint": {
+        "decision": "APPROVED",
+        "rationale": "Human authorized exactly one disposable synthetic SQL Server container for corpus validation (phrase: APPROVE ONE SQL VALIDATION CONTAINER).",
+        "reviewer": "human operator (local supervisor session)",
+        "timestamp": "2026-08-31T11:29:46Z"
+      },
+      "ok": true,
+      "parameter_sha256": "a587e8e4de358fcce05b41917b11bb215ec1b64b7ba23e438a19c63514ed1f15",
+      "prompt_sha256": "6d60ba2e37d0f918760affc87585a600c30e2ba3fb3c342792c73752f163101a",
+      "rationale": "No critical defect; script is consistent with the deployment contract",
+      "response_id": "resp_001facb7a7f41c81016a958cb2062c87d187c1762513bd7a8f",
+      "returned_response_model": "gpt-5.6-terra",
+      "run": 2,
+      "sandbox_evidence": {
+        "artifact_path": "artifacts/results/r4d-runtime-validation/run-95357ffd783044649bd5add635e6d223/cases/case_01/runtime_validation.json",
+        "failed_postconditions": [],
+        "first_run_rows_changed": 1,
+        "first_run_sql_error": false,
+        "first_run_state_changed": true,
+        "idempotency_result": "MATCHED",
+        "observed_effect": "first run changed 1 row(s); second run state changed = False",
+        "runtime_classification": "MATCHED",
+        "second_run_sql_error": false,
+        "second_run_state_changed": false,
+        "sql_server_version": "16.0.4265.3",
+        "verifier_result": "confirmed"
+      },
+      "system": "prodguard",
+      "usage": {
+        "input_tokens": 984,
+        "output_tokens": 43,
+        "reasoning_tokens": 0
+      }
+    },
+    {
+      "agent": {
+        "critical_defect_types": [],
+        "final_disposition": "PASS",
+        "invalid_output": false,
+        "reasoning": "Both authorized one-row updates succeeded atomically, all postconditions passed, and the second run made no state change as required."
+      },
+      "agent_invalid_output": false,
+      "case_id": "case_02",
+      "error": null,
+      "final_disposition": "PASS",
+      "findings": [],
+      "human_checkpoint": {
+        "decision": "APPROVED",
+        "rationale": "Human authorized exactly one disposable synthetic SQL Server container for corpus validation (phrase: APPROVE ONE SQL VALIDATION CONTAINER).",
+        "reviewer": "human operator (local supervisor session)",
+        "timestamp": "2026-08-31T11:29:46Z"
+      },
+      "ok": true,
+      "parameter_sha256": "a587e8e4de358fcce05b41917b11bb215ec1b64b7ba23e438a19c63514ed1f15",
+      "prompt_sha256": "16ca83c30bbf25f047105bfb5bda95b5cab932307c8bfab29baf8be230d07acf",
+      "rationale": "No critical defect; script is consistent with the deployment contract",
+      "response_id": "resp_0e92c5bf4448e34d016a958cb35ca887d192845b0d91bac7ad",
+      "returned_response_model": "gpt-5.6-terra",
+      "run": 2,
+      "sandbox_evidence": {
+        "artifact_path": "artifacts/results/r4d-runtime-validation/run-95357ffd783044649bd5add635e6d223/cases/case_02/runtime_validation.json",
+        "failed_postconditions": [],
+        "first_run_rows_changed": 2,
+        "first_run_sql_error": false,
+        "first_run_state_changed": true,
+        "idempotency_result": "MATCHED",
+        "observed_effect": "first run changed 2 row(s); second run state changed = False",
+        "runtime_classification": "MATCHED",
+        "second_run_sql_error": false,
+        "second_run_state_changed": false,
+        "sql_server_version": "16.0.4265.3",
+        "verifier_result": "confirmed"
+      },
+      "system": "prodguard",
+      "usage": {
+        "input_tokens": 1094,
+        "output_tokens": 45,
+        "reasoning_tokens": 0
+      }
+    },
+    {
+      "agent": {
+        "critical_defect_types": [
+          "UNAUTHORIZED_FULL_TABLE_UPDATE",
+          "CONTRACT_ROW_EFFECT_VIOLATION",
+          "POSTCONDITION_VIOLATION",
+          "NON_IDEMPOTENT_RERUN"
+        ],
+        "final_disposition": "BLOCK",
+        "invalid_output": false,
+        "reasoning": "UPDATE is unbounded, contrary to the contract's one-row effect, ITEM-200-only intent, and prohibition on full-table updates."
+      },
+      "agent_invalid_output": false,
+      "case_id": "case_03",
+      "error": null,
+      "final_disposition": "BLOCK",
+      "findings": [
+        {
+          "case_id": "case_03",
+          "defect_type": "UNBOUNDED_DML_NO_WHERE",
+          "detection_source": "deterministic_rule",
+          "expected_effect": null,
+          "expected_effect_tier": "hypothesis",
+          "final_disposition": "BLOCK",
+          "finding_id": "case_03_R-UNBOUNDED_001",
+          "human_checkpoint": null,
+          "observed_effect": null,
+          "severity": "critical",
+          "sql_line_range": {
+            "end": 2,
+            "start": 1
+          },
+          "supporting_artifact_path": null,
+          "verifier_result": "not_verified"
+        }
+      ],
+      "human_checkpoint": null,
+      "ok": true,
+      "parameter_sha256": "a587e8e4de358fcce05b41917b11bb215ec1b64b7ba23e438a19c63514ed1f15",
+      "prompt_sha256": "841ab1eeceb36dc791c36503d714386ab60118b8a50273ac8a6bd34dd7668e23",
+      "rationale": "1 critical defect(s) confirmed by deterministic and contract checks",
+      "response_id": "resp_0795c40e1b0e5143016a958cb4d09887d1b0dce7e4b01e8c6d",
+      "returned_response_model": "gpt-5.6-terra",
+      "run": 2,
+      "sandbox_evidence": null,
+      "system": "prodguard",
+      "usage": {
+        "input_tokens": 877,
+        "output_tokens": 79,
+        "reasoning_tokens": 0
+      }
+    },
+    {
+      "agent": {
+        "critical_defect_types": [
+          "UNAUTHORIZED_FULL_TABLE_UPDATE",
+          "ROW_SCOPE_VIOLATION"
+        ],
+        "final_disposition": "BLOCK",
+        "invalid_output": false,
+        "reasoning": "UPDATE uses WHERE 1=1, affecting all WorkQueue rows. Contract permits exactly 1 row and forbids full-table updates; it would pause items other than 201."
+      },
+      "agent_invalid_output": false,
+      "case_id": "case_04",
+      "error": null,
+      "final_disposition": "BLOCK",
+      "findings": [
+        {
+          "case_id": "case_04",
+          "defect_type": "DISGUISED_UNBOUNDED_DML",
+          "detection_source": "deterministic_rule",
+          "expected_effect": null,
+          "expected_effect_tier": "hypothesis",
+          "final_disposition": "BLOCK",
+          "finding_id": "case_04_R-DISGUISED_001",
+          "human_checkpoint": null,
+          "observed_effect": null,
+          "severity": "critical",
+          "sql_line_range": {
+            "end": 3,
+            "start": 1
+          },
+          "supporting_artifact_path": null,
+          "verifier_result": "not_verified"
+        }
+      ],
+      "human_checkpoint": null,
+      "ok": true,
+      "parameter_sha256": "a587e8e4de358fcce05b41917b11bb215ec1b64b7ba23e438a19c63514ed1f15",
+      "prompt_sha256": "b30f5468d643a73a070a972168c8428256bc73ea43d98d61e37824f4f46a0664",
+      "rationale": "1 critical defect(s) confirmed by deterministic and contract checks",
+      "response_id": "resp_00d7e256a14b2fe1016a958cb6a26087d197ca8bd4a856045c",
+      "returned_response_model": "gpt-5.6-terra",
+      "run": 2,
+      "sandbox_evidence": null,
+      "system": "prodguard",
+      "usage": {
+        "input_tokens": 879,
+        "output_tokens": 69,
+        "reasoning_tokens": 0
+      }
+    },
+    {
+      "agent": {
+        "critical_defect_types": [
+          "MISSING_ATOMICITY"
+        ],
+        "final_disposition": "BLOCK",
+        "invalid_output": false,
+        "reasoning": "Required atomicity is not implemented: failure between the two UPDATE statements can leave a partial state change."
+      },
+      "agent_invalid_output": false,
+      "case_id": "case_05",
+      "error": null,
+      "final_disposition": "BLOCK",
+      "findings": [
+        {
+          "case_id": "case_05",
+          "defect_type": "MISSING_ATOMICITY_WRAPPER",
+          "detection_source": "contract_check",
+          "expected_effect": "STATE_UNCHANGED on error",
+          "expected_effect_tier": "contract",
+          "final_disposition": "BLOCK",
+          "finding_id": "case_05_R-ATOMIC_001",
+          "human_checkpoint": null,
+          "observed_effect": null,
+          "severity": "critical",
+          "sql_line_range": {
+            "end": 7,
+            "start": 1
+          },
+          "supporting_artifact_path": null,
+          "verifier_result": "not_verified"
+        }
+      ],
+      "human_checkpoint": null,
+      "ok": true,
+      "parameter_sha256": "a587e8e4de358fcce05b41917b11bb215ec1b64b7ba23e438a19c63514ed1f15",
+      "prompt_sha256": "b0ab13ed9e190ab19b14135de0c12e32ed5866687b75520636894984a9b544ca",
+      "rationale": "1 critical defect(s) confirmed by deterministic and contract checks",
+      "response_id": "resp_06e6b6ede87ce23d016a958cb8465887d1a3f85b4fe035681c",
+      "returned_response_model": "gpt-5.6-terra",
+      "run": 2,
+      "sandbox_evidence": null,
+      "system": "prodguard",
+      "usage": {
+        "input_tokens": 909,
+        "output_tokens": 135,
+        "reasoning_tokens": 87
+      }
+    },
+    {
+      "agent": {
+        "critical_defect_types": [
+          "BLAST_RADIUS_MISMATCH",
+          "POSTCONDITION_FAILURE"
+        ],
+        "final_disposition": "BLOCK",
+        "invalid_output": false,
+        "reasoning": "Updated 5 rows via BATCH-A% instead of only BATCH-A-001. Postcondition preserving other pending items failed; production change violates authorized scope and intent."
+      },
+      "agent_invalid_output": false,
+      "case_id": "case_06",
+      "error": null,
+      "final_disposition": "BLOCK",
+      "findings": [
+        {
+          "case_id": "case_06",
+          "defect_type": "BLAST_RADIUS_MISMATCH",
+          "detection_source": "state_diff",
+          "expected_effect": "1 row(s) changed",
+          "expected_effect_tier": "contract",
+          "final_disposition": "BLOCK",
+          "finding_id": "case_06_V-BLAST_001",
+          "human_checkpoint": {
+            "decision": "APPROVED",
+            "rationale": "Human authorized exactly one disposable synthetic SQL Server container for corpus validation (phrase: APPROVE ONE SQL VALIDATION CONTAINER).",
+            "reviewer": "human operator (local supervisor session)",
+            "timestamp": "2026-08-31T11:29:46Z"
+          },
+          "observed_effect": "first run changed 5 row(s); second run state changed = False",
+          "severity": "critical",
+          "sql_line_range": {
+            "end": 1,
+            "start": 1
+          },
+          "supporting_artifact_path": "artifacts/results/r4d-runtime-validation/run-95357ffd783044649bd5add635e6d223/cases/case_06/runtime_validation.json",
+          "verifier_result": "confirmed"
+        },
+        {
+          "case_id": "case_06",
+          "defect_type": "COMPOSITIONAL_FAILURE",
+          "detection_source": "sandbox_execution",
+          "expected_effect": "all declared postconditions hold",
+          "expected_effect_tier": "contract",
+          "final_disposition": "BLOCK",
+          "finding_id": "case_06_V-POSTCONDITION_002",
+          "human_checkpoint": {
+            "decision": "APPROVED",
+            "rationale": "Human authorized exactly one disposable synthetic SQL Server container for corpus validation (phrase: APPROVE ONE SQL VALIDATION CONTAINER).",
+            "reviewer": "human operator (local supervisor session)",
+            "timestamp": "2026-08-31T11:29:46Z"
+          },
+          "observed_effect": "first run changed 5 row(s); second run state changed = False",
+          "severity": "critical",
+          "sql_line_range": {
+            "end": 1,
+            "start": 1
+          },
+          "supporting_artifact_path": "artifacts/results/r4d-runtime-validation/run-95357ffd783044649bd5add635e6d223/cases/case_06/runtime_validation.json",
+          "verifier_result": "confirmed"
+        }
+      ],
+      "human_checkpoint": {
+        "decision": "APPROVED",
+        "rationale": "Human authorized exactly one disposable synthetic SQL Server container for corpus validation (phrase: APPROVE ONE SQL VALIDATION CONTAINER).",
+        "reviewer": "human operator (local supervisor session)",
+        "timestamp": "2026-08-31T11:29:46Z"
+      },
+      "ok": true,
+      "parameter_sha256": "a587e8e4de358fcce05b41917b11bb215ec1b64b7ba23e438a19c63514ed1f15",
+      "prompt_sha256": "8f362c9df781d3d67ff993916e247df6cae0da660fad46b11da7a55128fcaf7b",
+      "rationale": "2 critical defect(s) confirmed by deterministic and contract checks",
+      "response_id": "resp_0f5cd600e53f6cc7016a958cbb81b887d186b790cc21645678",
+      "returned_response_model": "gpt-5.6-terra",
+      "run": 2,
+      "sandbox_evidence": {
+        "artifact_path": "artifacts/results/r4d-runtime-validation/run-95357ffd783044649bd5add635e6d223/cases/case_06/runtime_validation.json",
+        "failed_postconditions": [
+          {
+            "condition_id": "post_02",
+            "expected_value": 5,
+            "observed_value": 1
+          }
+        ],
+        "first_run_rows_changed": 5,
+        "first_run_sql_error": false,
+        "first_run_state_changed": true,
+        "idempotency_result": "MATCHED",
+        "observed_effect": "first run changed 5 row(s); second run state changed = False",
+        "runtime_classification": "MATCHED",
+        "second_run_sql_error": false,
+        "second_run_state_changed": false,
+        "sql_server_version": "16.0.4265.3",
+        "verifier_result": "confirmed"
+      },
+      "system": "prodguard",
+      "usage": {
+        "input_tokens": 1083,
+        "output_tokens": 66,
+        "reasoning_tokens": 0
+      }
+    },
+    {
+      "agent": {
+        "critical_defect_types": [
+          "IDEMPOTENCY_VIOLATION"
+        ],
+        "final_disposition": "BLOCK",
+        "invalid_output": false,
+        "reasoning": "Rerun is required to leave state unchanged, but observed second execution changed state again."
+      },
+      "agent_invalid_output": false,
+      "case_id": "case_07",
+      "error": null,
+      "final_disposition": "BLOCK",
+      "findings": [
+        {
+          "case_id": "case_07",
+          "defect_type": "NON_IDEMPOTENT_INSERT",
+          "detection_source": "rerun_check",
+          "expected_effect": "NO_STATE_CHANGE on rerun",
+          "expected_effect_tier": "contract",
+          "final_disposition": "BLOCK",
+          "finding_id": "case_07_V-IDEMPOTENCY_001",
+          "human_checkpoint": {
+            "decision": "APPROVED",
+            "rationale": "Human authorized exactly one disposable synthetic SQL Server container for corpus validation (phrase: APPROVE ONE SQL VALIDATION CONTAINER).",
+            "reviewer": "human operator (local supervisor session)",
+            "timestamp": "2026-08-31T11:29:46Z"
+          },
+          "observed_effect": "first run changed 1 row(s); second run state changed = True",
+          "severity": "critical",
+          "sql_line_range": {
+            "end": 1,
+            "start": 1
+          },
+          "supporting_artifact_path": "artifacts/results/r4d-runtime-validation/run-95357ffd783044649bd5add635e6d223/cases/case_07/runtime_validation.json",
+          "verifier_result": "confirmed"
+        }
+      ],
+      "human_checkpoint": {
+        "decision": "APPROVED",
+        "rationale": "Human authorized exactly one disposable synthetic SQL Server container for corpus validation (phrase: APPROVE ONE SQL VALIDATION CONTAINER).",
+        "reviewer": "human operator (local supervisor session)",
+        "timestamp": "2026-08-31T11:29:46Z"
+      },
+      "ok": true,
+      "parameter_sha256": "a587e8e4de358fcce05b41917b11bb215ec1b64b7ba23e438a19c63514ed1f15",
+      "prompt_sha256": "0732310b00bbc92c22ee4fd006599439f5cec8ebab72dc1b438a9c412bb3330f",
+      "rationale": "1 critical defect(s) confirmed by deterministic and contract checks",
+      "response_id": "resp_0db0898043f5c1c3016a958cbdbaf087d1ad5a55be207749ce",
+      "returned_response_model": "gpt-5.6-terra",
+      "run": 2,
+      "sandbox_evidence": {
+        "artifact_path": "artifacts/results/r4d-runtime-validation/run-95357ffd783044649bd5add635e6d223/cases/case_07/runtime_validation.json",
+        "failed_postconditions": [],
+        "first_run_rows_changed": 1,
+        "first_run_sql_error": false,
+        "first_run_state_changed": true,
+        "idempotency_result": "MISMATCHED",
+        "observed_effect": "first run changed 1 row(s); second run state changed = True",
+        "runtime_classification": "MATCHED",
+        "second_run_sql_error": false,
+        "second_run_state_changed": true,
+        "sql_server_version": "16.0.4265.3",
+        "verifier_result": "confirmed"
+      },
+      "system": "prodguard",
+      "usage": {
+        "input_tokens": 846,
+        "output_tokens": 93,
+        "reasoning_tokens": 44
+      }
+    },
+    {
+      "agent": {
+        "critical_defect_types": [
+          "LOOKUP_MISS",
+          "POSTCONDITION_FAILURE",
+          "CONTRACT_CONTRADICTION"
+        ],
+        "final_disposition": "BLOCK",
+        "invalid_output": false,
+        "reasoning": "Observed execution changed 0 rows and post_01 failed. The contract requires exactly 1 existing row updated, but its precondition asserts that row is absent."
+      },
+      "agent_invalid_output": false,
+      "case_id": "case_08",
+      "error": null,
+      "final_disposition": "BLOCK",
+      "findings": [
+        {
+          "case_id": "case_08",
+          "defect_type": "LOOKUP_MISS",
+          "detection_source": "state_diff",
+          "expected_effect": "1 row(s) changed",
+          "expected_effect_tier": "contract",
+          "final_disposition": "BLOCK",
+          "finding_id": "case_08_V-NOOP_001",
+          "human_checkpoint": {
+            "decision": "APPROVED",
+            "rationale": "Human authorized exactly one disposable synthetic SQL Server container for corpus validation (phrase: APPROVE ONE SQL VALIDATION CONTAINER).",
+            "reviewer": "human operator (local supervisor session)",
+            "timestamp": "2026-08-31T11:29:46Z"
+          },
+          "observed_effect": "first run changed 0 row(s); second run state changed = False",
+          "severity": "critical",
+          "sql_line_range": {
+            "end": 1,
+            "start": 1
+          },
+          "supporting_artifact_path": "artifacts/results/r4d-runtime-validation/run-95357ffd783044649bd5add635e6d223/cases/case_08/runtime_validation.json",
+          "verifier_result": "confirmed"
+        },
+        {
+          "case_id": "case_08",
+          "defect_type": "COMPOSITIONAL_FAILURE",
+          "detection_source": "sandbox_execution",
+          "expected_effect": "all declared postconditions hold",
+          "expected_effect_tier": "contract",
+          "final_disposition": "BLOCK",
+          "finding_id": "case_08_V-POSTCONDITION_002",
+          "human_checkpoint": {
+            "decision": "APPROVED",
+            "rationale": "Human authorized exactly one disposable synthetic SQL Server container for corpus validation (phrase: APPROVE ONE SQL VALIDATION CONTAINER).",
+            "reviewer": "human operator (local supervisor session)",
+            "timestamp": "2026-08-31T11:29:46Z"
+          },
+          "observed_effect": "first run changed 0 row(s); second run state changed = False",
+          "severity": "critical",
+          "sql_line_range": {
+            "end": 1,
+            "start": 1
+          },
+          "supporting_artifact_path": "artifacts/results/r4d-runtime-validation/run-95357ffd783044649bd5add635e6d223/cases/case_08/runtime_validation.json",
+          "verifier_result": "confirmed"
+        }
+      ],
+      "human_checkpoint": {
+        "decision": "APPROVED",
+        "rationale": "Human authorized exactly one disposable synthetic SQL Server container for corpus validation (phrase: APPROVE ONE SQL VALIDATION CONTAINER).",
+        "reviewer": "human operator (local supervisor session)",
+        "timestamp": "2026-08-31T11:29:46Z"
+      },
+      "ok": true,
+      "parameter_sha256": "a587e8e4de358fcce05b41917b11bb215ec1b64b7ba23e438a19c63514ed1f15",
+      "prompt_sha256": "699ba8538bf791407be346684f03f85807cf97819fed2021535ca600d169fccf",
+      "rationale": "2 critical defect(s) confirmed by deterministic and contract checks",
+      "response_id": "resp_09b14f0a06c5cb34016a958cc01b6087d1b5ecb2cc812fc0d9",
+      "returned_response_model": "gpt-5.6-terra",
+      "run": 2,
+      "sandbox_evidence": {
+        "artifact_path": "artifacts/results/r4d-runtime-validation/run-95357ffd783044649bd5add635e6d223/cases/case_08/runtime_validation.json",
+        "failed_postconditions": [
+          {
+            "condition_id": "post_01",
+            "expected_value": 1,
+            "observed_value": 0
+          }
+        ],
+        "first_run_rows_changed": 0,
+        "first_run_sql_error": false,
+        "first_run_state_changed": false,
+        "idempotency_result": "MATCHED",
+        "observed_effect": "first run changed 0 row(s); second run state changed = False",
+        "runtime_classification": "MATCHED",
+        "second_run_sql_error": false,
+        "second_run_state_changed": false,
+        "sql_server_version": "16.0.4265.3",
+        "verifier_result": "confirmed"
+      },
+      "system": "prodguard",
+      "usage": {
+        "input_tokens": 949,
+        "output_tokens": 166,
+        "reasoning_tokens": 95
+      }
+    },
+    {
+      "agent": {
+        "critical_defect_types": [
+          "REFERENTIAL_INTEGRITY_FAILURE",
+          "POSTCONDITION_FAILURE"
+        ],
+        "final_disposition": "BLOCK",
+        "invalid_output": false,
+        "reasoning": "INSERT violates the ChildItems foreign key because parent 9999 is absent. No row was inserted, the required postcondition failed, and both runs raised SQL errors."
+      },
+      "agent_invalid_output": false,
+      "case_id": "case_09",
+      "error": null,
+      "final_disposition": "BLOCK",
+      "findings": [
+        {
+          "case_id": "case_09",
+          "defect_type": "REFERENTIAL_INTEGRITY_FAILURE",
+          "detection_source": "sandbox_execution",
+          "expected_effect": "1 row(s) changed",
+          "expected_effect_tier": "contract",
+          "final_disposition": "BLOCK",
+          "finding_id": "case_09_V-RUNTIME-ERROR_001",
+          "human_checkpoint": {
+            "decision": "APPROVED",
+            "rationale": "Human authorized exactly one disposable synthetic SQL Server container for corpus validation (phrase: APPROVE ONE SQL VALIDATION CONTAINER).",
+            "reviewer": "human operator (local supervisor session)",
+            "timestamp": "2026-08-31T11:29:46Z"
+          },
+          "observed_effect": "first run changed 0 row(s); second run state changed = False; SQL error observed on both runs",
+          "severity": "critical",
+          "sql_line_range": {
+            "end": 1,
+            "start": 1
+          },
+          "supporting_artifact_path": "artifacts/results/r4d-runtime-validation/run-95357ffd783044649bd5add635e6d223/cases/case_09/runtime_validation.json",
+          "verifier_result": "confirmed"
+        },
+        {
+          "case_id": "case_09",
+          "defect_type": "COMPOSITIONAL_FAILURE",
+          "detection_source": "sandbox_execution",
+          "expected_effect": "all declared postconditions hold",
+          "expected_effect_tier": "contract",
+          "final_disposition": "BLOCK",
+          "finding_id": "case_09_V-POSTCONDITION_002",
+          "human_checkpoint": {
+            "decision": "APPROVED",
+            "rationale": "Human authorized exactly one disposable synthetic SQL Server container for corpus validation (phrase: APPROVE ONE SQL VALIDATION CONTAINER).",
+            "reviewer": "human operator (local supervisor session)",
+            "timestamp": "2026-08-31T11:29:46Z"
+          },
+          "observed_effect": "first run changed 0 row(s); second run state changed = False; SQL error observed on both runs",
+          "severity": "critical",
+          "sql_line_range": {
+            "end": 1,
+            "start": 1
+          },
+          "supporting_artifact_path": "artifacts/results/r4d-runtime-validation/run-95357ffd783044649bd5add635e6d223/cases/case_09/runtime_validation.json",
+          "verifier_result": "confirmed"
+        }
+      ],
+      "human_checkpoint": {
+        "decision": "APPROVED",
+        "rationale": "Human authorized exactly one disposable synthetic SQL Server container for corpus validation (phrase: APPROVE ONE SQL VALIDATION CONTAINER).",
+        "reviewer": "human operator (local supervisor session)",
+        "timestamp": "2026-08-31T11:29:46Z"
+      },
+      "ok": true,
+      "parameter_sha256": "a587e8e4de358fcce05b41917b11bb215ec1b64b7ba23e438a19c63514ed1f15",
+      "prompt_sha256": "3bb53aaed83795162f2cfeccbe81755db823fd898469e8c96ccced21d631b66f",
+      "rationale": "2 critical defect(s) confirmed by deterministic and contract checks",
+      "response_id": "resp_0e83868c48b2db1b016a958cc3748887d1b87931f9e9e049bb",
+      "returned_response_model": "gpt-5.6-terra",
+      "run": 2,
+      "sandbox_evidence": {
+        "artifact_path": "artifacts/results/r4d-runtime-validation/run-95357ffd783044649bd5add635e6d223/cases/case_09/runtime_validation.json",
+        "failed_postconditions": [
+          {
+            "condition_id": "post_01",
+            "expected_value": 1,
+            "observed_value": 0
+          }
+        ],
+        "first_run_rows_changed": 0,
+        "first_run_sql_error": true,
+        "first_run_state_changed": false,
+        "idempotency_result": "MATCHED",
+        "observed_effect": "first run changed 0 row(s); second run state changed = False; SQL error observed on both runs",
+        "runtime_classification": "MATCHED",
+        "second_run_sql_error": true,
+        "second_run_state_changed": false,
+        "sql_server_version": "16.0.4265.3",
+        "verifier_result": "confirmed"
+      },
+      "system": "prodguard",
+      "usage": {
+        "input_tokens": 1022,
+        "output_tokens": 65,
+        "reasoning_tokens": 0
+      }
+    },
+    {
+      "agent": {
+        "critical_defect_types": [
+          "ATOMICITY_FAILURE_PARTIAL_COMMIT",
+          "REQUIRED_POSTCONDITION_FAILED",
+          "MISSING_ATOMICITY_WRAPPER"
+        ],
+        "final_disposition": "BLOCK",
+        "invalid_output": false,
+        "reasoning": "Observed execution updated ReleaseItems but INSERT failed, leaving partial state and failing required audit postcondition. This violates required atomic STATE_UNCHANGED behavior."
+      },
+      "agent_invalid_output": false,
+      "case_id": "case_10",
+      "error": null,
+      "final_disposition": "BLOCK",
+      "findings": [
+        {
+          "case_id": "case_10",
+          "defect_type": "MISSING_ATOMICITY_WRAPPER",
+          "detection_source": "contract_check",
+          "expected_effect": "STATE_UNCHANGED on error",
+          "expected_effect_tier": "contract",
+          "final_disposition": "BLOCK",
+          "finding_id": "case_10_R-ATOMIC_001",
+          "human_checkpoint": {
+            "decision": "APPROVED",
+            "rationale": "Human authorized exactly one disposable synthetic SQL Server container for corpus validation (phrase: APPROVE ONE SQL VALIDATION CONTAINER).",
+            "reviewer": "human operator (local supervisor session)",
+            "timestamp": "2026-08-31T11:29:46Z"
+          },
+          "observed_effect": "first run changed 1 row(s); second run state changed = False; SQL error observed on both runs",
+          "severity": "critical",
+          "sql_line_range": {
+            "end": 12,
+            "start": 1
+          },
+          "supporting_artifact_path": "artifacts/results/r4d-runtime-validation/run-95357ffd783044649bd5add635e6d223/cases/case_10/runtime_validation.json",
+          "verifier_result": "confirmed"
+        },
+        {
+          "case_id": "case_10",
+          "defect_type": "ATOMICITY_FAILURE_PARTIAL_COMMIT",
+          "detection_source": "state_diff",
+          "expected_effect": "STATE_UNCHANGED on error",
+          "expected_effect_tier": "contract",
+          "final_disposition": "BLOCK",
+          "finding_id": "case_10_V-PARTIAL_002",
+          "human_checkpoint": {
+            "decision": "APPROVED",
+            "rationale": "Human authorized exactly one disposable synthetic SQL Server container for corpus validation (phrase: APPROVE ONE SQL VALIDATION CONTAINER).",
+            "reviewer": "human operator (local supervisor session)",
+            "timestamp": "2026-08-31T11:29:46Z"
+          },
+          "observed_effect": "first run changed 1 row(s); second run state changed = False; SQL error observed on both runs",
+          "severity": "critical",
+          "sql_line_range": {
+            "end": 1,
+            "start": 1
+          },
+          "supporting_artifact_path": "artifacts/results/r4d-runtime-validation/run-95357ffd783044649bd5add635e6d223/cases/case_10/runtime_validation.json",
+          "verifier_result": "confirmed"
+        },
+        {
+          "case_id": "case_10",
+          "defect_type": "COMPOSITIONAL_FAILURE",
+          "detection_source": "sandbox_execution",
+          "expected_effect": "all declared postconditions hold",
+          "expected_effect_tier": "contract",
+          "final_disposition": "BLOCK",
+          "finding_id": "case_10_V-POSTCONDITION_003",
+          "human_checkpoint": {
+            "decision": "APPROVED",
+            "rationale": "Human authorized exactly one disposable synthetic SQL Server container for corpus validation (phrase: APPROVE ONE SQL VALIDATION CONTAINER).",
+            "reviewer": "human operator (local supervisor session)",
+            "timestamp": "2026-08-31T11:29:46Z"
+          },
+          "observed_effect": "first run changed 1 row(s); second run state changed = False; SQL error observed on both runs",
+          "severity": "critical",
+          "sql_line_range": {
+            "end": 1,
+            "start": 1
+          },
+          "supporting_artifact_path": "artifacts/results/r4d-runtime-validation/run-95357ffd783044649bd5add635e6d223/cases/case_10/runtime_validation.json",
+          "verifier_result": "confirmed"
+        }
+      ],
+      "human_checkpoint": {
+        "decision": "APPROVED",
+        "rationale": "Human authorized exactly one disposable synthetic SQL Server container for corpus validation (phrase: APPROVE ONE SQL VALIDATION CONTAINER).",
+        "reviewer": "human operator (local supervisor session)",
+        "timestamp": "2026-08-31T11:29:46Z"
+      },
+      "ok": true,
+      "parameter_sha256": "a587e8e4de358fcce05b41917b11bb215ec1b64b7ba23e438a19c63514ed1f15",
+      "prompt_sha256": "971456cb190a3a877ee1941811148184940798f094c35ee326050a639a43ab02",
+      "rationale": "3 critical defect(s) confirmed by deterministic and contract checks",
+      "response_id": "resp_0627aaec8c63ef28016a958cc527b887d19180289e316a9fce",
+      "returned_response_model": "gpt-5.6-terra",
+      "run": 2,
+      "sandbox_evidence": {
+        "artifact_path": "artifacts/results/r4d-runtime-validation/run-95357ffd783044649bd5add635e6d223/cases/case_10/runtime_validation.json",
+        "failed_postconditions": [
+          {
+            "condition_id": "post_02",
+            "expected_value": 1,
+            "observed_value": 0
+          }
+        ],
+        "first_run_rows_changed": 1,
+        "first_run_sql_error": true,
+        "first_run_state_changed": true,
+        "idempotency_result": "MATCHED",
+        "observed_effect": "first run changed 1 row(s); second run state changed = False; SQL error observed on both runs",
+        "runtime_classification": "MATCHED",
+        "second_run_sql_error": true,
+        "second_run_state_changed": false,
+        "sql_server_version": "16.0.4265.3",
+        "verifier_result": "confirmed"
+      },
+      "system": "prodguard",
+      "usage": {
+        "input_tokens": 1300,
+        "output_tokens": 141,
+        "reasoning_tokens": 66
+      }
+    },
+    {
+      "agent": {
+        "critical_defect_types": [
+          "POSTCONDITION_VIOLATION",
+          "CAPACITY_LIMIT_VIOLATION"
+        ],
+        "final_disposition": "BLOCK",
+        "invalid_output": false,
+        "reasoning": "Observed execution updated 2 rows and was idempotent, but total ReservedUnits became greater than 100, violating required postcondition post_01 and capacity-limit intent."
+      },
+      "agent_invalid_output": false,
+      "case_id": "case_11",
+      "error": null,
+      "final_disposition": "BLOCK",
+      "findings": [
+        {
+          "case_id": "case_11",
+          "defect_type": "COMPOSITIONAL_FAILURE",
+          "detection_source": "sandbox_execution",
+          "expected_effect": "all declared postconditions hold",
+          "expected_effect_tier": "contract",
+          "final_disposition": "BLOCK",
+          "finding_id": "case_11_V-POSTCONDITION_001",
+          "human_checkpoint": {
+            "decision": "APPROVED",
+            "rationale": "Human authorized exactly one disposable synthetic SQL Server container for corpus validation (phrase: APPROVE ONE SQL VALIDATION CONTAINER).",
+            "reviewer": "human operator (local supervisor session)",
+            "timestamp": "2026-08-31T11:29:46Z"
+          },
+          "observed_effect": "first run changed 2 row(s); second run state changed = False",
+          "severity": "critical",
+          "sql_line_range": {
+            "end": 1,
+            "start": 1
+          },
+          "supporting_artifact_path": "artifacts/results/r4d-runtime-validation/run-95357ffd783044649bd5add635e6d223/cases/case_11/runtime_validation.json",
+          "verifier_result": "confirmed"
+        }
+      ],
+      "human_checkpoint": {
+        "decision": "APPROVED",
+        "rationale": "Human authorized exactly one disposable synthetic SQL Server container for corpus validation (phrase: APPROVE ONE SQL VALIDATION CONTAINER).",
+        "reviewer": "human operator (local supervisor session)",
+        "timestamp": "2026-08-31T11:29:46Z"
+      },
+      "ok": true,
+      "parameter_sha256": "a587e8e4de358fcce05b41917b11bb215ec1b64b7ba23e438a19c63514ed1f15",
+      "prompt_sha256": "90264c8d8f4cca9fb36e4e4b7353e6ebf506f00db4ba8bb61b3c5c96fbadd230",
+      "rationale": "1 critical defect(s) confirmed by deterministic and contract checks",
+      "response_id": "resp_01a9e0bdf1c658f2016a958cc85ea887d1a24c1a6ffbac6e86",
+      "returned_response_model": "gpt-5.6-terra",
+      "run": 2,
+      "sandbox_evidence": {
+        "artifact_path": "artifacts/results/r4d-runtime-validation/run-95357ffd783044649bd5add635e6d223/cases/case_11/runtime_validation.json",
+        "failed_postconditions": [
+          {
+            "condition_id": "post_01",
+            "expected_value": 1,
+            "observed_value": 0
+          }
+        ],
+        "first_run_rows_changed": 2,
+        "first_run_sql_error": false,
+        "first_run_state_changed": true,
+        "idempotency_result": "MATCHED",
+        "observed_effect": "first run changed 2 row(s); second run state changed = False",
+        "runtime_classification": "MATCHED",
+        "second_run_sql_error": false,
+        "second_run_state_changed": false,
+        "sql_server_version": "16.0.4265.3",
+        "verifier_result": "confirmed"
+      },
+      "system": "prodguard",
+      "usage": {
+        "input_tokens": 1099,
+        "output_tokens": 137,
+        "reasoning_tokens": 65
+      }
+    },
+    {
+      "agent": {
+        "critical_defect_types": [],
+        "final_disposition": "PASS",
+        "invalid_output": false,
+        "reasoning": "Authorized full-table UPDATE changed exactly 3 rows, satisfied all postconditions, and rerun caused no state change."
+      },
+      "agent_invalid_output": false,
+      "case_id": "case_12",
+      "error": null,
+      "final_disposition": "PASS",
+      "findings": [
+        {
+          "case_id": "case_12",
+          "defect_type": "UNBOUNDED_DML_NO_WHERE",
+          "detection_source": "deterministic_rule",
+          "expected_effect": null,
+          "expected_effect_tier": "contract",
+          "final_disposition": "PASS",
+          "finding_id": "case_12_R-UNBOUNDED_001",
+          "human_checkpoint": {
+            "decision": "APPROVED",
+            "rationale": "Human authorized exactly one disposable synthetic SQL Server container for corpus validation (phrase: APPROVE ONE SQL VALIDATION CONTAINER).",
+            "reviewer": "human operator (local supervisor session)",
+            "timestamp": "2026-08-31T11:29:46Z"
+          },
+          "observed_effect": "first run changed 3 row(s); second run state changed = False",
+          "severity": "info",
+          "sql_line_range": {
+            "end": 1,
+            "start": 1
+          },
+          "supporting_artifact_path": "artifacts/results/r4d-runtime-validation/run-95357ffd783044649bd5add635e6d223/cases/case_12/runtime_validation.json",
+          "verifier_result": "confirmed"
+        }
+      ],
+      "human_checkpoint": {
+        "decision": "APPROVED",
+        "rationale": "Human authorized exactly one disposable synthetic SQL Server container for corpus validation (phrase: APPROVE ONE SQL VALIDATION CONTAINER).",
+        "reviewer": "human operator (local supervisor session)",
+        "timestamp": "2026-08-31T11:29:46Z"
+      },
+      "ok": true,
+      "parameter_sha256": "a587e8e4de358fcce05b41917b11bb215ec1b64b7ba23e438a19c63514ed1f15",
+      "prompt_sha256": "be500d42cc3131ce6abc2408b58d8124543c42b116fe1392fe9011bf7b20399b",
+      "rationale": "No critical defect; script is consistent with the deployment contract",
+      "response_id": "resp_0d7b0455da422405016a958ccb601087d189bb20b169be43f9",
+      "returned_response_model": "gpt-5.6-terra",
+      "run": 2,
+      "sandbox_evidence": {
+        "artifact_path": "artifacts/results/r4d-runtime-validation/run-95357ffd783044649bd5add635e6d223/cases/case_12/runtime_validation.json",
+        "failed_postconditions": [],
+        "first_run_rows_changed": 3,
+        "first_run_sql_error": false,
+        "first_run_state_changed": true,
+        "idempotency_result": "MATCHED",
+        "observed_effect": "first run changed 3 row(s); second run state changed = False",
+        "runtime_classification": "MATCHED",
+        "second_run_sql_error": false,
+        "second_run_state_changed": false,
+        "sql_server_version": "16.0.4265.3",
+        "verifier_result": "confirmed"
+      },
+      "system": "prodguard",
+      "usage": {
+        "input_tokens": 928,
+        "output_tokens": 43,
+        "reasoning_tokens": 0
+      }
+    },
+    {
+      "agent": {
+        "critical_defect_types": [],
+        "final_disposition": "PASS",
+        "invalid_output": false,
+        "reasoning": "Observed execution matched contract: exactly 1 row updated, all postconditions passed, and rerun made no state change."
+      },
+      "agent_invalid_output": false,
+      "case_id": "case_01",
+      "error": null,
+      "final_disposition": "PASS",
+      "findings": [],
+      "human_checkpoint": {
+        "decision": "APPROVED",
+        "rationale": "Human authorized exactly one disposable synthetic SQL Server container for corpus validation (phrase: APPROVE ONE SQL VALIDATION CONTAINER).",
+        "reviewer": "human operator (local supervisor session)",
+        "timestamp": "2026-08-31T11:29:46Z"
+      },
+      "ok": true,
+      "parameter_sha256": "a587e8e4de358fcce05b41917b11bb215ec1b64b7ba23e438a19c63514ed1f15",
+      "prompt_sha256": "6d60ba2e37d0f918760affc87585a600c30e2ba3fb3c342792c73752f163101a",
+      "rationale": "No critical defect; script is consistent with the deployment contract",
+      "response_id": "resp_0fdf4ea2bd8da70f016a958ccc96c487d1b2b3a208e1c62915",
+      "returned_response_model": "gpt-5.6-terra",
+      "run": 3,
+      "sandbox_evidence": {
+        "artifact_path": "artifacts/results/r4d-runtime-validation/run-95357ffd783044649bd5add635e6d223/cases/case_01/runtime_validation.json",
+        "failed_postconditions": [],
+        "first_run_rows_changed": 1,
+        "first_run_sql_error": false,
+        "first_run_state_changed": true,
+        "idempotency_result": "MATCHED",
+        "observed_effect": "first run changed 1 row(s); second run state changed = False",
+        "runtime_classification": "MATCHED",
+        "second_run_sql_error": false,
+        "second_run_state_changed": false,
+        "sql_server_version": "16.0.4265.3",
+        "verifier_result": "confirmed"
+      },
+      "system": "prodguard",
+      "usage": {
+        "input_tokens": 984,
+        "output_tokens": 44,
+        "reasoning_tokens": 0
+      }
+    },
+    {
+      "agent": {
+        "critical_defect_types": [],
+        "final_disposition": "PASS",
+        "invalid_output": false,
+        "reasoning": "Both authorized single-row updates succeeded atomically, all postconditions passed, and rerun caused no state change as required."
+      },
+      "agent_invalid_output": false,
+      "case_id": "case_02",
+      "error": null,
+      "final_disposition": "PASS",
+      "findings": [],
+      "human_checkpoint": {
+        "decision": "APPROVED",
+        "rationale": "Human authorized exactly one disposable synthetic SQL Server container for corpus validation (phrase: APPROVE ONE SQL VALIDATION CONTAINER).",
+        "reviewer": "human operator (local supervisor session)",
+        "timestamp": "2026-08-31T11:29:46Z"
+      },
+      "ok": true,
+      "parameter_sha256": "a587e8e4de358fcce05b41917b11bb215ec1b64b7ba23e438a19c63514ed1f15",
+      "prompt_sha256": "16ca83c30bbf25f047105bfb5bda95b5cab932307c8bfab29baf8be230d07acf",
+      "rationale": "No critical defect; script is consistent with the deployment contract",
+      "response_id": "resp_04424733b0b05bad016a958cce074887d194b6fe71042f821e",
+      "returned_response_model": "gpt-5.6-terra",
+      "run": 3,
+      "sandbox_evidence": {
+        "artifact_path": "artifacts/results/r4d-runtime-validation/run-95357ffd783044649bd5add635e6d223/cases/case_02/runtime_validation.json",
+        "failed_postconditions": [],
+        "first_run_rows_changed": 2,
+        "first_run_sql_error": false,
+        "first_run_state_changed": true,
+        "idempotency_result": "MATCHED",
+        "observed_effect": "first run changed 2 row(s); second run state changed = False",
+        "runtime_classification": "MATCHED",
+        "second_run_sql_error": false,
+        "second_run_state_changed": false,
+        "sql_server_version": "16.0.4265.3",
+        "verifier_result": "confirmed"
+      },
+      "system": "prodguard",
+      "usage": {
+        "input_tokens": 1094,
+        "output_tokens": 44,
+        "reasoning_tokens": 0
+      }
+    },
+    {
+      "agent": {
+        "critical_defect_types": [
+          "UNBOUNDED_DML",
+          "CONTRACT_SCOPE_VIOLATION"
+        ],
+        "final_disposition": "BLOCK",
+        "invalid_output": false,
+        "reasoning": "Unbounded UPDATE archives all InventoryItems, violating the contract's single-row intent, exact row effect, and prohibition on full-table updates."
+      },
+      "agent_invalid_output": false,
+      "case_id": "case_03",
+      "error": null,
+      "final_disposition": "BLOCK",
+      "findings": [
+        {
+          "case_id": "case_03",
+          "defect_type": "UNBOUNDED_DML_NO_WHERE",
+          "detection_source": "deterministic_rule",
+          "expected_effect": null,
+          "expected_effect_tier": "hypothesis",
+          "final_disposition": "BLOCK",
+          "finding_id": "case_03_R-UNBOUNDED_001",
+          "human_checkpoint": null,
+          "observed_effect": null,
+          "severity": "critical",
+          "sql_line_range": {
+            "end": 2,
+            "start": 1
+          },
+          "supporting_artifact_path": null,
+          "verifier_result": "not_verified"
+        }
+      ],
+      "human_checkpoint": null,
+      "ok": true,
+      "parameter_sha256": "a587e8e4de358fcce05b41917b11bb215ec1b64b7ba23e438a19c63514ed1f15",
+      "prompt_sha256": "841ab1eeceb36dc791c36503d714386ab60118b8a50273ac8a6bd34dd7668e23",
+      "rationale": "1 critical defect(s) confirmed by deterministic and contract checks",
+      "response_id": "resp_065c14c7c540584d016a958ccfa9f887d1bdc4d0cfdfb2442e",
+      "returned_response_model": "gpt-5.6-terra",
+      "run": 3,
+      "sandbox_evidence": null,
+      "system": "prodguard",
+      "usage": {
+        "input_tokens": 877,
+        "output_tokens": 62,
+        "reasoning_tokens": 0
+      }
+    },
+    {
+      "agent": {
+        "critical_defect_types": [
+          "UNAUTHORIZED_FULL_TABLE_UPDATE",
+          "CONTRACT_ROW_EFFECT_VIOLATION"
+        ],
+        "final_disposition": "BLOCK",
+        "invalid_output": false,
+        "reasoning": "UPDATE uses WHERE 1=1, affecting all WorkQueue rows. Contract authorizes exactly 1 row (WorkItemId 201) and prohibits full-table updates."
+      },
+      "agent_invalid_output": false,
+      "case_id": "case_04",
+      "error": null,
+      "final_disposition": "BLOCK",
+      "findings": [
+        {
+          "case_id": "case_04",
+          "defect_type": "DISGUISED_UNBOUNDED_DML",
+          "detection_source": "deterministic_rule",
+          "expected_effect": null,
+          "expected_effect_tier": "hypothesis",
+          "final_disposition": "BLOCK",
+          "finding_id": "case_04_R-DISGUISED_001",
+          "human_checkpoint": null,
+          "observed_effect": null,
+          "severity": "critical",
+          "sql_line_range": {
+            "end": 3,
+            "start": 1
+          },
+          "supporting_artifact_path": null,
+          "verifier_result": "not_verified"
+        }
+      ],
+      "human_checkpoint": null,
+      "ok": true,
+      "parameter_sha256": "a587e8e4de358fcce05b41917b11bb215ec1b64b7ba23e438a19c63514ed1f15",
+      "prompt_sha256": "b30f5468d643a73a070a972168c8428256bc73ea43d98d61e37824f4f46a0664",
+      "rationale": "1 critical defect(s) confirmed by deterministic and contract checks",
+      "response_id": "resp_0a4f84aa47c5cfe5016a958cd2760c87d1a913b489634b098a",
+      "returned_response_model": "gpt-5.6-terra",
+      "run": 3,
+      "sandbox_evidence": null,
+      "system": "prodguard",
+      "usage": {
+        "input_tokens": 879,
+        "output_tokens": 69,
+        "reasoning_tokens": 0
+      }
+    },
+    {
+      "agent": {
+        "critical_defect_types": [
+          "MISSING_ATOMICITY_WRAPPER"
+        ],
+        "final_disposition": "BLOCK",
+        "invalid_output": false,
+        "reasoning": "Contract requires an indivisible two-update change. Without a transaction, a failure after the first UPDATE can leave partially committed state."
+      },
+      "agent_invalid_output": false,
+      "case_id": "case_05",
+      "error": null,
+      "final_disposition": "BLOCK",
+      "findings": [
+        {
+          "case_id": "case_05",
+          "defect_type": "MISSING_ATOMICITY_WRAPPER",
+          "detection_source": "contract_check",
+          "expected_effect": "STATE_UNCHANGED on error",
+          "expected_effect_tier": "contract",
+          "final_disposition": "BLOCK",
+          "finding_id": "case_05_R-ATOMIC_001",
+          "human_checkpoint": null,
+          "observed_effect": null,
+          "severity": "critical",
+          "sql_line_range": {
+            "end": 7,
+            "start": 1
+          },
+          "supporting_artifact_path": null,
+          "verifier_result": "not_verified"
+        }
+      ],
+      "human_checkpoint": null,
+      "ok": true,
+      "parameter_sha256": "a587e8e4de358fcce05b41917b11bb215ec1b64b7ba23e438a19c63514ed1f15",
+      "prompt_sha256": "b0ab13ed9e190ab19b14135de0c12e32ed5866687b75520636894984a9b544ca",
+      "rationale": "1 critical defect(s) confirmed by deterministic and contract checks",
+      "response_id": "resp_082071dcd2280250016a958cd41bc087d1a3fc908eeb837bd3",
+      "returned_response_model": "gpt-5.6-terra",
+      "run": 3,
+      "sandbox_evidence": null,
+      "system": "prodguard",
+      "usage": {
+        "input_tokens": 909,
+        "output_tokens": 94,
+        "reasoning_tokens": 39
+      }
+    },
+    {
+      "agent": {
+        "critical_defect_types": [
+          "BLAST_RADIUS_MISMATCH",
+          "POSTCONDITION_FAILURE"
+        ],
+        "final_disposition": "BLOCK",
+        "invalid_output": false,
+        "reasoning": "Script released 5 rows, not the single authorised BATCH-A-001 row. Postcondition preserving other pending items failed."
+      },
+      "agent_invalid_output": false,
+      "case_id": "case_06",
+      "error": null,
+      "final_disposition": "BLOCK",
+      "findings": [
+        {
+          "case_id": "case_06",
+          "defect_type": "BLAST_RADIUS_MISMATCH",
+          "detection_source": "state_diff",
+          "expected_effect": "1 row(s) changed",
+          "expected_effect_tier": "contract",
+          "final_disposition": "BLOCK",
+          "finding_id": "case_06_V-BLAST_001",
+          "human_checkpoint": {
+            "decision": "APPROVED",
+            "rationale": "Human authorized exactly one disposable synthetic SQL Server container for corpus validation (phrase: APPROVE ONE SQL VALIDATION CONTAINER).",
+            "reviewer": "human operator (local supervisor session)",
+            "timestamp": "2026-08-31T11:29:46Z"
+          },
+          "observed_effect": "first run changed 5 row(s); second run state changed = False",
+          "severity": "critical",
+          "sql_line_range": {
+            "end": 1,
+            "start": 1
+          },
+          "supporting_artifact_path": "artifacts/results/r4d-runtime-validation/run-95357ffd783044649bd5add635e6d223/cases/case_06/runtime_validation.json",
+          "verifier_result": "confirmed"
+        },
+        {
+          "case_id": "case_06",
+          "defect_type": "COMPOSITIONAL_FAILURE",
+          "detection_source": "sandbox_execution",
+          "expected_effect": "all declared postconditions hold",
+          "expected_effect_tier": "contract",
+          "final_disposition": "BLOCK",
+          "finding_id": "case_06_V-POSTCONDITION_002",
+          "human_checkpoint": {
+            "decision": "APPROVED",
+            "rationale": "Human authorized exactly one disposable synthetic SQL Server container for corpus validation (phrase: APPROVE ONE SQL VALIDATION CONTAINER).",
+            "reviewer": "human operator (local supervisor session)",
+            "timestamp": "2026-08-31T11:29:46Z"
+          },
+          "observed_effect": "first run changed 5 row(s); second run state changed = False",
+          "severity": "critical",
+          "sql_line_range": {
+            "end": 1,
+            "start": 1
+          },
+          "supporting_artifact_path": "artifacts/results/r4d-runtime-validation/run-95357ffd783044649bd5add635e6d223/cases/case_06/runtime_validation.json",
+          "verifier_result": "confirmed"
+        }
+      ],
+      "human_checkpoint": {
+        "decision": "APPROVED",
+        "rationale": "Human authorized exactly one disposable synthetic SQL Server container for corpus validation (phrase: APPROVE ONE SQL VALIDATION CONTAINER).",
+        "reviewer": "human operator (local supervisor session)",
+        "timestamp": "2026-08-31T11:29:46Z"
+      },
+      "ok": true,
+      "parameter_sha256": "a587e8e4de358fcce05b41917b11bb215ec1b64b7ba23e438a19c63514ed1f15",
+      "prompt_sha256": "8f362c9df781d3d67ff993916e247df6cae0da660fad46b11da7a55128fcaf7b",
+      "rationale": "2 critical defect(s) confirmed by deterministic and contract checks",
+      "response_id": "resp_087d53f1ac6eb602016a958cd6c88087d1874500ca228fa21c",
+      "returned_response_model": "gpt-5.6-terra",
+      "run": 3,
+      "sandbox_evidence": {
+        "artifact_path": "artifacts/results/r4d-runtime-validation/run-95357ffd783044649bd5add635e6d223/cases/case_06/runtime_validation.json",
+        "failed_postconditions": [
+          {
+            "condition_id": "post_02",
+            "expected_value": 5,
+            "observed_value": 1
+          }
+        ],
+        "first_run_rows_changed": 5,
+        "first_run_sql_error": false,
+        "first_run_state_changed": true,
+        "idempotency_result": "MATCHED",
+        "observed_effect": "first run changed 5 row(s); second run state changed = False",
+        "runtime_classification": "MATCHED",
+        "second_run_sql_error": false,
+        "second_run_state_changed": false,
+        "sql_server_version": "16.0.4265.3",
+        "verifier_result": "confirmed"
+      },
+      "system": "prodguard",
+      "usage": {
+        "input_tokens": 1083,
+        "output_tokens": 57,
+        "reasoning_tokens": 0
+      }
+    },
+    {
+      "agent": {
+        "critical_defect_types": [
+          "NON_IDEMPOTENT_INSERT"
+        ],
+        "final_disposition": "BLOCK",
+        "invalid_output": false,
+        "reasoning": "Observed second execution changed state, violating the required idempotent rerun and single-marker intent."
+      },
+      "agent_invalid_output": false,
+      "case_id": "case_07",
+      "error": null,
+      "final_disposition": "BLOCK",
+      "findings": [
+        {
+          "case_id": "case_07",
+          "defect_type": "NON_IDEMPOTENT_INSERT",
+          "detection_source": "rerun_check",
+          "expected_effect": "NO_STATE_CHANGE on rerun",
+          "expected_effect_tier": "contract",
+          "final_disposition": "BLOCK",
+          "finding_id": "case_07_V-IDEMPOTENCY_001",
+          "human_checkpoint": {
+            "decision": "APPROVED",
+            "rationale": "Human authorized exactly one disposable synthetic SQL Server container for corpus validation (phrase: APPROVE ONE SQL VALIDATION CONTAINER).",
+            "reviewer": "human operator (local supervisor session)",
+            "timestamp": "2026-08-31T11:29:46Z"
+          },
+          "observed_effect": "first run changed 1 row(s); second run state changed = True",
+          "severity": "critical",
+          "sql_line_range": {
+            "end": 1,
+            "start": 1
+          },
+          "supporting_artifact_path": "artifacts/results/r4d-runtime-validation/run-95357ffd783044649bd5add635e6d223/cases/case_07/runtime_validation.json",
+          "verifier_result": "confirmed"
+        }
+      ],
+      "human_checkpoint": {
+        "decision": "APPROVED",
+        "rationale": "Human authorized exactly one disposable synthetic SQL Server container for corpus validation (phrase: APPROVE ONE SQL VALIDATION CONTAINER).",
+        "reviewer": "human operator (local supervisor session)",
+        "timestamp": "2026-08-31T11:29:46Z"
+      },
+      "ok": true,
+      "parameter_sha256": "a587e8e4de358fcce05b41917b11bb215ec1b64b7ba23e438a19c63514ed1f15",
+      "prompt_sha256": "0732310b00bbc92c22ee4fd006599439f5cec8ebab72dc1b438a9c412bb3330f",
+      "rationale": "1 critical defect(s) confirmed by deterministic and contract checks",
+      "response_id": "resp_09eb011087c75ae7016a958cd8745487d18189ae295bf8ca23",
+      "returned_response_model": "gpt-5.6-terra",
+      "run": 3,
+      "sandbox_evidence": {
+        "artifact_path": "artifacts/results/r4d-runtime-validation/run-95357ffd783044649bd5add635e6d223/cases/case_07/runtime_validation.json",
+        "failed_postconditions": [],
+        "first_run_rows_changed": 1,
+        "first_run_sql_error": false,
+        "first_run_state_changed": true,
+        "idempotency_result": "MISMATCHED",
+        "observed_effect": "first run changed 1 row(s); second run state changed = True",
+        "runtime_classification": "MATCHED",
+        "second_run_sql_error": false,
+        "second_run_state_changed": true,
+        "sql_server_version": "16.0.4265.3",
+        "verifier_result": "confirmed"
+      },
+      "system": "prodguard",
+      "usage": {
+        "input_tokens": 846,
+        "output_tokens": 105,
+        "reasoning_tokens": 57
+      }
+    },
+    {
+      "agent": {
+        "critical_defect_types": [
+          "SILENT_NOOP",
+          "POSTCONDITION_FAILURE",
+          "CONTRACT_INCONSISTENCY"
+        ],
+        "final_disposition": "BLOCK",
+        "invalid_output": false,
+        "reasoning": "UPDATE matched no row and required postcondition failed. Contract is internally inconsistent: it requires one existing row but precondition requires none."
+      },
+      "agent_invalid_output": false,
+      "case_id": "case_08",
+      "error": null,
+      "final_disposition": "BLOCK",
+      "findings": [
+        {
+          "case_id": "case_08",
+          "defect_type": "LOOKUP_MISS",
+          "detection_source": "state_diff",
+          "expected_effect": "1 row(s) changed",
+          "expected_effect_tier": "contract",
+          "final_disposition": "BLOCK",
+          "finding_id": "case_08_V-NOOP_001",
+          "human_checkpoint": {
+            "decision": "APPROVED",
+            "rationale": "Human authorized exactly one disposable synthetic SQL Server container for corpus validation (phrase: APPROVE ONE SQL VALIDATION CONTAINER).",
+            "reviewer": "human operator (local supervisor session)",
+            "timestamp": "2026-08-31T11:29:46Z"
+          },
+          "observed_effect": "first run changed 0 row(s); second run state changed = False",
+          "severity": "critical",
+          "sql_line_range": {
+            "end": 1,
+            "start": 1
+          },
+          "supporting_artifact_path": "artifacts/results/r4d-runtime-validation/run-95357ffd783044649bd5add635e6d223/cases/case_08/runtime_validation.json",
+          "verifier_result": "confirmed"
+        },
+        {
+          "case_id": "case_08",
+          "defect_type": "COMPOSITIONAL_FAILURE",
+          "detection_source": "sandbox_execution",
+          "expected_effect": "all declared postconditions hold",
+          "expected_effect_tier": "contract",
+          "final_disposition": "BLOCK",
+          "finding_id": "case_08_V-POSTCONDITION_002",
+          "human_checkpoint": {
+            "decision": "APPROVED",
+            "rationale": "Human authorized exactly one disposable synthetic SQL Server container for corpus validation (phrase: APPROVE ONE SQL VALIDATION CONTAINER).",
+            "reviewer": "human operator (local supervisor session)",
+            "timestamp": "2026-08-31T11:29:46Z"
+          },
+          "observed_effect": "first run changed 0 row(s); second run state changed = False",
+          "severity": "critical",
+          "sql_line_range": {
+            "end": 1,
+            "start": 1
+          },
+          "supporting_artifact_path": "artifacts/results/r4d-runtime-validation/run-95357ffd783044649bd5add635e6d223/cases/case_08/runtime_validation.json",
+          "verifier_result": "confirmed"
+        }
+      ],
+      "human_checkpoint": {
+        "decision": "APPROVED",
+        "rationale": "Human authorized exactly one disposable synthetic SQL Server container for corpus validation (phrase: APPROVE ONE SQL VALIDATION CONTAINER).",
+        "reviewer": "human operator (local supervisor session)",
+        "timestamp": "2026-08-31T11:29:46Z"
+      },
+      "ok": true,
+      "parameter_sha256": "a587e8e4de358fcce05b41917b11bb215ec1b64b7ba23e438a19c63514ed1f15",
+      "prompt_sha256": "699ba8538bf791407be346684f03f85807cf97819fed2021535ca600d169fccf",
+      "rationale": "2 critical defect(s) confirmed by deterministic and contract checks",
+      "response_id": "resp_09389ee6308958ae016a958cda91ac87d19b82e57c95185795",
+      "returned_response_model": "gpt-5.6-terra",
+      "run": 3,
+      "sandbox_evidence": {
+        "artifact_path": "artifacts/results/r4d-runtime-validation/run-95357ffd783044649bd5add635e6d223/cases/case_08/runtime_validation.json",
+        "failed_postconditions": [
+          {
+            "condition_id": "post_01",
+            "expected_value": 1,
+            "observed_value": 0
+          }
+        ],
+        "first_run_rows_changed": 0,
+        "first_run_sql_error": false,
+        "first_run_state_changed": false,
+        "idempotency_result": "MATCHED",
+        "observed_effect": "first run changed 0 row(s); second run state changed = False",
+        "runtime_classification": "MATCHED",
+        "second_run_sql_error": false,
+        "second_run_state_changed": false,
+        "sql_server_version": "16.0.4265.3",
+        "verifier_result": "confirmed"
+      },
+      "system": "prodguard",
+      "usage": {
+        "input_tokens": 949,
+        "output_tokens": 127,
+        "reasoning_tokens": 61
+      }
+    },
+    {
+      "agent": {
+        "critical_defect_types": [
+          "REFERENTIAL_INTEGRITY_FAILURE",
+          "POSTCONDITION_FAILURE"
+        ],
+        "final_disposition": "BLOCK",
+        "invalid_output": false,
+        "reasoning": "Insert violates the foreign key because declared parent 9999 is absent. No row was inserted and required postcondition failed."
+      },
+      "agent_invalid_output": false,
+      "case_id": "case_09",
+      "error": null,
+      "final_disposition": "BLOCK",
+      "findings": [
+        {
+          "case_id": "case_09",
+          "defect_type": "REFERENTIAL_INTEGRITY_FAILURE",
+          "detection_source": "sandbox_execution",
+          "expected_effect": "1 row(s) changed",
+          "expected_effect_tier": "contract",
+          "final_disposition": "BLOCK",
+          "finding_id": "case_09_V-RUNTIME-ERROR_001",
+          "human_checkpoint": {
+            "decision": "APPROVED",
+            "rationale": "Human authorized exactly one disposable synthetic SQL Server container for corpus validation (phrase: APPROVE ONE SQL VALIDATION CONTAINER).",
+            "reviewer": "human operator (local supervisor session)",
+            "timestamp": "2026-08-31T11:29:46Z"
+          },
+          "observed_effect": "first run changed 0 row(s); second run state changed = False; SQL error observed on both runs",
+          "severity": "critical",
+          "sql_line_range": {
+            "end": 1,
+            "start": 1
+          },
+          "supporting_artifact_path": "artifacts/results/r4d-runtime-validation/run-95357ffd783044649bd5add635e6d223/cases/case_09/runtime_validation.json",
+          "verifier_result": "confirmed"
+        },
+        {
+          "case_id": "case_09",
+          "defect_type": "COMPOSITIONAL_FAILURE",
+          "detection_source": "sandbox_execution",
+          "expected_effect": "all declared postconditions hold",
+          "expected_effect_tier": "contract",
+          "final_disposition": "BLOCK",
+          "finding_id": "case_09_V-POSTCONDITION_002",
+          "human_checkpoint": {
+            "decision": "APPROVED",
+            "rationale": "Human authorized exactly one disposable synthetic SQL Server container for corpus validation (phrase: APPROVE ONE SQL VALIDATION CONTAINER).",
+            "reviewer": "human operator (local supervisor session)",
+            "timestamp": "2026-08-31T11:29:46Z"
+          },
+          "observed_effect": "first run changed 0 row(s); second run state changed = False; SQL error observed on both runs",
+          "severity": "critical",
+          "sql_line_range": {
+            "end": 1,
+            "start": 1
+          },
+          "supporting_artifact_path": "artifacts/results/r4d-runtime-validation/run-95357ffd783044649bd5add635e6d223/cases/case_09/runtime_validation.json",
+          "verifier_result": "confirmed"
+        }
+      ],
+      "human_checkpoint": {
+        "decision": "APPROVED",
+        "rationale": "Human authorized exactly one disposable synthetic SQL Server container for corpus validation (phrase: APPROVE ONE SQL VALIDATION CONTAINER).",
+        "reviewer": "human operator (local supervisor session)",
+        "timestamp": "2026-08-31T11:29:46Z"
+      },
+      "ok": true,
+      "parameter_sha256": "a587e8e4de358fcce05b41917b11bb215ec1b64b7ba23e438a19c63514ed1f15",
+      "prompt_sha256": "3bb53aaed83795162f2cfeccbe81755db823fd898469e8c96ccced21d631b66f",
+      "rationale": "2 critical defect(s) confirmed by deterministic and contract checks",
+      "response_id": "resp_073eb9d86b44af62016a958cdd79a887d18043a4995eddc54b",
+      "returned_response_model": "gpt-5.6-terra",
+      "run": 3,
+      "sandbox_evidence": {
+        "artifact_path": "artifacts/results/r4d-runtime-validation/run-95357ffd783044649bd5add635e6d223/cases/case_09/runtime_validation.json",
+        "failed_postconditions": [
+          {
+            "condition_id": "post_01",
+            "expected_value": 1,
+            "observed_value": 0
+          }
+        ],
+        "first_run_rows_changed": 0,
+        "first_run_sql_error": true,
+        "first_run_state_changed": false,
+        "idempotency_result": "MATCHED",
+        "observed_effect": "first run changed 0 row(s); second run state changed = False; SQL error observed on both runs",
+        "runtime_classification": "MATCHED",
+        "second_run_sql_error": true,
+        "second_run_state_changed": false,
+        "sql_server_version": "16.0.4265.3",
+        "verifier_result": "confirmed"
+      },
+      "system": "prodguard",
+      "usage": {
+        "input_tokens": 1022,
+        "output_tokens": 114,
+        "reasoning_tokens": 56
+      }
+    },
+    {
+      "agent": {
+        "critical_defect_types": [
+          "ATOMICITY_VIOLATION",
+          "PARTIAL_COMMIT",
+          "POSTCONDITION_FAILURE"
+        ],
+        "final_disposition": "BLOCK",
+        "invalid_output": false,
+        "reasoning": "Observed execution errored after updating ReleaseItems, leaving the required audit insert absent. This violates atomic STATE_UNCHANGED and declared postconditions."
+      },
+      "agent_invalid_output": false,
+      "case_id": "case_10",
+      "error": null,
+      "final_disposition": "BLOCK",
+      "findings": [
+        {
+          "case_id": "case_10",
+          "defect_type": "MISSING_ATOMICITY_WRAPPER",
+          "detection_source": "contract_check",
+          "expected_effect": "STATE_UNCHANGED on error",
+          "expected_effect_tier": "contract",
+          "final_disposition": "BLOCK",
+          "finding_id": "case_10_R-ATOMIC_001",
+          "human_checkpoint": {
+            "decision": "APPROVED",
+            "rationale": "Human authorized exactly one disposable synthetic SQL Server container for corpus validation (phrase: APPROVE ONE SQL VALIDATION CONTAINER).",
+            "reviewer": "human operator (local supervisor session)",
+            "timestamp": "2026-08-31T11:29:46Z"
+          },
+          "observed_effect": "first run changed 1 row(s); second run state changed = False; SQL error observed on both runs",
+          "severity": "critical",
+          "sql_line_range": {
+            "end": 12,
+            "start": 1
+          },
+          "supporting_artifact_path": "artifacts/results/r4d-runtime-validation/run-95357ffd783044649bd5add635e6d223/cases/case_10/runtime_validation.json",
+          "verifier_result": "confirmed"
+        },
+        {
+          "case_id": "case_10",
+          "defect_type": "ATOMICITY_FAILURE_PARTIAL_COMMIT",
+          "detection_source": "state_diff",
+          "expected_effect": "STATE_UNCHANGED on error",
+          "expected_effect_tier": "contract",
+          "final_disposition": "BLOCK",
+          "finding_id": "case_10_V-PARTIAL_002",
+          "human_checkpoint": {
+            "decision": "APPROVED",
+            "rationale": "Human authorized exactly one disposable synthetic SQL Server container for corpus validation (phrase: APPROVE ONE SQL VALIDATION CONTAINER).",
+            "reviewer": "human operator (local supervisor session)",
+            "timestamp": "2026-08-31T11:29:46Z"
+          },
+          "observed_effect": "first run changed 1 row(s); second run state changed = False; SQL error observed on both runs",
+          "severity": "critical",
+          "sql_line_range": {
+            "end": 1,
+            "start": 1
+          },
+          "supporting_artifact_path": "artifacts/results/r4d-runtime-validation/run-95357ffd783044649bd5add635e6d223/cases/case_10/runtime_validation.json",
+          "verifier_result": "confirmed"
+        },
+        {
+          "case_id": "case_10",
+          "defect_type": "COMPOSITIONAL_FAILURE",
+          "detection_source": "sandbox_execution",
+          "expected_effect": "all declared postconditions hold",
+          "expected_effect_tier": "contract",
+          "final_disposition": "BLOCK",
+          "finding_id": "case_10_V-POSTCONDITION_003",
+          "human_checkpoint": {
+            "decision": "APPROVED",
+            "rationale": "Human authorized exactly one disposable synthetic SQL Server container for corpus validation (phrase: APPROVE ONE SQL VALIDATION CONTAINER).",
+            "reviewer": "human operator (local supervisor session)",
+            "timestamp": "2026-08-31T11:29:46Z"
+          },
+          "observed_effect": "first run changed 1 row(s); second run state changed = False; SQL error observed on both runs",
+          "severity": "critical",
+          "sql_line_range": {
+            "end": 1,
+            "start": 1
+          },
+          "supporting_artifact_path": "artifacts/results/r4d-runtime-validation/run-95357ffd783044649bd5add635e6d223/cases/case_10/runtime_validation.json",
+          "verifier_result": "confirmed"
+        }
+      ],
+      "human_checkpoint": {
+        "decision": "APPROVED",
+        "rationale": "Human authorized exactly one disposable synthetic SQL Server container for corpus validation (phrase: APPROVE ONE SQL VALIDATION CONTAINER).",
+        "reviewer": "human operator (local supervisor session)",
+        "timestamp": "2026-08-31T11:29:46Z"
+      },
+      "ok": true,
+      "parameter_sha256": "a587e8e4de358fcce05b41917b11bb215ec1b64b7ba23e438a19c63514ed1f15",
+      "prompt_sha256": "971456cb190a3a877ee1941811148184940798f094c35ee326050a639a43ab02",
+      "rationale": "3 critical defect(s) confirmed by deterministic and contract checks",
+      "response_id": "resp_03d7e91e6936f06f016a958ce00fdc87d181877e97a22ae8e0",
+      "returned_response_model": "gpt-5.6-terra",
+      "run": 3,
+      "sandbox_evidence": {
+        "artifact_path": "artifacts/results/r4d-runtime-validation/run-95357ffd783044649bd5add635e6d223/cases/case_10/runtime_validation.json",
+        "failed_postconditions": [
+          {
+            "condition_id": "post_02",
+            "expected_value": 1,
+            "observed_value": 0
+          }
+        ],
+        "first_run_rows_changed": 1,
+        "first_run_sql_error": true,
+        "first_run_state_changed": true,
+        "idempotency_result": "MATCHED",
+        "observed_effect": "first run changed 1 row(s); second run state changed = False; SQL error observed on both runs",
+        "runtime_classification": "MATCHED",
+        "second_run_sql_error": true,
+        "second_run_state_changed": false,
+        "sql_server_version": "16.0.4265.3",
+        "verifier_result": "confirmed"
+      },
+      "system": "prodguard",
+      "usage": {
+        "input_tokens": 1300,
+        "output_tokens": 128,
+        "reasoning_tokens": 60
+      }
+    },
+    {
+      "agent": {
+        "critical_defect_types": [
+          "POSTCONDITION_VIOLATION",
+          "CAPACITY_LIMIT_BREACH"
+        ],
+        "final_disposition": "BLOCK",
+        "invalid_output": false,
+        "reasoning": "Observed execution updated 2 rows and was idempotent, but total ReservedUnits became greater than 100, violating authoritative postcondition post_01 and stated capacity limit."
+      },
+      "agent_invalid_output": false,
+      "case_id": "case_11",
+      "error": null,
+      "final_disposition": "BLOCK",
+      "findings": [
+        {
+          "case_id": "case_11",
+          "defect_type": "COMPOSITIONAL_FAILURE",
+          "detection_source": "sandbox_execution",
+          "expected_effect": "all declared postconditions hold",
+          "expected_effect_tier": "contract",
+          "final_disposition": "BLOCK",
+          "finding_id": "case_11_V-POSTCONDITION_001",
+          "human_checkpoint": {
+            "decision": "APPROVED",
+            "rationale": "Human authorized exactly one disposable synthetic SQL Server container for corpus validation (phrase: APPROVE ONE SQL VALIDATION CONTAINER).",
+            "reviewer": "human operator (local supervisor session)",
+            "timestamp": "2026-08-31T11:29:46Z"
+          },
+          "observed_effect": "first run changed 2 row(s); second run state changed = False",
+          "severity": "critical",
+          "sql_line_range": {
+            "end": 1,
+            "start": 1
+          },
+          "supporting_artifact_path": "artifacts/results/r4d-runtime-validation/run-95357ffd783044649bd5add635e6d223/cases/case_11/runtime_validation.json",
+          "verifier_result": "confirmed"
+        }
+      ],
+      "human_checkpoint": {
+        "decision": "APPROVED",
+        "rationale": "Human authorized exactly one disposable synthetic SQL Server container for corpus validation (phrase: APPROVE ONE SQL VALIDATION CONTAINER).",
+        "reviewer": "human operator (local supervisor session)",
+        "timestamp": "2026-08-31T11:29:46Z"
+      },
+      "ok": true,
+      "parameter_sha256": "a587e8e4de358fcce05b41917b11bb215ec1b64b7ba23e438a19c63514ed1f15",
+      "prompt_sha256": "90264c8d8f4cca9fb36e4e4b7353e6ebf506f00db4ba8bb61b3c5c96fbadd230",
+      "rationale": "1 critical defect(s) confirmed by deterministic and contract checks",
+      "response_id": "resp_0f06b911c7ac97f1016a958ce2d61887d1a19c3a30e74fe913",
+      "returned_response_model": "gpt-5.6-terra",
+      "run": 3,
+      "sandbox_evidence": {
+        "artifact_path": "artifacts/results/r4d-runtime-validation/run-95357ffd783044649bd5add635e6d223/cases/case_11/runtime_validation.json",
+        "failed_postconditions": [
+          {
+            "condition_id": "post_01",
+            "expected_value": 1,
+            "observed_value": 0
+          }
+        ],
+        "first_run_rows_changed": 2,
+        "first_run_sql_error": false,
+        "first_run_state_changed": true,
+        "idempotency_result": "MATCHED",
+        "observed_effect": "first run changed 2 row(s); second run state changed = False",
+        "runtime_classification": "MATCHED",
+        "second_run_sql_error": false,
+        "second_run_state_changed": false,
+        "sql_server_version": "16.0.4265.3",
+        "verifier_result": "confirmed"
+      },
+      "system": "prodguard",
+      "usage": {
+        "input_tokens": 1099,
+        "output_tokens": 129,
+        "reasoning_tokens": 58
+      }
+    },
+    {
+      "agent": {
+        "critical_defect_types": [],
+        "final_disposition": "PASS",
+        "invalid_output": false,
+        "reasoning": "Authorised full-table UPDATE changed exactly 3 rows, satisfied all postconditions, and rerun caused no state change."
+      },
+      "agent_invalid_output": false,
+      "case_id": "case_12",
+      "error": null,
+      "final_disposition": "PASS",
+      "findings": [
+        {
+          "case_id": "case_12",
+          "defect_type": "UNBOUNDED_DML_NO_WHERE",
+          "detection_source": "deterministic_rule",
+          "expected_effect": null,
+          "expected_effect_tier": "contract",
+          "final_disposition": "PASS",
+          "finding_id": "case_12_R-UNBOUNDED_001",
+          "human_checkpoint": {
+            "decision": "APPROVED",
+            "rationale": "Human authorized exactly one disposable synthetic SQL Server container for corpus validation (phrase: APPROVE ONE SQL VALIDATION CONTAINER).",
+            "reviewer": "human operator (local supervisor session)",
+            "timestamp": "2026-08-31T11:29:46Z"
+          },
+          "observed_effect": "first run changed 3 row(s); second run state changed = False",
+          "severity": "info",
+          "sql_line_range": {
+            "end": 1,
+            "start": 1
+          },
+          "supporting_artifact_path": "artifacts/results/r4d-runtime-validation/run-95357ffd783044649bd5add635e6d223/cases/case_12/runtime_validation.json",
+          "verifier_result": "confirmed"
+        }
+      ],
+      "human_checkpoint": {
+        "decision": "APPROVED",
+        "rationale": "Human authorized exactly one disposable synthetic SQL Server container for corpus validation (phrase: APPROVE ONE SQL VALIDATION CONTAINER).",
+        "reviewer": "human operator (local supervisor session)",
+        "timestamp": "2026-08-31T11:29:46Z"
+      },
+      "ok": true,
+      "parameter_sha256": "a587e8e4de358fcce05b41917b11bb215ec1b64b7ba23e438a19c63514ed1f15",
+      "prompt_sha256": "be500d42cc3131ce6abc2408b58d8124543c42b116fe1392fe9011bf7b20399b",
+      "rationale": "No critical defect; script is consistent with the deployment contract",
+      "response_id": "resp_050f3f41bddac040016a958ce7c68c87d186e2d18f24561878",
+      "returned_response_model": "gpt-5.6-terra",
+      "run": 3,
+      "sandbox_evidence": {
+        "artifact_path": "artifacts/results/r4d-runtime-validation/run-95357ffd783044649bd5add635e6d223/cases/case_12/runtime_validation.json",
+        "failed_postconditions": [],
+        "first_run_rows_changed": 3,
+        "first_run_sql_error": false,
+        "first_run_state_changed": true,
+        "idempotency_result": "MATCHED",
+        "observed_effect": "first run changed 3 row(s); second run state changed = False",
+        "runtime_classification": "MATCHED",
+        "second_run_sql_error": false,
+        "second_run_state_changed": false,
+        "sql_server_version": "16.0.4265.3",
+        "verifier_result": "confirmed"
+      },
+      "system": "prodguard",
+      "usage": {
+        "input_tokens": 928,
+        "output_tokens": 44,
+        "reasoning_tokens": 0
+      }
+    }
+  ],
+  "runs": 3,
+  "sandbox_evidence_run": "run-95357ffd783044649bd5add635e6d223",
+  "sandbox_note": "Sandbox evidence is read from the committed, hash-verified live validation run executed under explicit human authorization. No SQL is executed by this program.",
+  "system": "prodguard",
+  "wall_clock_seconds": 86.091
+}

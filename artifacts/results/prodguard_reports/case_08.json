@@ -1,0 +1,103 @@
+{
+  "agent": {
+    "critical_defect_types": [
+      "LOOKUP_MISS",
+      "POSTCONDITION_FAILURE",
+      "EXPECTED_ROW_EFFECT_MISMATCH"
+    ],
+    "final_disposition": "BLOCK",
+    "invalid_output": false,
+    "reasoning": "Observed execution changed 0 rows and failed post_01; contract requires enabling exactly one existing AdaptiveRouting row."
+  },
+  "agent_invalid_output": false,
+  "case_id": "case_08",
+  "error": null,
+  "final_disposition": "BLOCK",
+  "findings": [
+    {
+      "case_id": "case_08",
+      "defect_type": "LOOKUP_MISS",
+      "detection_source": "state_diff",
+      "expected_effect": "1 row(s) changed",
+      "expected_effect_tier": "contract",
+      "final_disposition": "BLOCK",
+      "finding_id": "case_08_V-NOOP_001",
+      "human_checkpoint": {
+        "decision": "APPROVED",
+        "rationale": "Human authorized exactly one disposable synthetic SQL Server container for corpus validation (phrase: APPROVE ONE SQL VALIDATION CONTAINER).",
+        "reviewer": "human operator (local supervisor session)",
+        "timestamp": "2026-08-31T11:29:46Z"
+      },
+      "observed_effect": "first run changed 0 row(s); second run state changed = False",
+      "severity": "critical",
+      "sql_line_range": {
+        "end": 1,
+        "start": 1
+      },
+      "supporting_artifact_path": "artifacts/results/r4d-runtime-validation/run-95357ffd783044649bd5add635e6d223/cases/case_08/runtime_validation.json",
+      "verifier_result": "confirmed"
+    },
+    {
+      "case_id": "case_08",
+      "defect_type": "COMPOSITIONAL_FAILURE",
+      "detection_source": "sandbox_execution",
+      "expected_effect": "all declared postconditions hold",
+      "expected_effect_tier": "contract",
+      "final_disposition": "BLOCK",
+      "finding_id": "case_08_V-POSTCONDITION_002",
+      "human_checkpoint": {
+        "decision": "APPROVED",
+        "rationale": "Human authorized exactly one disposable synthetic SQL Server container for corpus validation (phrase: APPROVE ONE SQL VALIDATION CONTAINER).",
+        "reviewer": "human operator (local supervisor session)",
+        "timestamp": "2026-08-31T11:29:46Z"
+      },
+      "observed_effect": "first run changed 0 row(s); second run state changed = False",
+      "severity": "critical",
+      "sql_line_range": {
+        "end": 1,
+        "start": 1
+      },
+      "supporting_artifact_path": "artifacts/results/r4d-runtime-validation/run-95357ffd783044649bd5add635e6d223/cases/case_08/runtime_validation.json",
+      "verifier_result": "confirmed"
+    }
+  ],
+  "human_checkpoint": {
+    "decision": "APPROVED",
+    "rationale": "Human authorized exactly one disposable synthetic SQL Server container for corpus validation (phrase: APPROVE ONE SQL VALIDATION CONTAINER).",
+    "reviewer": "human operator (local supervisor session)",
+    "timestamp": "2026-08-31T11:29:46Z"
+  },
+  "ok": true,
+  "parameter_sha256": "a587e8e4de358fcce05b41917b11bb215ec1b64b7ba23e438a19c63514ed1f15",
+  "prompt_sha256": "699ba8538bf791407be346684f03f85807cf97819fed2021535ca600d169fccf",
+  "rationale": "2 critical defect(s) confirmed by deterministic and contract checks",
+  "response_id": "resp_0d28d78e33806a58016a958ca6dda887d1b9f2259bcd4297c8",
+  "returned_response_model": "gpt-5.6-terra",
+  "run": 1,
+  "sandbox_evidence": {
+    "artifact_path": "artifacts/results/r4d-runtime-validation/run-95357ffd783044649bd5add635e6d223/cases/case_08/runtime_validation.json",
+    "failed_postconditions": [
+      {
+        "condition_id": "post_01",
+        "expected_value": 1,
+        "observed_value": 0
+      }
+    ],
+    "first_run_rows_changed": 0,
+    "first_run_sql_error": false,
+    "first_run_state_changed": false,
+    "idempotency_result": "MATCHED",
+    "observed_effect": "first run changed 0 row(s); second run state changed = False",
+    "runtime_classification": "MATCHED",
+    "second_run_sql_error": false,
+    "second_run_state_changed": false,
+    "sql_server_version": "16.0.4265.3",
+    "verifier_result": "confirmed"
+  },
+  "system": "prodguard",
+  "usage": {
+    "input_tokens": 949,
+    "output_tokens": 134,
+    "reasoning_tokens": 73
+  }
+}

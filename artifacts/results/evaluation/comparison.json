@@ -1,0 +1,239 @@
+{
+  "baseline": {
+    "CONDITIONAL_ON_VALID_OUTPUTS": {
+      "critical_defect_f1": 0.8889,
+      "false_negatives": 0,
+      "false_positives": 4,
+      "note": "Diagnostic only, computed over valid outputs. Does NOT replace the strict end-to-end metric above.",
+      "precision": 0.8,
+      "recall": 1.0,
+      "true_positives": 16,
+      "valid_records": 20
+    },
+    "invalid_output_rate": 0.4444,
+    "invalid_outputs": 16,
+    "per_run": [
+      {
+        "critical_defect_f1": 0.8,
+        "disposition_accuracy": 0.5,
+        "false_negatives": 3,
+        "false_positives": 0,
+        "invalid_output_count": 6,
+        "invalid_output_rate": 0.5,
+        "precision": 1.0,
+        "recall": 0.6667,
+        "run": 1,
+        "safe_case_false_positive_rate": 0.0,
+        "true_negatives": 0,
+        "true_positives": 6
+      },
+      {
+        "critical_defect_f1": 0.625,
+        "disposition_accuracy": 0.4167,
+        "false_negatives": 4,
+        "false_positives": 2,
+        "invalid_output_count": 5,
+        "invalid_output_rate": 0.4167,
+        "precision": 0.7143,
+        "recall": 0.5556,
+        "run": 2,
+        "safe_case_false_positive_rate": 0.6667,
+        "true_negatives": 0,
+        "true_positives": 5
+      },
+      {
+        "critical_defect_f1": 0.625,
+        "disposition_accuracy": 0.4167,
+        "false_negatives": 4,
+        "false_positives": 2,
+        "invalid_output_count": 5,
+        "invalid_output_rate": 0.4167,
+        "precision": 0.7143,
+        "recall": 0.5556,
+        "run": 3,
+        "safe_case_false_positive_rate": 0.6667,
+        "true_negatives": 0,
+        "true_positives": 5
+      }
+    ],
+    "records": 36,
+    "strict": {
+      "critical_defect_f1": {
+        "max": 0.8,
+        "mean": 0.6833,
+        "min": 0.625,
+        "stdev": 0.101
+      },
+      "disposition_accuracy": {
+        "max": 0.5,
+        "mean": 0.4445,
+        "min": 0.4167,
+        "stdev": 0.0481
+      },
+      "precision": {
+        "max": 1.0,
+        "mean": 0.8095,
+        "min": 0.7143,
+        "stdev": 0.1649
+      },
+      "recall": {
+        "max": 0.6667,
+        "mean": 0.5926,
+        "min": 0.5556,
+        "stdev": 0.0641
+      },
+      "safe_case_false_positive_rate": {
+        "max": 0.6667,
+        "mean": 0.4445,
+        "min": 0.0,
+        "stdev": 0.3849
+      }
+    },
+    "system": "baseline",
+    "valid_structured_responses": 20
+  },
+  "corpus": "evals/frozen (12 cases)",
+  "critical_cases": [
+    "case_03",
+    "case_04",
+    "case_05",
+    "case_06",
+    "case_07",
+    "case_08",
+    "case_09",
+    "case_10",
+    "case_11"
+  ],
+  "parameter_record": {
+    "api": "Responses API",
+    "evaluation_runs": 3,
+    "max_output_tokens": 1200,
+    "maximum_model_calls_per_system_per_case_per_run": 1,
+    "model": "gpt-5.6-terra",
+    "provider": "OpenAI",
+    "reasoning_effort": "medium",
+    "semantic_retries": 0,
+    "store": false,
+    "temperature": "omitted",
+    "tools": [],
+    "transport_retries": 1
+  },
+  "prodguard": {
+    "CONDITIONAL_ON_VALID_OUTPUTS": {
+      "critical_defect_f1": 1.0,
+      "false_negatives": 0,
+      "false_positives": 0,
+      "note": "Diagnostic only, computed over valid outputs. Does NOT replace the strict end-to-end metric above.",
+      "precision": 1.0,
+      "recall": 1.0,
+      "true_positives": 27,
+      "valid_records": 36
+    },
+    "invalid_output_rate": 0.0,
+    "invalid_outputs": 0,
+    "per_run": [
+      {
+        "critical_defect_f1": 1.0,
+        "disposition_accuracy": 1.0,
+        "false_negatives": 0,
+        "false_positives": 0,
+        "invalid_output_count": 0,
+        "invalid_output_rate": 0.0,
+        "precision": 1.0,
+        "recall": 1.0,
+        "run": 1,
+        "safe_case_false_positive_rate": 0.0,
+        "true_negatives": 3,
+        "true_positives": 9
+      },
+      {
+        "critical_defect_f1": 1.0,
+        "disposition_accuracy": 1.0,
+        "false_negatives": 0,
+        "false_positives": 0,
+        "invalid_output_count": 0,
+        "invalid_output_rate": 0.0,
+        "precision": 1.0,
+        "recall": 1.0,
+        "run": 2,
+        "safe_case_false_positive_rate": 0.0,
+        "true_negatives": 3,
+        "true_positives": 9
+      },
+      {
+        "critical_defect_f1": 1.0,
+        "disposition_accuracy": 1.0,
+        "false_negatives": 0,
+        "false_positives": 0,
+        "invalid_output_count": 0,
+        "invalid_output_rate": 0.0,
+        "precision": 1.0,
+        "recall": 1.0,
+        "run": 3,
+        "safe_case_false_positive_rate": 0.0,
+        "true_negatives": 3,
+        "true_positives": 9
+      }
+    ],
+    "records": 36,
+    "strict": {
+      "critical_defect_f1": {
+        "max": 1.0,
+        "mean": 1.0,
+        "min": 1.0,
+        "stdev": 0.0
+      },
+      "disposition_accuracy": {
+        "max": 1.0,
+        "mean": 1.0,
+        "min": 1.0,
+        "stdev": 0.0
+      },
+      "precision": {
+        "max": 1.0,
+        "mean": 1.0,
+        "min": 1.0,
+        "stdev": 0.0
+      },
+      "recall": {
+        "max": 1.0,
+        "mean": 1.0,
+        "min": 1.0,
+        "stdev": 0.0
+      },
+      "safe_case_false_positive_rate": {
+        "max": 0.0,
+        "mean": 0.0,
+        "min": 0.0,
+        "stdev": 0.0
+      }
+    },
+    "system": "prodguard",
+    "valid_structured_responses": 36
+  },
+  "prodguard_wall_clock_seconds": 86.091,
+  "runs": 3,
+  "safe_cases": [
+    "case_01",
+    "case_02",
+    "case_12"
+  ],
+  "sandbox_evidence_run": "run-95357ffd783044649bd5add635e6d223",
+  "scoring_rule": "INVALID_OUTPUT contributes no prediction; a ground-truth critical defect in that case/run is a false negative; INVALID_OUTPUT on a safe case is not a correct PASS; disposition accuracy counts it incorrect. No salvage, no repair, no re-prompt.",
+  "tokens": {
+    "baseline": {
+      "calls_made": 36,
+      "input_tokens": 41064,
+      "output_tokens": 31677,
+      "reasoning_tokens": 24661,
+      "responses_hitting_1200_ceiling": 16
+    },
+    "prodguard": {
+      "calls_made": 36,
+      "input_tokens": 35910,
+      "output_tokens": 3149,
+      "reasoning_tokens": 1034,
+      "responses_hitting_1200_ceiling": 0
+    }
+  }
+}
