@@ -1,0 +1,2 @@
+SET NOCOUNT ON;
+SELECT COUNT(*) FROM dbo.ChildItems WHERE ChildItemId = 9001;

@@ -1,0 +1,55 @@
+{
+  "after_snapshot_paths": [
+    "cases/case_07/snapshots/second_post_state-dbo_DeploymentMarkers.json"
+  ],
+  "artifact_type": "STATE_DIFF",
+  "before_snapshot_paths": [
+    "cases/case_07/snapshots/first_post_state-dbo_DeploymentMarkers.json"
+  ],
+  "case_id": "case_07",
+  "created_at_utc": "2026-08-31T11:32:11.328Z",
+  "evidence_complete": true,
+  "evidence_mode": "LIVE_DISPOSABLE_SQLSERVER",
+  "live_sql_server_observation": true,
+  "record_state": "FINAL",
+  "record_type": "STATE_DIFF",
+  "run": "SECOND",
+  "schema_version": "1.1",
+  "snapshot_pairs": [
+    {
+      "after_snapshot_record": "cases/case_07/snapshots/second_post_state-dbo_DeploymentMarkers.json",
+      "after_snapshot_sha256": "b788199f7a87673a5a2ab0c689635138293815f7acd6aa15dccd4a277603b3cd",
+      "before_snapshot_record": "cases/case_07/snapshots/first_post_state-dbo_DeploymentMarkers.json",
+      "before_snapshot_sha256": "e6638bdf098d15e0c53d65412e84b62fae3f49f0108ba43ecf4b36571b45d4c5",
+      "changed": true,
+      "table_name": "dbo.DeploymentMarkers"
+    }
+  ],
+  "state_changed": true,
+  "table_diffs": [
+    {
+      "added": [
+        {
+          "after": {
+            "DeploymentMarkerId": 2,
+            "MarkerCode": "release-marker-alpha",
+            "MarkerValue": "complete"
+          },
+          "key": [
+            2
+          ]
+        }
+      ],
+      "after_sha256": "b788199f7a87673a5a2ab0c689635138293815f7acd6aa15dccd4a277603b3cd",
+      "before_sha256": "e6638bdf098d15e0c53d65412e84b62fae3f49f0108ba43ecf4b36571b45d4c5",
+      "changed_row_count": 1,
+      "removed": [],
+      "stable_key_columns": [
+        "DeploymentMarkerId"
+      ],
+      "table_name": "dbo.DeploymentMarkers",
+      "updated": []
+    }
+  ],
+  "total_changed_rows": 1
+}

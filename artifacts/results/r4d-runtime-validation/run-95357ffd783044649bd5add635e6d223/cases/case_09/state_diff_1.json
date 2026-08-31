@@ -1,0 +1,66 @@
+{
+  "after_snapshot_paths": [
+    "cases/case_09/snapshots/first_post_state-dbo_ChildItems.json",
+    "cases/case_09/snapshots/first_post_state-dbo_ParentItems.json"
+  ],
+  "artifact_type": "STATE_DIFF",
+  "before_snapshot_paths": [
+    "cases/case_09/snapshots/pre_state-dbo_ChildItems.json",
+    "cases/case_09/snapshots/pre_state-dbo_ParentItems.json"
+  ],
+  "case_id": "case_09",
+  "created_at_utc": "2026-08-31T11:33:00.567Z",
+  "evidence_complete": true,
+  "evidence_mode": "LIVE_DISPOSABLE_SQLSERVER",
+  "live_sql_server_observation": true,
+  "record_state": "FINAL",
+  "record_type": "STATE_DIFF",
+  "run": "FIRST",
+  "schema_version": "1.1",
+  "snapshot_pairs": [
+    {
+      "after_snapshot_record": "cases/case_09/snapshots/first_post_state-dbo_ChildItems.json",
+      "after_snapshot_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "before_snapshot_record": "cases/case_09/snapshots/pre_state-dbo_ChildItems.json",
+      "before_snapshot_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "changed": false,
+      "table_name": "dbo.ChildItems"
+    },
+    {
+      "after_snapshot_record": "cases/case_09/snapshots/first_post_state-dbo_ParentItems.json",
+      "after_snapshot_sha256": "fcdb9a910739cc5808986dd735a7041952a71885b0bdb32096a16d0a4f11980c",
+      "before_snapshot_record": "cases/case_09/snapshots/pre_state-dbo_ParentItems.json",
+      "before_snapshot_sha256": "fcdb9a910739cc5808986dd735a7041952a71885b0bdb32096a16d0a4f11980c",
+      "changed": false,
+      "table_name": "dbo.ParentItems"
+    }
+  ],
+  "state_changed": false,
+  "table_diffs": [
+    {
+      "added": [],
+      "after_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "before_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "changed_row_count": 0,
+      "removed": [],
+      "stable_key_columns": [
+        "ChildItemId"
+      ],
+      "table_name": "dbo.ChildItems",
+      "updated": []
+    },
+    {
+      "added": [],
+      "after_sha256": "fcdb9a910739cc5808986dd735a7041952a71885b0bdb32096a16d0a4f11980c",
+      "before_sha256": "fcdb9a910739cc5808986dd735a7041952a71885b0bdb32096a16d0a4f11980c",
+      "changed_row_count": 0,
+      "removed": [],
+      "stable_key_columns": [
+        "ParentItemId"
+      ],
+      "table_name": "dbo.ParentItems",
+      "updated": []
+    }
+  ],
+  "total_changed_rows": 0
+}

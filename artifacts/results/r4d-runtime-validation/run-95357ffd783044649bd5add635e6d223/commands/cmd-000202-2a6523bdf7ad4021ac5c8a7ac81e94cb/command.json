@@ -1,0 +1,47 @@
+{
+  "artifact_type": "COMMAND",
+  "case_id": "case_09",
+  "command_id": "cmd-000202-2a6523bdf7ad4021ac5c8a7ac81e94cb",
+  "credential_redaction_applied": true,
+  "environment_variable_names": [
+    "PATH",
+    "PATHEXT",
+    "SYSTEMROOT",
+    "TEMP",
+    "TMP",
+    "USERPROFILE",
+    "WINDIR"
+  ],
+  "evidence_mode": "LIVE_DISPOSABLE_SQLSERVER",
+  "executable": {
+    "identity": "DOCKER",
+    "path": "docker",
+    "variant": "DOCKER_CLI"
+  },
+  "expected_output_type": "NONE",
+  "live_execution_authorized": true,
+  "logical_operation": "stage-seed",
+  "query_identity": {
+    "applicability": "APPLICABLE",
+    "purpose": "STAGE_SEED",
+    "query_file_path": "evals/draft/fixtures/seeds/case_09.sql",
+    "query_sha256": "17006050e879419e21bc24e6ac15b904743379ccd716e9a0bf9d022a73f2f53e",
+    "query_text": null,
+    "source_kind": "COMMITTED_FILE"
+  },
+  "record_state": "READY_TO_LAUNCH",
+  "sanitized_argv": [
+    "docker",
+    "--context",
+    "desktop-linux",
+    "cp",
+    "<REPOSITORY_ROOT>\\evals\\draft\\fixtures\\seeds\\case_09.sql",
+    "prodguard-r4-sqlserver-2022:/tmp/prodguard-r4/cases/case_09/seed.sql"
+  ],
+  "schema_version": "1.1",
+  "sensitive_values_retained": false,
+  "snapshot_table": null,
+  "started_at": "2026-08-31T11:32:50.482Z",
+  "timeout_ms": 30000,
+  "working_directory": "<REPOSITORY_ROOT>"
+}

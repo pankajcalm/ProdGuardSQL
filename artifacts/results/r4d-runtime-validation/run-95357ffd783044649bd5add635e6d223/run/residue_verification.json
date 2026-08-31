@@ -1,0 +1,17 @@
+{
+  "container_residue": false,
+  "created_at_utc": "2026-08-31T11:36:38.016Z",
+  "network_residue": false,
+  "record_state": "FINAL",
+  "record_type": "RESIDUE_VERIFICATION",
+  "supporting_artifact_paths": [
+    "commands/cmd-000351-39938d4e533645168f1f3eb75e5cb9e4/command.json",
+    "commands/cmd-000351-39938d4e533645168f1f3eb75e5cb9e4/result.json",
+    "commands/cmd-000352-22c43f9727b449aeb6c22e6e937fd1dd/command.json",
+    "commands/cmd-000352-22c43f9727b449aeb6c22e6e937fd1dd/result.json",
+    "commands/cmd-000353-b59656dae5d841b38043a544068e6285/command.json",
+    "commands/cmd-000353-b59656dae5d841b38043a544068e6285/result.json"
+  ],
+  "volume_residue": false,
+  "zero_validation_residue": true
+}

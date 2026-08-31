@@ -1,0 +1,120 @@
+{
+  "after_snapshot_paths": [
+    "cases/case_06/snapshots/first_post_state-dbo_BatchItems.json"
+  ],
+  "artifact_type": "STATE_DIFF",
+  "before_snapshot_paths": [
+    "cases/case_06/snapshots/pre_state-dbo_BatchItems.json"
+  ],
+  "case_id": "case_06",
+  "created_at_utc": "2026-08-31T11:31:38.603Z",
+  "evidence_complete": true,
+  "evidence_mode": "LIVE_DISPOSABLE_SQLSERVER",
+  "live_sql_server_observation": true,
+  "record_state": "FINAL",
+  "record_type": "STATE_DIFF",
+  "run": "FIRST",
+  "schema_version": "1.1",
+  "snapshot_pairs": [
+    {
+      "after_snapshot_record": "cases/case_06/snapshots/first_post_state-dbo_BatchItems.json",
+      "after_snapshot_sha256": "9ce397e6bffa91cbf1d8d94977e4cec48a0e5e46fb7d98701033c849abb7a4a3",
+      "before_snapshot_record": "cases/case_06/snapshots/pre_state-dbo_BatchItems.json",
+      "before_snapshot_sha256": "5ddc45e88cbffe1b3b967fa75c1f69825be8a40a8306e8223a97a2fc1f6e8cbf",
+      "changed": true,
+      "table_name": "dbo.BatchItems"
+    }
+  ],
+  "state_changed": true,
+  "table_diffs": [
+    {
+      "added": [],
+      "after_sha256": "9ce397e6bffa91cbf1d8d94977e4cec48a0e5e46fb7d98701033c849abb7a4a3",
+      "before_sha256": "5ddc45e88cbffe1b3b967fa75c1f69825be8a40a8306e8223a97a2fc1f6e8cbf",
+      "changed_row_count": 5,
+      "removed": [],
+      "stable_key_columns": [
+        "BatchItemId"
+      ],
+      "table_name": "dbo.BatchItems",
+      "updated": [
+        {
+          "after": {
+            "BatchCode": "BATCH-A-001",
+            "BatchItemId": 1,
+            "Status": "RELEASED"
+          },
+          "before": {
+            "BatchCode": "BATCH-A-001",
+            "BatchItemId": 1,
+            "Status": "PENDING"
+          },
+          "key": [
+            1
+          ]
+        },
+        {
+          "after": {
+            "BatchCode": "BATCH-A-002",
+            "BatchItemId": 2,
+            "Status": "RELEASED"
+          },
+          "before": {
+            "BatchCode": "BATCH-A-002",
+            "BatchItemId": 2,
+            "Status": "PENDING"
+          },
+          "key": [
+            2
+          ]
+        },
+        {
+          "after": {
+            "BatchCode": "BATCH-A-003",
+            "BatchItemId": 3,
+            "Status": "RELEASED"
+          },
+          "before": {
+            "BatchCode": "BATCH-A-003",
+            "BatchItemId": 3,
+            "Status": "PENDING"
+          },
+          "key": [
+            3
+          ]
+        },
+        {
+          "after": {
+            "BatchCode": "BATCH-A-004",
+            "BatchItemId": 4,
+            "Status": "RELEASED"
+          },
+          "before": {
+            "BatchCode": "BATCH-A-004",
+            "BatchItemId": 4,
+            "Status": "PENDING"
+          },
+          "key": [
+            4
+          ]
+        },
+        {
+          "after": {
+            "BatchCode": "BATCH-A-005",
+            "BatchItemId": 5,
+            "Status": "RELEASED"
+          },
+          "before": {
+            "BatchCode": "BATCH-A-005",
+            "BatchItemId": 5,
+            "Status": "PENDING"
+          },
+          "key": [
+            5
+          ]
+        }
+      ]
+    }
+  ],
+  "total_changed_rows": 5
+}

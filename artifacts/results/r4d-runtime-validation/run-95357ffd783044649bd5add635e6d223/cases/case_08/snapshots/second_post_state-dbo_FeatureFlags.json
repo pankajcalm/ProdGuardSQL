@@ -1,0 +1,46 @@
+{
+  "artifact_type": "SNAPSHOT_STATE",
+  "canonical_json_sha256": "d53eeb8f47701305fd5a4438ddb88f8c0b2ccdda26f717642823190945043dce",
+  "canonicalization": {
+    "array_order": "SQL_SERVER_ORDER_BY_PRESERVED",
+    "encoding": "UTF-8",
+    "object_key_order": "LEXICOGRAPHIC",
+    "preserve_json_types": true,
+    "separators": [
+      ",",
+      ":"
+    ]
+  },
+  "capture_phase": "SECOND_POST_STATE",
+  "captured_at": "2026-08-31T11:32:33.933Z",
+  "case_id": "case_08",
+  "command_id": "cmd-000190-b78ba4b5a7e14b7bbf5c309997a1f1aa",
+  "evidence_mode": "LIVE_DISPOSABLE_SQLSERVER",
+  "live_sql_server_observation": true,
+  "ordered_columns": [
+    "FeatureFlagId",
+    "FeatureKey",
+    "IsEnabled"
+  ],
+  "query_sha256": "30eb883fbae5a3fe25167795248f04c49198e5ba492473bdda42a3601c024548",
+  "row_count": 2,
+  "rows": [
+    {
+      "FeatureFlagId": 801,
+      "FeatureKey": "BatchScheduling",
+      "IsEnabled": false
+    },
+    {
+      "FeatureFlagId": 802,
+      "FeatureKey": "UsageSummaries",
+      "IsEnabled": true
+    }
+  ],
+  "schema_version": "1.1",
+  "source_stdout_path": "commands/cmd-000190-b78ba4b5a7e14b7bbf5c309997a1f1aa/stdout.txt",
+  "sql_server_version": "16.0.4265.3",
+  "stable_key_columns": [
+    "FeatureFlagId"
+  ],
+  "table_name": "dbo.FeatureFlags"
+}

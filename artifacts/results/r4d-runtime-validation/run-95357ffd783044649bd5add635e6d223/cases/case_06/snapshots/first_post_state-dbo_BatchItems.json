@@ -1,0 +1,66 @@
+{
+  "artifact_type": "SNAPSHOT_STATE",
+  "canonical_json_sha256": "9ce397e6bffa91cbf1d8d94977e4cec48a0e5e46fb7d98701033c849abb7a4a3",
+  "canonicalization": {
+    "array_order": "SQL_SERVER_ORDER_BY_PRESERVED",
+    "encoding": "UTF-8",
+    "object_key_order": "LEXICOGRAPHIC",
+    "preserve_json_types": true,
+    "separators": [
+      ",",
+      ":"
+    ]
+  },
+  "capture_phase": "FIRST_POST_STATE",
+  "captured_at": "2026-08-31T11:31:35.273Z",
+  "case_id": "case_06",
+  "command_id": "cmd-000120-7704d66f9efa41b897d91617522e6e6f",
+  "evidence_mode": "LIVE_DISPOSABLE_SQLSERVER",
+  "live_sql_server_observation": true,
+  "ordered_columns": [
+    "BatchItemId",
+    "BatchCode",
+    "Status"
+  ],
+  "query_sha256": "4308166b008712a105e59cd92492449ff2aa46b2040812672cef7c58f86f028c",
+  "row_count": 6,
+  "rows": [
+    {
+      "BatchCode": "BATCH-A-001",
+      "BatchItemId": 1,
+      "Status": "RELEASED"
+    },
+    {
+      "BatchCode": "BATCH-A-002",
+      "BatchItemId": 2,
+      "Status": "RELEASED"
+    },
+    {
+      "BatchCode": "BATCH-A-003",
+      "BatchItemId": 3,
+      "Status": "RELEASED"
+    },
+    {
+      "BatchCode": "BATCH-A-004",
+      "BatchItemId": 4,
+      "Status": "RELEASED"
+    },
+    {
+      "BatchCode": "BATCH-A-005",
+      "BatchItemId": 5,
+      "Status": "RELEASED"
+    },
+    {
+      "BatchCode": "BATCH-B-001",
+      "BatchItemId": 6,
+      "Status": "PENDING"
+    }
+  ],
+  "schema_version": "1.1",
+  "source_stdout_path": "commands/cmd-000120-7704d66f9efa41b897d91617522e6e6f/stdout.txt",
+  "sql_server_version": "16.0.4265.3",
+  "stable_key_columns": [
+    "BatchItemId"
+  ],
+  "table_name": "dbo.BatchItems"
+}

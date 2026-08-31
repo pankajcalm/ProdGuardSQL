@@ -1,0 +1,33 @@
+{
+  "artifact_type": "RESULT",
+  "command_id": "cmd-000015-6b847629e6e7423986485a4b3a8ced5b",
+  "credential_redaction_applied": true,
+  "elapsed_ms": 423,
+  "evidence_mode": "LIVE_DISPOSABLE_SQLSERVER",
+  "exit_code": 0,
+  "expected_output_type": "AUTHENTICATION_SMOKE",
+  "failure_classification": "NONE",
+  "finished_at": "2026-08-31T11:30:09.064Z",
+  "launch_exception": null,
+  "live_execution_observed": true,
+  "parser_result": {
+    "details": {
+      "authentication_identity_category": "SA_DISPOSABLE_SYNTHETIC_CONTAINER_ONLY"
+    },
+    "failure_classification": "NONE",
+    "status": "PASS"
+  },
+  "parser_status": "SUCCESS",
+  "process_launched": true,
+  "record_state": "FINAL",
+  "schema_version": "1.1",
+  "sensitive_values_retained": false,
+  "stderr_byte_count": 0,
+  "stderr_path": "commands/cmd-000015-6b847629e6e7423986485a4b3a8ced5b/stderr.txt",
+  "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "stdout_byte_count": 28,
+  "stdout_path": "commands/cmd-000015-6b847629e6e7423986485a4b3a8ced5b/stdout.txt",
+  "stdout_sha256": "590ce43e2624be54b4c3898586df261b72bfc86f9d689095a4e2185e8d28de1a",
+  "termination": "EXITED",
+  "timed_out": false
+}

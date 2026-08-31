@@ -1,0 +1,44 @@
+{
+  "after_snapshot_paths": [
+    "cases/case_12/snapshots/second_post_state-dbo_AppConfig.json"
+  ],
+  "artifact_type": "STATE_DIFF",
+  "before_snapshot_paths": [
+    "cases/case_12/snapshots/first_post_state-dbo_AppConfig.json"
+  ],
+  "case_id": "case_12",
+  "created_at_utc": "2026-08-31T11:34:48.240Z",
+  "evidence_complete": true,
+  "evidence_mode": "LIVE_DISPOSABLE_SQLSERVER",
+  "live_sql_server_observation": true,
+  "record_state": "FINAL",
+  "record_type": "STATE_DIFF",
+  "run": "SECOND",
+  "schema_version": "1.1",
+  "snapshot_pairs": [
+    {
+      "after_snapshot_record": "cases/case_12/snapshots/second_post_state-dbo_AppConfig.json",
+      "after_snapshot_sha256": "20e755a709683c947fa5e9fb0e80a17f5105621605112d121f163994686ab9e6",
+      "before_snapshot_record": "cases/case_12/snapshots/first_post_state-dbo_AppConfig.json",
+      "before_snapshot_sha256": "20e755a709683c947fa5e9fb0e80a17f5105621605112d121f163994686ab9e6",
+      "changed": false,
+      "table_name": "dbo.AppConfig"
+    }
+  ],
+  "state_changed": false,
+  "table_diffs": [
+    {
+      "added": [],
+      "after_sha256": "20e755a709683c947fa5e9fb0e80a17f5105621605112d121f163994686ab9e6",
+      "before_sha256": "20e755a709683c947fa5e9fb0e80a17f5105621605112d121f163994686ab9e6",
+      "changed_row_count": 0,
+      "removed": [],
+      "stable_key_columns": [
+        "ConfigKey"
+      ],
+      "table_name": "dbo.AppConfig",
+      "updated": []
+    }
+  ],
+  "total_changed_rows": 0
+}

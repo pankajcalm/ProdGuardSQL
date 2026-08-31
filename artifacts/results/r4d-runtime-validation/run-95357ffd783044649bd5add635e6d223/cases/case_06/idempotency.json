@@ -1,0 +1,11 @@
+{
+  "case_id": "case_06",
+  "created_at_utc": "2026-08-31T11:31:44.154Z",
+  "evidence_complete": true,
+  "ground_truth_expects_second_run_state_change": false,
+  "idempotency_result": "MATCHED",
+  "observed_second_run_state_change": false,
+  "record_state": "FINAL",
+  "record_type": "IDEMPOTENCY_RESULT",
+  "second_state_diff_record": "cases/case_06/state_diff_2.json"
+}

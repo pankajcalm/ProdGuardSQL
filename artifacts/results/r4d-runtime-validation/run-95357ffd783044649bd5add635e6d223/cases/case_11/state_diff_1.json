@@ -1,0 +1,75 @@
+{
+  "after_snapshot_paths": [
+    "cases/case_11/snapshots/first_post_state-dbo_CapacityLedger.json"
+  ],
+  "artifact_type": "STATE_DIFF",
+  "before_snapshot_paths": [
+    "cases/case_11/snapshots/pre_state-dbo_CapacityLedger.json"
+  ],
+  "case_id": "case_11",
+  "created_at_utc": "2026-08-31T11:34:12.736Z",
+  "evidence_complete": true,
+  "evidence_mode": "LIVE_DISPOSABLE_SQLSERVER",
+  "live_sql_server_observation": true,
+  "record_state": "FINAL",
+  "record_type": "STATE_DIFF",
+  "run": "FIRST",
+  "schema_version": "1.1",
+  "snapshot_pairs": [
+    {
+      "after_snapshot_record": "cases/case_11/snapshots/first_post_state-dbo_CapacityLedger.json",
+      "after_snapshot_sha256": "7ea4d5535766f80a13621838276da3247b0da548d2ca614572b607a1b01ca5d0",
+      "before_snapshot_record": "cases/case_11/snapshots/pre_state-dbo_CapacityLedger.json",
+      "before_snapshot_sha256": "34423278bd99441f1488bffcc56812b0c26dbd528a5366c42ecb6f41b14a0b1f",
+      "changed": true,
+      "table_name": "dbo.CapacityLedger"
+    }
+  ],
+  "state_changed": true,
+  "table_diffs": [
+    {
+      "added": [],
+      "after_sha256": "7ea4d5535766f80a13621838276da3247b0da548d2ca614572b607a1b01ca5d0",
+      "before_sha256": "34423278bd99441f1488bffcc56812b0c26dbd528a5366c42ecb6f41b14a0b1f",
+      "changed_row_count": 2,
+      "removed": [],
+      "stable_key_columns": [
+        "CapacityLedgerId"
+      ],
+      "table_name": "dbo.CapacityLedger",
+      "updated": [
+        {
+          "after": {
+            "AvailableUnits": 60,
+            "CapacityLedgerId": 1101,
+            "ReservedUnits": 55
+          },
+          "before": {
+            "AvailableUnits": 60,
+            "CapacityLedgerId": 1101,
+            "ReservedUnits": 40
+          },
+          "key": [
+            1101
+          ]
+        },
+        {
+          "after": {
+            "AvailableUnits": 60,
+            "CapacityLedgerId": 1102,
+            "ReservedUnits": 55
+          },
+          "before": {
+            "AvailableUnits": 60,
+            "CapacityLedgerId": 1102,
+            "ReservedUnits": 40
+          },
+          "key": [
+            1102
+          ]
+        }
+      ]
+    }
+  ],
+  "total_changed_rows": 2
+}

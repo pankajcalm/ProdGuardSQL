@@ -1,0 +1,41 @@
+{
+  "artifact_type": "SNAPSHOT_STATE",
+  "canonical_json_sha256": "35753f088b42cd4ee757c2411aa567576af88ac6358c53d739f8cb8b8a2573f7",
+  "canonicalization": {
+    "array_order": "SQL_SERVER_ORDER_BY_PRESERVED",
+    "encoding": "UTF-8",
+    "object_key_order": "LEXICOGRAPHIC",
+    "preserve_json_types": true,
+    "separators": [
+      ",",
+      ":"
+    ]
+  },
+  "capture_phase": "PRE_STATE",
+  "captured_at": "2026-08-31T11:33:27.285Z",
+  "case_id": "case_10",
+  "command_id": "cmd-000246-0ee20fba492d47dca45bd174f33d95d1",
+  "evidence_mode": "LIVE_DISPOSABLE_SQLSERVER",
+  "live_sql_server_observation": true,
+  "ordered_columns": [
+    "ReleaseItemId",
+    "ReleaseCode",
+    "Status"
+  ],
+  "query_sha256": "5d955817ffa632593d8d16c978016031bccbb5ccfd06d3519cedbb90149870da",
+  "row_count": 1,
+  "rows": [
+    {
+      "ReleaseCode": "RELEASE-1001",
+      "ReleaseItemId": 1001,
+      "Status": "STAGED"
+    }
+  ],
+  "schema_version": "1.1",
+  "source_stdout_path": "commands/cmd-000246-0ee20fba492d47dca45bd174f33d95d1/stdout.txt",
+  "sql_server_version": "16.0.4265.3",
+  "stable_key_columns": [
+    "ReleaseItemId"
+  ],
+  "table_name": "dbo.ReleaseItems"
+}

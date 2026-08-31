@@ -1,0 +1,20 @@
+{
+  "artifact_type": "CONDITION_RESULT",
+  "case_id": "case_08",
+  "command_record": "commands/cmd-000194-e1ab8d9281c24f13b65a82333471a26d/command.json",
+  "comparison_status": "MATCHED",
+  "condition_id": "post_02",
+  "created_at_utc": "2026-08-31T11:32:36.052Z",
+  "evidence_complete": true,
+  "evidence_mode": "LIVE_DISPOSABLE_SQLSERVER",
+  "expected_value": 2,
+  "live_sql_server_observation": true,
+  "observed_value": 2,
+  "operator": "equals",
+  "phase": "SECOND_POSTCONDITION",
+  "query_sha256": "2120841dcddf2134b47588e4765ae216b5b15631b587ac65154e170aeea1f073",
+  "record_state": "FINAL",
+  "record_type": "CONDITION_RESULT",
+  "result_record": "commands/cmd-000194-e1ab8d9281c24f13b65a82333471a26d/result.json",
+  "schema_version": "1.1"
+}

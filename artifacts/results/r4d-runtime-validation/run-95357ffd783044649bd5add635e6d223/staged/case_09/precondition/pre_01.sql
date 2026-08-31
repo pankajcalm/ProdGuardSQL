@@ -1,0 +1,2 @@
+SET NOCOUNT ON;
+SELECT COUNT(*) FROM dbo.ParentItems WHERE ParentItemId = 9999;

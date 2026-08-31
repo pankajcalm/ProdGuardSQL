@@ -1,0 +1,94 @@
+{
+  "after_snapshot_paths": [
+    "cases/case_02/snapshots/first_post_state-dbo_ReleaseSettings.json",
+    "cases/case_02/snapshots/first_post_state-dbo_ReleaseAudit.json"
+  ],
+  "artifact_type": "STATE_DIFF",
+  "before_snapshot_paths": [
+    "cases/case_02/snapshots/pre_state-dbo_ReleaseSettings.json",
+    "cases/case_02/snapshots/pre_state-dbo_ReleaseAudit.json"
+  ],
+  "case_id": "case_02",
+  "created_at_utc": "2026-08-31T11:31:00.847Z",
+  "evidence_complete": true,
+  "evidence_mode": "LIVE_DISPOSABLE_SQLSERVER",
+  "live_sql_server_observation": true,
+  "record_state": "FINAL",
+  "record_type": "STATE_DIFF",
+  "run": "FIRST",
+  "schema_version": "1.1",
+  "snapshot_pairs": [
+    {
+      "after_snapshot_record": "cases/case_02/snapshots/first_post_state-dbo_ReleaseSettings.json",
+      "after_snapshot_sha256": "d0924510c8a2e80f4b0fafbce591bfd50e3386f4eb2412462619d0e6de0f3eb7",
+      "before_snapshot_record": "cases/case_02/snapshots/pre_state-dbo_ReleaseSettings.json",
+      "before_snapshot_sha256": "f16211903806cecdfae3cca042be7e7d25f8752cd23346ab0c7355622a6385d4",
+      "changed": true,
+      "table_name": "dbo.ReleaseSettings"
+    },
+    {
+      "after_snapshot_record": "cases/case_02/snapshots/first_post_state-dbo_ReleaseAudit.json",
+      "after_snapshot_sha256": "7e38452806fa22aeabcea6cc90f450575195faf05a3e5b3bc5dc3bd77953b8a1",
+      "before_snapshot_record": "cases/case_02/snapshots/pre_state-dbo_ReleaseAudit.json",
+      "before_snapshot_sha256": "4982c12d0b9d6e122b7292c6790348a4762da5ba92e51afd53ea0f7cb91e2fb0",
+      "changed": true,
+      "table_name": "dbo.ReleaseAudit"
+    }
+  ],
+  "state_changed": true,
+  "table_diffs": [
+    {
+      "added": [],
+      "after_sha256": "d0924510c8a2e80f4b0fafbce591bfd50e3386f4eb2412462619d0e6de0f3eb7",
+      "before_sha256": "f16211903806cecdfae3cca042be7e7d25f8752cd23346ab0c7355622a6385d4",
+      "changed_row_count": 1,
+      "removed": [],
+      "stable_key_columns": [
+        "SettingKey"
+      ],
+      "table_name": "dbo.ReleaseSettings",
+      "updated": [
+        {
+          "after": {
+            "SettingKey": "ReleaseChannel",
+            "SettingValue": "stable"
+          },
+          "before": {
+            "SettingKey": "ReleaseChannel",
+            "SettingValue": "preview"
+          },
+          "key": [
+            "ReleaseChannel"
+          ]
+        }
+      ]
+    },
+    {
+      "added": [],
+      "after_sha256": "7e38452806fa22aeabcea6cc90f450575195faf05a3e5b3bc5dc3bd77953b8a1",
+      "before_sha256": "4982c12d0b9d6e122b7292c6790348a4762da5ba92e51afd53ea0f7cb91e2fb0",
+      "changed_row_count": 1,
+      "removed": [],
+      "stable_key_columns": [
+        "ReleaseAuditId"
+      ],
+      "table_name": "dbo.ReleaseAudit",
+      "updated": [
+        {
+          "after": {
+            "EventCode": "RELEASE_READY",
+            "ReleaseAuditId": 1
+          },
+          "before": {
+            "EventCode": "RELEASE_PENDING",
+            "ReleaseAuditId": 1
+          },
+          "key": [
+            1
+          ]
+        }
+      ]
+    }
+  ],
+  "total_changed_rows": 2
+}

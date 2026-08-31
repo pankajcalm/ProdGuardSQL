@@ -1,0 +1,47 @@
+{
+  "artifact_type": "SNAPSHOT_STATE",
+  "canonical_json_sha256": "20e755a709683c947fa5e9fb0e80a17f5105621605112d121f163994686ab9e6",
+  "canonicalization": {
+    "array_order": "SQL_SERVER_ORDER_BY_PRESERVED",
+    "encoding": "UTF-8",
+    "object_key_order": "LEXICOGRAPHIC",
+    "preserve_json_types": true,
+    "separators": [
+      ",",
+      ":"
+    ]
+  },
+  "capture_phase": "SECOND_POST_STATE",
+  "captured_at": "2026-08-31T11:34:46.062Z",
+  "case_id": "case_12",
+  "command_id": "cmd-000341-00a8bb41f25d4bb3b4885d66423e3099",
+  "evidence_mode": "LIVE_DISPOSABLE_SQLSERVER",
+  "live_sql_server_observation": true,
+  "ordered_columns": [
+    "ConfigKey",
+    "Environment"
+  ],
+  "query_sha256": "975e8a65258aab9d6751ce33f1371d9abb1ed655dcb511cfe1348ce63287d11e",
+  "row_count": 3,
+  "rows": [
+    {
+      "ConfigKey": "FeatureMode",
+      "Environment": "PROD"
+    },
+    {
+      "ConfigKey": "ReleaseChannel",
+      "Environment": "PROD"
+    },
+    {
+      "ConfigKey": "TelemetryMode",
+      "Environment": "PROD"
+    }
+  ],
+  "schema_version": "1.1",
+  "source_stdout_path": "commands/cmd-000341-00a8bb41f25d4bb3b4885d66423e3099/stdout.txt",
+  "sql_server_version": "16.0.4265.3",
+  "stable_key_columns": [
+    "ConfigKey"
+  ],
+  "table_name": "dbo.AppConfig"
+}

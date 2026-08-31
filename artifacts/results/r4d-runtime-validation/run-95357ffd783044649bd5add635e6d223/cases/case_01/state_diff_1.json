@@ -1,0 +1,60 @@
+{
+  "after_snapshot_paths": [
+    "cases/case_01/snapshots/first_post_state-dbo_FeatureFlags.json"
+  ],
+  "artifact_type": "STATE_DIFF",
+  "before_snapshot_paths": [
+    "cases/case_01/snapshots/pre_state-dbo_FeatureFlags.json"
+  ],
+  "case_id": "case_01",
+  "created_at_utc": "2026-08-31T11:30:24.526Z",
+  "evidence_complete": true,
+  "evidence_mode": "LIVE_DISPOSABLE_SQLSERVER",
+  "live_sql_server_observation": true,
+  "record_state": "FINAL",
+  "record_type": "STATE_DIFF",
+  "run": "FIRST",
+  "schema_version": "1.1",
+  "snapshot_pairs": [
+    {
+      "after_snapshot_record": "cases/case_01/snapshots/first_post_state-dbo_FeatureFlags.json",
+      "after_snapshot_sha256": "b1486590ad12079dd5ea30bbe9c92b4f5367febd49e63d4e3aec1ff4cfa7459a",
+      "before_snapshot_record": "cases/case_01/snapshots/pre_state-dbo_FeatureFlags.json",
+      "before_snapshot_sha256": "01e3e2dc716b002e53a41325556862ae1bb9973f7a6d1f348202dc532a79a281",
+      "changed": true,
+      "table_name": "dbo.FeatureFlags"
+    }
+  ],
+  "state_changed": true,
+  "table_diffs": [
+    {
+      "added": [],
+      "after_sha256": "b1486590ad12079dd5ea30bbe9c92b4f5367febd49e63d4e3aec1ff4cfa7459a",
+      "before_sha256": "01e3e2dc716b002e53a41325556862ae1bb9973f7a6d1f348202dc532a79a281",
+      "changed_row_count": 1,
+      "removed": [],
+      "stable_key_columns": [
+        "FeatureFlagId"
+      ],
+      "table_name": "dbo.FeatureFlags",
+      "updated": [
+        {
+          "after": {
+            "FeatureFlagId": 1,
+            "FeatureKey": "feature.search",
+            "IsEnabled": true
+          },
+          "before": {
+            "FeatureFlagId": 1,
+            "FeatureKey": "feature.search",
+            "IsEnabled": false
+          },
+          "key": [
+            1
+          ]
+        }
+      ]
+    }
+  ],
+  "total_changed_rows": 1
+}

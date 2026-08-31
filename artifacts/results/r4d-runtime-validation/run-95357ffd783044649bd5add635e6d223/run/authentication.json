@@ -1,0 +1,14 @@
+{
+  "artifact_type": "AUTHENTICATION_RESULT",
+  "authentication_identity_category": "SA_DISPOSABLE_SYNTHETIC_CONTAINER_ONLY",
+  "command_record": "commands/cmd-000015-6b847629e6e7423986485a4b3a8ced5b/command.json",
+  "created_at_utc": "2026-08-31T11:30:09.171Z",
+  "evidence_complete": true,
+  "evidence_mode": "LIVE_DISPOSABLE_SQLSERVER",
+  "live_sql_server_observation": true,
+  "password_argument_used": false,
+  "record_state": "FINAL",
+  "record_type": "AUTHENTICATION_RESULT",
+  "result_record": "commands/cmd-000015-6b847629e6e7423986485a4b3a8ced5b/result.json",
+  "schema_version": "1.1"
+}

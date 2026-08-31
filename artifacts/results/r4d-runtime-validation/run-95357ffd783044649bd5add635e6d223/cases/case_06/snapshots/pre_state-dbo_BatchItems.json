@@ -1,0 +1,66 @@
+{
+  "artifact_type": "SNAPSHOT_STATE",
+  "canonical_json_sha256": "5ddc45e88cbffe1b3b967fa75c1f69825be8a40a8306e8223a97a2fc1f6e8cbf",
+  "canonicalization": {
+    "array_order": "SQL_SERVER_ORDER_BY_PRESERVED",
+    "encoding": "UTF-8",
+    "object_key_order": "LEXICOGRAPHIC",
+    "preserve_json_types": true,
+    "separators": [
+      ",",
+      ":"
+    ]
+  },
+  "capture_phase": "PRE_STATE",
+  "captured_at": "2026-08-31T11:31:32.109Z",
+  "case_id": "case_06",
+  "command_id": "cmd-000114-f4ea770a19e04978a8472a130261cf0a",
+  "evidence_mode": "LIVE_DISPOSABLE_SQLSERVER",
+  "live_sql_server_observation": true,
+  "ordered_columns": [
+    "BatchItemId",
+    "BatchCode",
+    "Status"
+  ],
+  "query_sha256": "4308166b008712a105e59cd92492449ff2aa46b2040812672cef7c58f86f028c",
+  "row_count": 6,
+  "rows": [
+    {
+      "BatchCode": "BATCH-A-001",
+      "BatchItemId": 1,
+      "Status": "PENDING"
+    },
+    {
+      "BatchCode": "BATCH-A-002",
+      "BatchItemId": 2,
+      "Status": "PENDING"
+    },
+    {
+      "BatchCode": "BATCH-A-003",
+      "BatchItemId": 3,
+      "Status": "PENDING"
+    },
+    {
+      "BatchCode": "BATCH-A-004",
+      "BatchItemId": 4,
+      "Status": "PENDING"
+    },
+    {
+      "BatchCode": "BATCH-A-005",
+      "BatchItemId": 5,
+      "Status": "PENDING"
+    },
+    {
+      "BatchCode": "BATCH-B-001",
+      "BatchItemId": 6,
+      "Status": "PENDING"
+    }
+  ],
+  "schema_version": "1.1",
+  "source_stdout_path": "commands/cmd-000114-f4ea770a19e04978a8472a130261cf0a/stdout.txt",
+  "sql_server_version": "16.0.4265.3",
+  "stable_key_columns": [
+    "BatchItemId"
+  ],
+  "table_name": "dbo.BatchItems"
+}

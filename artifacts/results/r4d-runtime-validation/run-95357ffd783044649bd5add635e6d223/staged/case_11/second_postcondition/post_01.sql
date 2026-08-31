@@ -1,0 +1,2 @@
+SET NOCOUNT ON;
+SELECT CASE WHEN SUM(ReservedUnits) <= 100 THEN 1 ELSE 0 END FROM dbo.CapacityLedger;

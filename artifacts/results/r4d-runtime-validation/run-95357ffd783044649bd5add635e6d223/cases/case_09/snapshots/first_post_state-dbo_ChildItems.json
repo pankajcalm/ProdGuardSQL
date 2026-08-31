@@ -1,0 +1,35 @@
+{
+  "artifact_type": "SNAPSHOT_STATE",
+  "canonical_json_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+  "canonicalization": {
+    "array_order": "SQL_SERVER_ORDER_BY_PRESERVED",
+    "encoding": "UTF-8",
+    "object_key_order": "LEXICOGRAPHIC",
+    "preserve_json_types": true,
+    "separators": [
+      ",",
+      ":"
+    ]
+  },
+  "capture_phase": "FIRST_POST_STATE",
+  "captured_at": "2026-08-31T11:32:58.492Z",
+  "case_id": "case_09",
+  "command_id": "cmd-000217-0b663b3d3c6a474987bd6855ff2bb717",
+  "evidence_mode": "LIVE_DISPOSABLE_SQLSERVER",
+  "live_sql_server_observation": true,
+  "ordered_columns": [
+    "ChildItemId",
+    "ParentItemId",
+    "ItemCode"
+  ],
+  "query_sha256": "d5d15cf7fda33d168b67e4d01f3ae34abd6e2ef0b4a492fe55b2808d26d9a67e",
+  "row_count": 0,
+  "rows": [],
+  "schema_version": "1.1",
+  "source_stdout_path": "commands/cmd-000217-0b663b3d3c6a474987bd6855ff2bb717/stdout.txt",
+  "sql_server_version": "16.0.4265.3",
+  "stable_key_columns": [
+    "ChildItemId"
+  ],
+  "table_name": "dbo.ChildItems"
+}

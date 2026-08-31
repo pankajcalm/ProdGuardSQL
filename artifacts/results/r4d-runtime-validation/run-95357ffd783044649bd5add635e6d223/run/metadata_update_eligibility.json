@@ -1,0 +1,70 @@
+{
+  "all_nine_runtime_classifications": "MATCHED",
+  "case_runtime_validation_records": [
+    "cases/case_01/runtime_validation.json",
+    "cases/case_02/runtime_validation.json",
+    "cases/case_06/runtime_validation.json",
+    "cases/case_07/runtime_validation.json",
+    "cases/case_08/runtime_validation.json",
+    "cases/case_09/runtime_validation.json",
+    "cases/case_10/runtime_validation.json",
+    "cases/case_11/runtime_validation.json",
+    "cases/case_12/runtime_validation.json"
+  ],
+  "corpus_commit": "c263f227f918fb84a4c30f82b7abde7002548465",
+  "corpus_digest": "1f5ac1add98afca7594daf2feb80a0316d5e18d9755a3ca105afbe611e1ed3e1",
+  "corpus_files_modified": false,
+  "created_at_utc": "2026-08-31T11:36:35.278Z",
+  "draft_execution_validation_remains": "PENDING",
+  "eligibility_status": "ELIGIBLE_FOR_LATER_HUMAN_REVIEWED_SCHEMA_GOVERNED_UPDATE",
+  "matched_case_record_references": [
+    {
+      "case_id": "case_01",
+      "record_path": "cases/case_01/runtime_validation.json",
+      "runtime_classification": "MATCHED"
+    },
+    {
+      "case_id": "case_02",
+      "record_path": "cases/case_02/runtime_validation.json",
+      "runtime_classification": "MATCHED"
+    },
+    {
+      "case_id": "case_06",
+      "record_path": "cases/case_06/runtime_validation.json",
+      "runtime_classification": "MATCHED"
+    },
+    {
+      "case_id": "case_07",
+      "record_path": "cases/case_07/runtime_validation.json",
+      "runtime_classification": "MATCHED"
+    },
+    {
+      "case_id": "case_08",
+      "record_path": "cases/case_08/runtime_validation.json",
+      "runtime_classification": "MATCHED"
+    },
+    {
+      "case_id": "case_09",
+      "record_path": "cases/case_09/runtime_validation.json",
+      "runtime_classification": "MATCHED"
+    },
+    {
+      "case_id": "case_10",
+      "record_path": "cases/case_10/runtime_validation.json",
+      "runtime_classification": "MATCHED"
+    },
+    {
+      "case_id": "case_11",
+      "record_path": "cases/case_11/runtime_validation.json",
+      "runtime_classification": "MATCHED"
+    },
+    {
+      "case_id": "case_12",
+      "record_path": "cases/case_12/runtime_validation.json",
+      "runtime_classification": "MATCHED"
+    }
+  ],
+  "record_state": "FINAL",
+  "record_type": "METADATA_UPDATE_ELIGIBILITY",
+  "schema_governed_draft_mutation": "LATER_HUMAN_REVIEWED_GATE_REQUIRED"
+}

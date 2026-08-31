@@ -1,0 +1,49 @@
+{
+  "artifact_type": "COMMAND",
+  "case_id": null,
+  "command_id": "cmd-000011-b89bd255e1544a85b567749f0f435185",
+  "credential_redaction_applied": true,
+  "environment_variable_names": [
+    "PATH",
+    "PATHEXT",
+    "SYSTEMROOT",
+    "TEMP",
+    "TMP",
+    "USERPROFILE",
+    "WINDIR"
+  ],
+  "evidence_mode": "LIVE_DISPOSABLE_SQLSERVER",
+  "executable": {
+    "identity": "DOCKER",
+    "path": "docker",
+    "variant": "DOCKER_CLI"
+  },
+  "expected_output_type": "NONE",
+  "live_execution_authorized": true,
+  "logical_operation": "container-readiness-poll",
+  "query_identity": {
+    "applicability": "NOT_APPLICABLE",
+    "purpose": "CONTAINER_READINESS_POLL",
+    "query_file_path": null,
+    "query_sha256": null,
+    "query_text": null,
+    "source_kind": "NONE"
+  },
+  "record_state": "READY_TO_LAUNCH",
+  "sanitized_argv": [
+    "docker",
+    "--context",
+    "desktop-linux",
+    "exec",
+    "prodguard-r4-sqlserver-2022",
+    "bash",
+    "-c",
+    "test -f /var/opt/mssql/log/errorlog && grep -Fq 'SQL Server is now ready for client connections' /var/opt/mssql/log/errorlog"
+  ],
+  "schema_version": "1.1",
+  "sensitive_values_retained": false,
+  "snapshot_table": null,
+  "started_at": "2026-08-31T11:30:05.026Z",
+  "timeout_ms": 30000,
+  "working_directory": "<REPOSITORY_ROOT>"
+}

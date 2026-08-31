@@ -1,0 +1,39 @@
+{
+  "artifact_type": "SNAPSHOT_STATE",
+  "canonical_json_sha256": "1641b2578329d211e5946bbc35f46af0dcdd6f55af5d72ef7a9d20b6fc0b5604",
+  "canonicalization": {
+    "array_order": "SQL_SERVER_ORDER_BY_PRESERVED",
+    "encoding": "UTF-8",
+    "object_key_order": "LEXICOGRAPHIC",
+    "preserve_json_types": true,
+    "separators": [
+      ",",
+      ":"
+    ]
+  },
+  "capture_phase": "FIRST_POST_STATE",
+  "captured_at": "2026-08-31T11:33:32.704Z",
+  "case_id": "case_10",
+  "command_id": "cmd-000256-5ad9f214b53b4a8282ad7dd248dea52b",
+  "evidence_mode": "LIVE_DISPOSABLE_SQLSERVER",
+  "live_sql_server_observation": true,
+  "ordered_columns": [
+    "ReleaseAuditId",
+    "EventCode"
+  ],
+  "query_sha256": "f4a92e46027e89402238299732c188f26f8bc9fc59e5fd14867abd6522020e9f",
+  "row_count": 1,
+  "rows": [
+    {
+      "EventCode": "RELEASE_STARTED",
+      "ReleaseAuditId": 1001
+    }
+  ],
+  "schema_version": "1.1",
+  "source_stdout_path": "commands/cmd-000256-5ad9f214b53b4a8282ad7dd248dea52b/stdout.txt",
+  "sql_server_version": "16.0.4265.3",
+  "stable_key_columns": [
+    "ReleaseAuditId"
+  ],
+  "table_name": "dbo.ReleaseAudit"
+}

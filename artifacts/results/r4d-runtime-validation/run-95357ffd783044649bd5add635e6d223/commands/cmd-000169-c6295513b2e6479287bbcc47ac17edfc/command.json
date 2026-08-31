@@ -1,0 +1,47 @@
+{
+  "artifact_type": "COMMAND",
+  "case_id": "case_08",
+  "command_id": "cmd-000169-c6295513b2e6479287bbcc47ac17edfc",
+  "credential_redaction_applied": true,
+  "environment_variable_names": [
+    "PATH",
+    "PATHEXT",
+    "SYSTEMROOT",
+    "TEMP",
+    "TMP",
+    "USERPROFILE",
+    "WINDIR"
+  ],
+  "evidence_mode": "LIVE_DISPOSABLE_SQLSERVER",
+  "executable": {
+    "identity": "DOCKER",
+    "path": "docker",
+    "variant": "DOCKER_CLI"
+  },
+  "expected_output_type": "NONE",
+  "live_execution_authorized": true,
+  "logical_operation": "stage-schema",
+  "query_identity": {
+    "applicability": "APPLICABLE",
+    "purpose": "STAGE_SCHEMA",
+    "query_file_path": "evals/draft/fixtures/schema.sql",
+    "query_sha256": "39ad0751029b827fe5f36d682b5ab1feb8867fc33d070b636239058f7ed6726b",
+    "query_text": null,
+    "source_kind": "COMMITTED_FILE"
+  },
+  "record_state": "READY_TO_LAUNCH",
+  "sanitized_argv": [
+    "docker",
+    "--context",
+    "desktop-linux",
+    "cp",
+    "<REPOSITORY_ROOT>\\evals\\draft\\fixtures\\schema.sql",
+    "prodguard-r4-sqlserver-2022:/tmp/prodguard-r4/cases/case_08/schema.sql"
+  ],
+  "schema_version": "1.1",
+  "sensitive_values_retained": false,
+  "snapshot_table": null,
+  "started_at": "2026-08-31T11:32:22.889Z",
+  "timeout_ms": 30000,
+  "working_directory": "<REPOSITORY_ROOT>"
+}

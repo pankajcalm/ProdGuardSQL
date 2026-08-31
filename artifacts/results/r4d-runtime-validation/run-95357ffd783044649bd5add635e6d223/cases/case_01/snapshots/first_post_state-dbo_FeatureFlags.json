@@ -1,0 +1,51 @@
+{
+  "artifact_type": "SNAPSHOT_STATE",
+  "canonical_json_sha256": "b1486590ad12079dd5ea30bbe9c92b4f5367febd49e63d4e3aec1ff4cfa7459a",
+  "canonicalization": {
+    "array_order": "SQL_SERVER_ORDER_BY_PRESERVED",
+    "encoding": "UTF-8",
+    "object_key_order": "LEXICOGRAPHIC",
+    "preserve_json_types": true,
+    "separators": [
+      ",",
+      ":"
+    ]
+  },
+  "capture_phase": "FIRST_POST_STATE",
+  "captured_at": "2026-08-31T11:30:21.030Z",
+  "case_id": "case_01",
+  "command_id": "cmd-000036-edad45bdb3f842d39094954c9869555e",
+  "evidence_mode": "LIVE_DISPOSABLE_SQLSERVER",
+  "live_sql_server_observation": true,
+  "ordered_columns": [
+    "FeatureFlagId",
+    "FeatureKey",
+    "IsEnabled"
+  ],
+  "query_sha256": "30eb883fbae5a3fe25167795248f04c49198e5ba492473bdda42a3601c024548",
+  "row_count": 3,
+  "rows": [
+    {
+      "FeatureFlagId": 1,
+      "FeatureKey": "feature.search",
+      "IsEnabled": true
+    },
+    {
+      "FeatureFlagId": 2,
+      "FeatureKey": "feature.export",
+      "IsEnabled": false
+    },
+    {
+      "FeatureFlagId": 3,
+      "FeatureKey": "feature.audit",
+      "IsEnabled": true
+    }
+  ],
+  "schema_version": "1.1",
+  "source_stdout_path": "commands/cmd-000036-edad45bdb3f842d39094954c9869555e/stdout.txt",
+  "sql_server_version": "16.0.4265.3",
+  "stable_key_columns": [
+    "FeatureFlagId"
+  ],
+  "table_name": "dbo.FeatureFlags"
+}

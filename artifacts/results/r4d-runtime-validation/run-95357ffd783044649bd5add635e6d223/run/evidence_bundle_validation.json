@@ -1,0 +1,28 @@
+{
+  "case_record_paths": [
+    "cases/case_01/runtime_validation.json",
+    "cases/case_02/runtime_validation.json",
+    "cases/case_06/runtime_validation.json",
+    "cases/case_07/runtime_validation.json",
+    "cases/case_08/runtime_validation.json",
+    "cases/case_09/runtime_validation.json",
+    "cases/case_10/runtime_validation.json",
+    "cases/case_11/runtime_validation.json",
+    "cases/case_12/runtime_validation.json"
+  ],
+  "created_at_utc": "2026-08-31T11:36:35.256Z",
+  "evidence_complete": true,
+  "record_state": "FINAL",
+  "record_type": "RUNTIME_EVIDENCE_BUNDLE_VALIDATION",
+  "runtime_classifications": {
+    "case_01": "MATCHED",
+    "case_02": "MATCHED",
+    "case_06": "MATCHED",
+    "case_07": "MATCHED",
+    "case_08": "MATCHED",
+    "case_09": "MATCHED",
+    "case_10": "MATCHED",
+    "case_11": "MATCHED",
+    "case_12": "MATCHED"
+  }
+}

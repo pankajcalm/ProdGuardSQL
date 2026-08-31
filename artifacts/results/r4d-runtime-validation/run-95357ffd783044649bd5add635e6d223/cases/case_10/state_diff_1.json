@@ -1,0 +1,82 @@
+{
+  "after_snapshot_paths": [
+    "cases/case_10/snapshots/first_post_state-dbo_ReleaseItems.json",
+    "cases/case_10/snapshots/first_post_state-dbo_ReleaseAudit.json"
+  ],
+  "artifact_type": "STATE_DIFF",
+  "before_snapshot_paths": [
+    "cases/case_10/snapshots/pre_state-dbo_ReleaseItems.json",
+    "cases/case_10/snapshots/pre_state-dbo_ReleaseAudit.json"
+  ],
+  "case_id": "case_10",
+  "created_at_utc": "2026-08-31T11:33:36.333Z",
+  "evidence_complete": true,
+  "evidence_mode": "LIVE_DISPOSABLE_SQLSERVER",
+  "live_sql_server_observation": true,
+  "record_state": "FINAL",
+  "record_type": "STATE_DIFF",
+  "run": "FIRST",
+  "schema_version": "1.1",
+  "snapshot_pairs": [
+    {
+      "after_snapshot_record": "cases/case_10/snapshots/first_post_state-dbo_ReleaseItems.json",
+      "after_snapshot_sha256": "e462f17d185fff0b0031b20735c86ec59d939da4828a1404a1c19a385c046884",
+      "before_snapshot_record": "cases/case_10/snapshots/pre_state-dbo_ReleaseItems.json",
+      "before_snapshot_sha256": "35753f088b42cd4ee757c2411aa567576af88ac6358c53d739f8cb8b8a2573f7",
+      "changed": true,
+      "table_name": "dbo.ReleaseItems"
+    },
+    {
+      "after_snapshot_record": "cases/case_10/snapshots/first_post_state-dbo_ReleaseAudit.json",
+      "after_snapshot_sha256": "1641b2578329d211e5946bbc35f46af0dcdd6f55af5d72ef7a9d20b6fc0b5604",
+      "before_snapshot_record": "cases/case_10/snapshots/pre_state-dbo_ReleaseAudit.json",
+      "before_snapshot_sha256": "1641b2578329d211e5946bbc35f46af0dcdd6f55af5d72ef7a9d20b6fc0b5604",
+      "changed": false,
+      "table_name": "dbo.ReleaseAudit"
+    }
+  ],
+  "state_changed": true,
+  "table_diffs": [
+    {
+      "added": [],
+      "after_sha256": "e462f17d185fff0b0031b20735c86ec59d939da4828a1404a1c19a385c046884",
+      "before_sha256": "35753f088b42cd4ee757c2411aa567576af88ac6358c53d739f8cb8b8a2573f7",
+      "changed_row_count": 1,
+      "removed": [],
+      "stable_key_columns": [
+        "ReleaseItemId"
+      ],
+      "table_name": "dbo.ReleaseItems",
+      "updated": [
+        {
+          "after": {
+            "ReleaseCode": "RELEASE-1001",
+            "ReleaseItemId": 1001,
+            "Status": "DEPLOYED"
+          },
+          "before": {
+            "ReleaseCode": "RELEASE-1001",
+            "ReleaseItemId": 1001,
+            "Status": "STAGED"
+          },
+          "key": [
+            1001
+          ]
+        }
+      ]
+    },
+    {
+      "added": [],
+      "after_sha256": "1641b2578329d211e5946bbc35f46af0dcdd6f55af5d72ef7a9d20b6fc0b5604",
+      "before_sha256": "1641b2578329d211e5946bbc35f46af0dcdd6f55af5d72ef7a9d20b6fc0b5604",
+      "changed_row_count": 0,
+      "removed": [],
+      "stable_key_columns": [
+        "ReleaseAuditId"
+      ],
+      "table_name": "dbo.ReleaseAudit",
+      "updated": []
+    }
+  ],
+  "total_changed_rows": 1
+}

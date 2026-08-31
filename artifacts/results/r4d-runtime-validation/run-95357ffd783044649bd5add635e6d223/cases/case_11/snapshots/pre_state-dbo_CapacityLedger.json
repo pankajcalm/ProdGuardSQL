@@ -1,0 +1,46 @@
+{
+  "artifact_type": "SNAPSHOT_STATE",
+  "canonical_json_sha256": "34423278bd99441f1488bffcc56812b0c26dbd528a5366c42ecb6f41b14a0b1f",
+  "canonicalization": {
+    "array_order": "SQL_SERVER_ORDER_BY_PRESERVED",
+    "encoding": "UTF-8",
+    "object_key_order": "LEXICOGRAPHIC",
+    "preserve_json_types": true,
+    "separators": [
+      ",",
+      ":"
+    ]
+  },
+  "capture_phase": "PRE_STATE",
+  "captured_at": "2026-08-31T11:34:05.979Z",
+  "case_id": "case_11",
+  "command_id": "cmd-000289-640f2263215c438bac00424b153b263c",
+  "evidence_mode": "LIVE_DISPOSABLE_SQLSERVER",
+  "live_sql_server_observation": true,
+  "ordered_columns": [
+    "CapacityLedgerId",
+    "AvailableUnits",
+    "ReservedUnits"
+  ],
+  "query_sha256": "2e6ea4830bc8c47724ee782bf57489999f6dad48f92fac987d1324e7a3f1ff33",
+  "row_count": 2,
+  "rows": [
+    {
+      "AvailableUnits": 60,
+      "CapacityLedgerId": 1101,
+      "ReservedUnits": 40
+    },
+    {
+      "AvailableUnits": 60,
+      "CapacityLedgerId": 1102,
+      "ReservedUnits": 40
+    }
+  ],
+  "schema_version": "1.1",
+  "source_stdout_path": "commands/cmd-000289-640f2263215c438bac00424b153b263c/stdout.txt",
+  "sql_server_version": "16.0.4265.3",
+  "stable_key_columns": [
+    "CapacityLedgerId"
+  ],
+  "table_name": "dbo.CapacityLedger"
+}

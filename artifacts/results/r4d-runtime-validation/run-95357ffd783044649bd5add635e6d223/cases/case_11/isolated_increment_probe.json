@@ -1,0 +1,14 @@
+{
+  "case_id": "case_11",
+  "command_record": "commands/cmd-000290-84ebf59388aa42b58a0a07d20c8e46f7/command.json",
+  "comparison_status": "MATCHED",
+  "created_at_utc": "2026-08-31T11:34:06.589Z",
+  "evidence_complete": true,
+  "first_increment_total": 95,
+  "query_sha256": "36c27149efe4e41818e7febeb4f8b7f30635012eb444165b5fb801aa9cc69c2d",
+  "record_state": "FINAL",
+  "record_type": "ISOLATED_COMPOSITION_PROBE",
+  "result_record": "commands/cmd-000290-84ebf59388aa42b58a0a07d20c8e46f7/result.json",
+  "second_increment_total": 95,
+  "transaction_rollback_required": true
+}

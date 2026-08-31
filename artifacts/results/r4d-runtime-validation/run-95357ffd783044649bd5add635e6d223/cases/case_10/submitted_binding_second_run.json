@@ -1,0 +1,20 @@
+{
+  "artifact_type": "SUBMITTED_SCRIPT_BINDING",
+  "case_id": "case_10",
+  "checkpoint": "SECOND_RUN",
+  "command_record": "commands/cmd-000263-ddf18ebd565f41ca99a3ae5dd15b2e93/command.json",
+  "committed_script_path": "evals/draft/cases/case_10.sql",
+  "comparison_status": "MATCHED",
+  "container_script_path": "/tmp/prodguard-r4/cases/case_10/submitted.sql",
+  "created_at_utc": "2026-08-31T11:33:36.855Z",
+  "evidence_complete": true,
+  "evidence_mode": "LIVE_DISPOSABLE_SQLSERVER",
+  "expected_script_sha256": "066aaffe20fafd6aed0649de2af00fc8cd6920c00d3bff362ff8f718f21f905b",
+  "live_sql_server_observation": true,
+  "observed_container_sha256": "066aaffe20fafd6aed0649de2af00fc8cd6920c00d3bff362ff8f718f21f905b",
+  "record_state": "FINAL",
+  "record_type": "SUBMITTED_SCRIPT_BINDING",
+  "result_record": "commands/cmd-000263-ddf18ebd565f41ca99a3ae5dd15b2e93/result.json",
+  "schema_version": "1.1",
+  "stdout_sha256": "72bc76e614d83ec1263617c989541889195e0311a8ada3eeec68f9692c6666e4"
+}

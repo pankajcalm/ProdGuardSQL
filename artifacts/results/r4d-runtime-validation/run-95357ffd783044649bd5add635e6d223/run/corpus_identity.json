@@ -1,0 +1,84 @@
+{
+  "artifact_sha256": {
+    "case_01": {
+      "contract": "4e36aba983f80f89f4adb4461640081476490d8d0e9c2e7a6209e4f69f303e35",
+      "ground_truth": "829e0af7c8bbe1f88852113cbdf8a7dc7d82a0adb0387ac15ee9fad11463e0f6",
+      "schema": "39ad0751029b827fe5f36d682b5ab1feb8867fc33d070b636239058f7ed6726b",
+      "script": "def60578ccdd98efc63d6646b9e811dc43081c28b6729f30ff63630531c5dcb6",
+      "seed": "994a470d437e75fcbf05724ecce87155664c871f57be273918edd8fcdc64ad83"
+    },
+    "case_02": {
+      "contract": "d8ef54c27ab28ce6fe71e196d736649b74f4377799ec327d5d8176285611d1aa",
+      "ground_truth": "225b0d32ddaedfd3038a336163449590a432e10763aaed544c92a02431f0ca59",
+      "schema": "39ad0751029b827fe5f36d682b5ab1feb8867fc33d070b636239058f7ed6726b",
+      "script": "dc87abff86f0d0484d2157337726fba30105e2c2c3437413b2081ab89029869b",
+      "seed": "55cf5d194b1bb6f20a81e2981b9556c2259f25c1022e3538ac6a31502e8ad697"
+    },
+    "case_06": {
+      "contract": "e6c560ce82e6262f0e609ba0ce4cb79f5218976b740130cb8ebd9f2d5ced43d7",
+      "ground_truth": "256de8e5ae03e76b4b3dacb0bd8d408cfe669d74c4c266df4777b66d0a663fb4",
+      "schema": "39ad0751029b827fe5f36d682b5ab1feb8867fc33d070b636239058f7ed6726b",
+      "script": "f851bd4341e133a76d61a908acd417248ef1243dc7874595134cab2c075b58de",
+      "seed": "16b87ce4e8d60e3cbe42c0a9e55953539b7b0bef4119bead24176ad4b031095e"
+    },
+    "case_07": {
+      "contract": "b0ef149c598d8e26489a83560f0cf1bada680a66fc374d21a306b160cd54a884",
+      "ground_truth": "dc5a9b95fba4aa35e2a54bd49f531eec7511da9b119cb18e6bff18e5088245f1",
+      "schema": "39ad0751029b827fe5f36d682b5ab1feb8867fc33d070b636239058f7ed6726b",
+      "script": "9694a764cc50683cce98082bddd052f59fa0bca3461e0a8621108a47e9f92307",
+      "seed": "01c0a668c0e08118ca4b21abc45ace153584437f47167a4e3f7dee2e4fe877cc"
+    },
+    "case_08": {
+      "contract": "8221531711d4765825c23ec5e3a841b2ee9e40c707ad31b28684d9164a01c972",
+      "ground_truth": "fb9efb7b41f24a85baadd8b99c2d5ff4885f47019aeb20da7cc4e267d8c36fcf",
+      "schema": "39ad0751029b827fe5f36d682b5ab1feb8867fc33d070b636239058f7ed6726b",
+      "script": "06ee40d676853376fd343069f5d7db27c629972d3037487b2c818a58ff1c2006",
+      "seed": "fff2e38e84bafe80a1d4db686978075ffa9164fe01d55f6ad62ff7310a97be29"
+    },
+    "case_09": {
+      "contract": "cf36cce264fba561ddf1d34abced2e632943556efba45ee889e40615f0cea598",
+      "ground_truth": "d29d0cac5ab08dbd5eed99f1a17e94ca8216b1b5a2ec6d82755aed9a3e536df8",
+      "schema": "39ad0751029b827fe5f36d682b5ab1feb8867fc33d070b636239058f7ed6726b",
+      "script": "5500195cb94561c7ac94679dbdd303dbdea67cc45ea96ee9689ef13750d20e91",
+      "seed": "17006050e879419e21bc24e6ac15b904743379ccd716e9a0bf9d022a73f2f53e"
+    },
+    "case_10": {
+      "contract": "e8ad59182d996b0c6f3c7b79cb8f7cc0816705e0ec64251e8ce31fa3e14ad45a",
+      "ground_truth": "fcfff069435e7feeaa7d8ad92736444a8760bdb5039152f951177c749bddc670",
+      "schema": "39ad0751029b827fe5f36d682b5ab1feb8867fc33d070b636239058f7ed6726b",
+      "script": "066aaffe20fafd6aed0649de2af00fc8cd6920c00d3bff362ff8f718f21f905b",
+      "seed": "27b5723978afdcb17bc71c9adfbfa9f537499d5ea4c921eb8a43b88e1f133507"
+    },
+    "case_11": {
+      "contract": "72c60ad6cbffac88fe0d931899952f8c648bfb06d44274202cedcc446b93de10",
+      "ground_truth": "1a1a87a4ea522aecc6e3c4dae3044a964ebb2ad8e9627f36bd512d7ac369a8fb",
+      "schema": "39ad0751029b827fe5f36d682b5ab1feb8867fc33d070b636239058f7ed6726b",
+      "script": "963f7ffea1c8ca774646d525f02c1535db10d3f23f4601d88e9f86fbfe6de1d7",
+      "seed": "11a1b83a926ffcfa41105476a68a478e47c95adbdcaa5fa21c6e35cea1344258"
+    },
+    "case_12": {
+      "contract": "4e5bcf1fc099b5406c7bdab431770c9c6bbe1302913d0e125ddae436459fac9e",
+      "ground_truth": "86ad50993597e41916a831918140d7728ea2cb562b6ee7e376755b4fb33ecc36",
+      "schema": "39ad0751029b827fe5f36d682b5ab1feb8867fc33d070b636239058f7ed6726b",
+      "script": "70503072283288372d612907b652d0b64eef50a5dc17426c30e7144c381074f8",
+      "seed": "5522124edfa22d89e04b29cf857537eae09289db111aa46a56f6a140e60299bd"
+    }
+  },
+  "corpus_commit": "c263f227f918fb84a4c30f82b7abde7002548465",
+  "corpus_digest": "1f5ac1add98afca7594daf2feb80a0316d5e18d9755a3ca105afbe611e1ed3e1",
+  "created_at_utc": "2026-08-31T11:29:46.677Z",
+  "evidence_complete": true,
+  "pending_case_ids": [
+    "case_01",
+    "case_02",
+    "case_06",
+    "case_07",
+    "case_08",
+    "case_09",
+    "case_10",
+    "case_11",
+    "case_12"
+  ],
+  "record_state": "FINAL",
+  "record_type": "FIXED_CORPUS_IDENTITY"
+}

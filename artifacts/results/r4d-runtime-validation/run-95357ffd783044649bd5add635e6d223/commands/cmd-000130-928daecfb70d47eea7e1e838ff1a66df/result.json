@@ -1,0 +1,39 @@
+{
+  "artifact_type": "RESULT",
+  "command_id": "cmd-000130-928daecfb70d47eea7e1e838ff1a66df",
+  "credential_redaction_applied": true,
+  "elapsed_ms": 411,
+  "evidence_mode": "LIVE_DISPOSABLE_SQLSERVER",
+  "exit_code": 0,
+  "expected_output_type": "SNAPSHOT_HEX_UTF16LE_JSON",
+  "failure_classification": "NONE",
+  "finished_at": "2026-08-31T11:31:40.527Z",
+  "launch_exception": null,
+  "live_execution_observed": true,
+  "parser_result": {
+    "details": {
+      "begin_sentinel_count": 1,
+      "canonical_sha256": "9ce397e6bffa91cbf1d8d94977e4cec48a0e5e46fb7d98701033c849abb7a4a3",
+      "end_sentinel_count": 1,
+      "hex_case_normalization": "UPPERCASE",
+      "payload_byte_count": 768,
+      "row_count": 6,
+      "transport_encoding": "HEX_UTF16LE"
+    },
+    "failure_classification": "NONE",
+    "status": "PASS"
+  },
+  "parser_status": "SUCCESS",
+  "process_launched": true,
+  "record_state": "FINAL",
+  "schema_version": "1.1",
+  "sensitive_values_retained": false,
+  "stderr_byte_count": 0,
+  "stderr_path": "commands/cmd-000130-928daecfb70d47eea7e1e838ff1a66df/stderr.txt",
+  "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "stdout_byte_count": 1701,
+  "stdout_path": "commands/cmd-000130-928daecfb70d47eea7e1e838ff1a66df/stdout.txt",
+  "stdout_sha256": "4e1d476998a92d001242b6090be7c3b999a17120f797c82a29ec221b6ec64d86",
+  "termination": "EXITED",
+  "timed_out": false
+}

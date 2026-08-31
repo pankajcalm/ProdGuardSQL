@@ -1,0 +1,30 @@
+{
+  "artifact_type": "SQLCMD_IDENTITY",
+  "captured_at": "2026-08-31T11:30:08.515Z",
+  "evidence_mode": "LIVE_DISPOSABLE_SQLSERVER",
+  "executable_path": "/opt/mssql-tools18/bin/sqlcmd",
+  "live_probe_observation": true,
+  "password_argument_used": false,
+  "probe_command_id": "cmd-000014-049c358fe50c45c6adba662f2387ff62",
+  "probe_output_path": "commands/cmd-000014-049c358fe50c45c6adba662f2387ff62/stdout.txt",
+  "probe_output_sha256": "ff2d8499334e45b25dfaa6e784b4a3a143cb9c21aa219773471f58281d633eeb",
+  "probe_status": "OBSERVED",
+  "schema_version": "1.1",
+  "supported_options": {
+    "abort_on_error_b": true,
+    "database_d": true,
+    "headers_h": true,
+    "input_file_i": true,
+    "login_timeout_l": true,
+    "query_timeout_t": true,
+    "server_S": true,
+    "stderr_routing_r1": true,
+    "trust_certificate_C": true,
+    "user_U": true,
+    "variable_width_y": true,
+    "width_w": true
+  },
+  "trim_and_variable_width_combined": false,
+  "variant": "ODBC",
+  "version_evidence_source": "COMPLETE_HELP_OUTPUT"
+}

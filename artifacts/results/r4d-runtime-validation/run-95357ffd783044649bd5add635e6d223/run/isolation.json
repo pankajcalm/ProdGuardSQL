@@ -1,0 +1,19 @@
+{
+  "config_environment_captured": false,
+  "container_id": "98e1539a32039bf48011a22c1d5dce01bfdf4f8057ff26b7c8180b96cb6489ef",
+  "container_name": "prodguard-r4-sqlserver-2022",
+  "created_at_utc": "2026-08-31T11:30:07.520Z",
+  "docker_context": "desktop-linux",
+  "evidence_complete": true,
+  "image_digest": "sha256:ba4c8329f48fb8f02e1416be6a930ebfd71268caee78aa985f3af4315e457c89",
+  "image_reference": "mcr.microsoft.com/mssql/server@sha256:ba4c8329f48fb8f02e1416be6a930ebfd71268caee78aa985f3af4315e457c89",
+  "inspect_command_record": "commands/cmd-000012-e94a9436e66e4bc0a4b3ffb8977c5ec0/command.json",
+  "inspect_result_record": "commands/cmd-000012-e94a9436e66e4bc0a4b3ffb8977c5ec0/result.json",
+  "mounts": [],
+  "network_mode": "none",
+  "published_ports": [],
+  "record_state": "FINAL",
+  "record_type": "CONTAINER_ISOLATION",
+  "restart_policy": "no",
+  "run_label_verified": true
+}

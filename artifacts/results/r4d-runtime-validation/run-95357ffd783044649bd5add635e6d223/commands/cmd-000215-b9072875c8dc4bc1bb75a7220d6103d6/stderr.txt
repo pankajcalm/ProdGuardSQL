@@ -1,0 +1,3 @@
+Msg 547, Level 16, State 1, Server prodguard-r4-sql, Line 1
+The INSERT statement conflicted with the FOREIGN KEY constraint "FK_ChildItems_ParentItems". The conflict occurred in database "ProdGuardValidation", table "dbo.ParentItems", column 'ParentItemId'.
+The statement has been terminated.

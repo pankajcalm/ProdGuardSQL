@@ -1,0 +1,49 @@
+{
+  "artifact_type": "COMMAND",
+  "case_id": null,
+  "command_id": "cmd-000349-2ea8cea9303d445587e7785dbc424fed",
+  "credential_redaction_applied": true,
+  "environment_variable_names": [
+    "PATH",
+    "PATHEXT",
+    "SYSTEMROOT",
+    "TEMP",
+    "TMP",
+    "USERPROFILE",
+    "WINDIR"
+  ],
+  "evidence_mode": "LIVE_DISPOSABLE_SQLSERVER",
+  "executable": {
+    "identity": "DOCKER",
+    "path": "docker",
+    "variant": "DOCKER_CLI"
+  },
+  "expected_output_type": "TEXT",
+  "live_execution_authorized": true,
+  "logical_operation": "isolation-inspect",
+  "query_identity": {
+    "applicability": "NOT_APPLICABLE",
+    "purpose": "ISOLATION-INSPECT",
+    "query_file_path": null,
+    "query_sha256": null,
+    "query_text": null,
+    "source_kind": "NONE"
+  },
+  "record_state": "READY_TO_LAUNCH",
+  "sanitized_argv": [
+    "docker",
+    "--context",
+    "desktop-linux",
+    "container",
+    "inspect",
+    "--format",
+    "{{.Id}}|{{.Name}}|{{.Config.Image}}|{{.HostConfig.NetworkMode}}|{{json .HostConfig.PortBindings}}|{{json .Mounts}}|{{.HostConfig.RestartPolicy.Name}}|{{index .Config.Labels \"com.prodguard.run\"}}",
+    "prodguard-r4-sqlserver-2022"
+  ],
+  "schema_version": "1.1",
+  "sensitive_values_retained": false,
+  "snapshot_table": null,
+  "started_at": "2026-08-31T11:36:35.705Z",
+  "timeout_ms": 30000,
+  "working_directory": "<REPOSITORY_ROOT>"
+}

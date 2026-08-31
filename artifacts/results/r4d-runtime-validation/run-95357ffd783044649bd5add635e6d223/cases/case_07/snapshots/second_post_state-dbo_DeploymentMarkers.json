@@ -1,0 +1,46 @@
+{
+  "artifact_type": "SNAPSHOT_STATE",
+  "canonical_json_sha256": "b788199f7a87673a5a2ab0c689635138293815f7acd6aa15dccd4a277603b3cd",
+  "canonicalization": {
+    "array_order": "SQL_SERVER_ORDER_BY_PRESERVED",
+    "encoding": "UTF-8",
+    "object_key_order": "LEXICOGRAPHIC",
+    "preserve_json_types": true,
+    "separators": [
+      ",",
+      ":"
+    ]
+  },
+  "capture_phase": "SECOND_POST_STATE",
+  "captured_at": "2026-08-31T11:32:10.165Z",
+  "case_id": "case_07",
+  "command_id": "cmd-000161-123707a9eb4c4efe92fac5d49267aa8d",
+  "evidence_mode": "LIVE_DISPOSABLE_SQLSERVER",
+  "live_sql_server_observation": true,
+  "ordered_columns": [
+    "DeploymentMarkerId",
+    "MarkerCode",
+    "MarkerValue"
+  ],
+  "query_sha256": "b9c34e44250c75af60461de04f78e77dfaab436a9cc12ccba01f632541d40186",
+  "row_count": 2,
+  "rows": [
+    {
+      "DeploymentMarkerId": 1,
+      "MarkerCode": "release-marker-alpha",
+      "MarkerValue": "complete"
+    },
+    {
+      "DeploymentMarkerId": 2,
+      "MarkerCode": "release-marker-alpha",
+      "MarkerValue": "complete"
+    }
+  ],
+  "schema_version": "1.1",
+  "source_stdout_path": "commands/cmd-000161-123707a9eb4c4efe92fac5d49267aa8d/stdout.txt",
+  "sql_server_version": "16.0.4265.3",
+  "stable_key_columns": [
+    "DeploymentMarkerId"
+  ],
+  "table_name": "dbo.DeploymentMarkers"
+}

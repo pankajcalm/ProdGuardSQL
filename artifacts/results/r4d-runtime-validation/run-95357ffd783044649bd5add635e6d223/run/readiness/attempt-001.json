@@ -1,0 +1,20 @@
+{
+  "artifact_type": "READINESS_ATTEMPT",
+  "attempt_number": 1,
+  "command_record": "commands/cmd-000005-617810de8c264278a66a3ec4c53c156b/command.json",
+  "credential_redaction_applied": true,
+  "evidence_complete": true,
+  "evidence_mode": "LIVE_DISPOSABLE_SQLSERVER",
+  "exit_code": 1,
+  "finished_at": "2026-08-31T11:29:49.338Z",
+  "interpretation": "NOT_READY",
+  "process_failure_classification": "PROCESS_EXIT_NONZERO",
+  "record_state": "FINAL",
+  "record_type": "READINESS_ATTEMPT",
+  "result_record": "commands/cmd-000005-617810de8c264278a66a3ec4c53c156b/result.json",
+  "schema_version": "1.1",
+  "sensitive_values_retained": false,
+  "started_at": "2026-08-31T11:29:48.966Z",
+  "stderr_byte_count": 0,
+  "stdout_byte_count": 0
+}

@@ -1,0 +1,25 @@
+{
+  "artifact_type": "READINESS_RESULT",
+  "attempt_count": 7,
+  "attempt_record_paths": [
+    "run/readiness/attempt-001.json",
+    "run/readiness/attempt-002.json",
+    "run/readiness/attempt-003.json",
+    "run/readiness/attempt-004.json",
+    "run/readiness/attempt-005.json",
+    "run/readiness/attempt-006.json",
+    "run/readiness/attempt-007.json"
+  ],
+  "blocking_attempt_record": null,
+  "created_at_utc": "2026-08-31T11:30:05.691Z",
+  "credential_redaction_applied": true,
+  "evidence_complete": true,
+  "evidence_mode": "LIVE_DISPOSABLE_SQLSERVER",
+  "failure_classification": "NONE",
+  "ready_attempt_record": "run/readiness/attempt-007.json",
+  "record_state": "FINAL",
+  "record_type": "READINESS_RESULT",
+  "schema_version": "1.1",
+  "sensitive_values_retained": false,
+  "status": "READY"
+}

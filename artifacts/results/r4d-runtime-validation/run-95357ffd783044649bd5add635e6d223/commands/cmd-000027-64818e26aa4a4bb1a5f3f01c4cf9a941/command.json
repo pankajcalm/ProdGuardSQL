@@ -1,0 +1,47 @@
+{
+  "artifact_type": "COMMAND",
+  "case_id": "case_01",
+  "command_id": "cmd-000027-64818e26aa4a4bb1a5f3f01c4cf9a941",
+  "credential_redaction_applied": true,
+  "environment_variable_names": [
+    "PATH",
+    "PATHEXT",
+    "SYSTEMROOT",
+    "TEMP",
+    "TMP",
+    "USERPROFILE",
+    "WINDIR"
+  ],
+  "evidence_mode": "LIVE_DISPOSABLE_SQLSERVER",
+  "executable": {
+    "identity": "DOCKER",
+    "path": "docker",
+    "variant": "DOCKER_CLI"
+  },
+  "expected_output_type": "NONE",
+  "live_execution_authorized": true,
+  "logical_operation": "stage-condition",
+  "query_identity": {
+    "applicability": "NOT_APPLICABLE",
+    "purpose": "STAGE-CONDITION",
+    "query_file_path": null,
+    "query_sha256": null,
+    "query_text": null,
+    "source_kind": "NONE"
+  },
+  "record_state": "READY_TO_LAUNCH",
+  "sanitized_argv": [
+    "docker",
+    "--context",
+    "desktop-linux",
+    "cp",
+    "<EVIDENCE_ROOT>\\staged\\case_01\\precondition\\pre_02.sql",
+    "prodguard-r4-sqlserver-2022:/tmp/prodguard-r4/cases/case_01/precondition-pre_02.sql"
+  ],
+  "schema_version": "1.1",
+  "sensitive_values_retained": false,
+  "snapshot_table": null,
+  "started_at": "2026-08-31T11:30:15.821Z",
+  "timeout_ms": 30000,
+  "working_directory": "<REPOSITORY_ROOT>"
+}

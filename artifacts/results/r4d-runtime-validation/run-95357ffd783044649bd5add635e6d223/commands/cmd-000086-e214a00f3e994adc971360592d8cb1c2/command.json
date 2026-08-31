@@ -1,0 +1,49 @@
+{
+  "artifact_type": "COMMAND",
+  "case_id": "case_02",
+  "command_id": "cmd-000086-e214a00f3e994adc971360592d8cb1c2",
+  "credential_redaction_applied": true,
+  "environment_variable_names": [
+    "PATH",
+    "PATHEXT",
+    "SYSTEMROOT",
+    "TEMP",
+    "TMP",
+    "USERPROFILE",
+    "WINDIR"
+  ],
+  "evidence_mode": "LIVE_DISPOSABLE_SQLSERVER",
+  "executable": {
+    "identity": "DOCKER",
+    "path": "docker",
+    "variant": "DOCKER_CLI"
+  },
+  "expected_output_type": "TEXT",
+  "live_execution_authorized": true,
+  "logical_operation": "verify-submitted-hash",
+  "query_identity": {
+    "applicability": "APPLICABLE",
+    "purpose": "VERIFY_SUBMITTED_SECOND_RUN",
+    "query_file_path": "evals/draft/cases/case_02.sql",
+    "query_sha256": "dc87abff86f0d0484d2157337726fba30105e2c2c3437413b2081ab89029869b",
+    "query_text": null,
+    "source_kind": "COMMITTED_FILE"
+  },
+  "record_state": "READY_TO_LAUNCH",
+  "sanitized_argv": [
+    "docker",
+    "--context",
+    "desktop-linux",
+    "exec",
+    "prodguard-r4-sqlserver-2022",
+    "sha256sum",
+    "--",
+    "/tmp/prodguard-r4/cases/case_02/submitted.sql"
+  ],
+  "schema_version": "1.1",
+  "sensitive_values_retained": false,
+  "snapshot_table": null,
+  "started_at": "2026-08-31T11:31:00.912Z",
+  "timeout_ms": 30000,
+  "working_directory": "<REPOSITORY_ROOT>"
+}

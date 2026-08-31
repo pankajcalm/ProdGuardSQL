@@ -1,0 +1,15 @@
+{
+  "artifact_type": "SQL_SERVER_IDENTITY",
+  "command_record": "commands/cmd-000017-ac83b24c6bb046829c449967ca3ee603/command.json",
+  "created_at_utc": "2026-08-31T11:30:10.713Z",
+  "database_collation": "SQL_Latin1_General_CP1_CI_AS",
+  "evidence_complete": true,
+  "evidence_mode": "LIVE_DISPOSABLE_SQLSERVER",
+  "live_sql_server_observation": true,
+  "record_state": "FINAL",
+  "record_type": "SQL_SERVER_IDENTITY",
+  "result_record": "commands/cmd-000017-ac83b24c6bb046829c449967ca3ee603/result.json",
+  "schema_version": "1.1",
+  "sql_server_version": "16.0.4265.3",
+  "stdout_sha256": "c9a995b76678fa47abd20fc2d652a0046d2e59670b2015d8c1a4b010ad29e68f"
+}

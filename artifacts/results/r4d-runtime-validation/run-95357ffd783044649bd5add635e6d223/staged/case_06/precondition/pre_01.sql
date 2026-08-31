@@ -1,0 +1,2 @@
+SET NOCOUNT ON;
+SELECT COUNT(*) FROM dbo.BatchItems WHERE BatchCode = N'BATCH-A-001' AND Status = N'PENDING';
